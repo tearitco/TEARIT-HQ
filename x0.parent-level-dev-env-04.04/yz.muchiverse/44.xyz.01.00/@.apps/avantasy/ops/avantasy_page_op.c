@@ -31,6 +31,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "provision")) verb = v;
     else if (!strcmp(v, "rest")) verb = v;
     else if (!strcmp(v, "clash")) verb = v;
+    else if (!strcmp(v, "answer")) verb = v;
     else if (!strcmp(v, "orders")) verb = v;
     else if (!strcmp(v, "as")) verb = v;
     else if (!strcmp(v, "forbid")) verb = v;

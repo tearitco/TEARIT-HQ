@@ -233,17 +233,17 @@ RUN | ./avantasy_op.bin | world.pdl | m.txt | muster
 EXPECT_OUT | UNIT stoneking: The Stone King, King. Commands the army; is never mustered | the-muster-list-names-the-king
 # ---- day and night: the same army, the same move, another hour (worked by hand) ----
 RUN | ./avantasy_op.bin | world.pdl | t.txt | race | lampfolk
-EXPECT_OUT | TIME day 1, morning | a-game-starts-in-the-morning
+EXPECT_OUT | TIME year 1, day 1, morning | a-game-starts-in-the-morning
 RUN | ./avantasy_op.bin | world.pdl | t.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
-EXPECT_OUT | TIME day 1, dusk | resting-passes-time
+EXPECT_OUT | TIME year 1, day 1, dusk | resting-passes-time
 RUN | ./avantasy_op.bin | world.pdl | t.txt | go | north
-EXPECT_OUT | TIME day 1, night | walking-passes-time
+EXPECT_OUT | TIME year 1, day 1, night | walking-passes-time
 RUN | ./avantasy_op.bin | world.pdl | t.txt | clash
 EXPECT_OUT | CLASH you strike 9, you lose 15. Yours 25, theirs 51 | night-weakens-you-and-strengthens-the-foe
 RUN | ./avantasy_op.bin | world.pdl | t.txt | status
-EXPECT_OUT | TIME day 2, morning | a-new-day-dawns
+EXPECT_OUT | TIME year 1, day 2, morning | a-new-day-dawns
 # ---- food: 40 wardens eat 40 a day from 120 rations (worked by hand) ----
 WRITE | h.txt | race lampfolk\nform wall\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
 RUN | ./avantasy_op.bin | world.pdl | h.txt | status
@@ -607,4 +607,28 @@ RUN | ./avantasy_op.bin | world.pdl | one/l.txt | realm
 CAPTURE | first
 RUN | ./avantasy_op.bin | world.pdl | two/l.txt | realm
 EXPECT_OUT_IS | $first | and-the-same-realm
+CLEAN |
+# the throne room: day 3 brings the first petitioner
+CASE    | throne
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+WRITE | l.txt | race lampfolk\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
+EXPECT_EXIT | 3 | NEGATIVE-no-petitioner-on-day-2
+RUN | ./avantasy_op.bin | world.pdl | l.txt | rest
+EXPECT_OUT | PETITION A widow of the salt stair kneels | the-widow-comes-on-day-3
+EXPECT_OUT | TIME year 1, day 3, morning | years-and-days
+RUN | ./avantasy_op.bin | world.pdl | l.txt | menu
+EXPECT_OUT | Say yes to A widow | answering-is-a-numbered-choice
+RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | perhaps
+EXPECT_EXIT | 3 | NEGATIVE-yes-or-no
+RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
+EXPECT_OUT | ANSWERED widow: yes. gold -10 | the-answer-costs
+RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
+EXPECT_EXIT | 3 | NEGATIVE-answered-once
 CLEAN |

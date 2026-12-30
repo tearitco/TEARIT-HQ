@@ -9,9 +9,24 @@ static void add_good(int g, int n) { if (!strcmp(W[g].a, "grain")) S.food += n; 
 /* remove n workers of one kind, site by site */
 static int leave_folk(int kind, int n) { int gone = 0; for (int i = 0; i < nw && n > 0; i++) if (is(&W[i], "SITE")) { int g = n < S.folk[i][kind] ? n : S.folk[i][kind]; S.folk[i][kind] -= g; n -= g; gone += g; } return gone; }
 static void clamp_unrest(void) { if (S.unrest < 0) S.unrest = 0; if (S.unrest > 100) S.unrest = 100; }
+static int no(int say, const char *why) { if (say) printf("REFUSED %s\n", why); return 3; }
+/* the throne room */
+static void petition_show(void) { if (!S.petition) { puts("No one waits before the throne."); return; } Row *p = &W[S.petition - 1]; printf("PETITION %s kneels: \"%s\" (answer yes or no)\n", p->b, p->c); }
+static void petition_dawn(int say) { int day = S.t / watches() + 1, every = rule("petition_every"), count = 0; if (every < 1 || (day - 1) % every) return;
+    for (int i = 0; i < nw; i++) count += is(&W[i], "PETITION");
+    if (!count) return;
+    int k = ((day - 1) / every - 1) % count;
+    for (int i = 0; i < nw; i++) if (is(&W[i], "PETITION") && !k--) { S.petition = i + 1; if (say) petition_show(); return; } }
+static int petition_answer(const char *word, int say) {
+    if (!S.petition) return no(say, "no one waits before the throne");
+    if (strcmp(word, "yes") && strcmp(word, "no")) return no(say, "answer yes or no");
+    Row *p = &W[S.petition - 1]; int gold = 0, food = 0, unrest = 0; if (sscanf(*word == 'y' ? p->d : p->e, "%d,%d,%d", &gold, &food, &unrest) != 3) { fprintf(stderr, "bad PETITION %s\n", p->a); exit(2); }
+    if (S.gold + gold < 0 || S.food + food < 0) return no(say, "you do not have it to give");
+    S.gold += gold; S.food += food; S.unrest += unrest; clamp_unrest(); S.petition = 0; if (say) printf("ANSWERED %s: %s. gold %+d, food %+d, unrest %+d\n", p->a, word, gold, food, unrest); return 0; }
 /* each dawn: the sites yield, the workers eat and are paid, then unrest moves; the bound may flee or rise */
 static void land_dawn(int say) {
     memset(S.spent, 0, sizeof S.spent); memset(S.acts, 0, sizeof S.acts);
+    petition_dawn(say);
     for (int i = 0; i < nw; i++) if (is(&W[i], "SITE") && at_site(i)) {
         int eff = S.folk[i][HIRED] * rule("hired_yield_pct") + S.folk[i][BOUND] * rule("bound_yield_pct") + S.folk[i][FREED] * rule("freed_yield_pct"), g = good_index(W[i].c), per = atoi(W[i].d);
         if (g < 0) { fprintf(stderr, "no GOOD %s\n", W[i].b); exit(2); }
@@ -42,7 +57,6 @@ static void realm(void) {
 static int may(int p, const char *verb) { int k = post_no(&W[p]); char t[80]; snprintf(t, sizeof t, ",%s,", verb);
     if (strstr(S.ban[k], t)) return 0;
     return strstr(W[p].c, t) != NULL || strstr(S.grant[k], t) != NULL; }
-static int no(int say, const char *why) { if (say) printf("REFUSED %s\n", why); return 3; }
 /* returns -1 when the command is not one of the realm's */
 static int kingdom_act(const char *cmd, const char *arg, int say) {
     char a[64] = "", b[64] = "", c[64] = ""; sscanf(arg, "%63s %63s %63s", a, b, c);
@@ -63,6 +77,7 @@ static int kingdom_act(const char *cmd, const char *arg, int say) {
         S.gold -= cost; S.folk[i][kind] += n; if (kind == BOUND) { S.unrest += rule("buy_unrest"); clamp_unrest(); }
         if (say) printf("%s %d at %s for %d gold%s\n", kind == HIRED ? "HIRED" : "BOUND", n, a, cost, kind == BOUND ? ", and unrest grows" : "");
         return 0; }
+    if (!strcmp(cmd, "answer")) return petition_answer(a, say);
     if (!strcmp(cmd, "enlist")) { int n = *a ? atoi(a) : 1; if (n < 1 || n > folk_total(FREED)) return no(say, "not so many freed folk");
         Row *u = find("UNIT", "freedfolk"); if (!u) return no(say, "no levy"); leave_folk(FREED, n); S.n[u - W] += n; count(); if (say) printf("ENLISTED %d freed folk in the %s\n", n, u->c);
         return 0; }

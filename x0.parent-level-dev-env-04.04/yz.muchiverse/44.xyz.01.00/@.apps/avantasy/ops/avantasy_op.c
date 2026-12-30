@@ -13,7 +13,7 @@ typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32],
 #define MAXR 600
 static Row W[MAXR]; static int nw;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; } S;
+    int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -110,7 +110,7 @@ static void land_dawn(int say);
 static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); }
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) dawn(say); }
-static void clock_line(void) { printf("TIME day %d, %s\n", S.t / watches() + 1, phase_now()->a); }
+static void clock_line(void) { int d = S.t / watches(), y = rule("days_per_year"); printf("TIME year %d, day %d, %s\n", d / y + 1, d % y + 1, phase_now()->a); }
 static void army(void) { printf("ARMY");
     for (int i = 0; i < nw; i++) if (standing(&W[i])) {
         if (atoi(W[i].j) == 1) { printf(" [%s", W[i].c); if (S.wound[i]) printf(", wounded %d%%", S.wound[i]);
@@ -283,6 +283,7 @@ static void choices(void) {
     snprintf(t, sizeof t, "Buy %d rations for %d gold", rule("food_lot"), rule("food_price")); offer("provision", "", t);
     offer("rest", "", "Rest one watch");
     const char *room = W[S.room].a;
+    if (S.petition && !strcmp(room, "lamphall")) { snprintf(t, sizeof t, "Say yes to %.80s", W[S.petition - 1].b); offer("answer", "yes", t); snprintf(t, sizeof t, "Say no to %.80s", W[S.petition - 1].b); offer("answer", "no", t); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "SITE")) { char a[80]; snprintf(a, sizeof a, "%.60s 2", W[i].a);
         if (strcmp(W[i].b, room)) continue;
         snprintf(t, sizeof t, "Hire 2 paid workers for the %.40s (%d gold)", W[i].a, 2 * rule("hire_price")); offer("hire", a, t);
@@ -319,9 +320,10 @@ static int holds(const char *k, const char *how, int n) { int v; if (!fact(k, &v
 static void hints(void) { if (!S.race) { puts("HINT Choose a people first; each has its own soldiers."); return; }
     int shown = 0; for (int i = 0; i < nw && shown < 2; i++) if (is(&W[i], "HINT") && holds(W[i].a, W[i].b, atoi(W[i].c))) { printf("HINT %s\n", W[i].d); shown++; } }
 static const char *say_of(const char *k) { Row *r = find("SAY", k); return r ? r->b : ""; }
+static void petition_show(void);
 static void ask(void) { const Row *who = NULL; for (int i = 0; S.race && i < nw; i++) if (standing(&W[i]) && atoi(rank_of(&W[i])->c) > 1 && (!who || atoi(rank_of(&W[i])->c) > atoi(rank_of(who)->c))) who = &W[i];
     printf("%s: \"%s\"\n", who ? who->c : "A page of the hall", say_of("ask")); }
-static void menu(void) { choices(); ask(); for (int i = 0; i < nch; i++) printf("  %d) %s\n", i + 1, CH[i].label); hints(); }
+static void menu(void) { choices(); if (S.petition) petition_show(); ask(); for (int i = 0; i < nch; i++) printf("  %d) %s\n", i + 1, CH[i].label); hints(); }
 static void help(void) { puts(say_of("help")); for (int i = 0; i < nw; i++) if (is(&W[i], "HELP")) printf("  %-18s %s\n", W[i].b, W[i].c); }
 /* one letter wrong, missing, extra or swapped counts as one */
 static int dist(const char *a, const char *b) { static int d[34][34]; int n = (int)strlen(a), m = (int)strlen(b); if (n > 32 || m > 32) return 99;
@@ -393,6 +395,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (!strcmp(cmd, "map")) { show_map(self, world, ledger); return 0; }
     if (!strcmp(cmd, "run")) { int r = run_script(self, world, ledger, arg, 1); load_ledger(ledger); return r; }
     if (S.race && !strcmp(cmd, "realm")) { realm(); return 0; }
+    if (S.race && !strcmp(cmd, "petition")) { petition_show(); return 0; }
     if (S.race && !strcmp(cmd, "orders")) { officers_act(self, world, ledger); return 0; }
     if (!known(cmd)) { unknown(cmd); return 3; }
     if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }

@@ -23,3 +23,4 @@ VERB | allow | yes | ui | allow.pick | widen a post
 VERB | forbid | yes | ui | forbid.pick | narrow a post
 VERB | as | yes | ui | as.pick | an officer acts
 VERB | orders | yes | ui | - | officers act on their standing orders
+VERB | answer | yes | ui | answer.pick | answer the petitioner

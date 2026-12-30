@@ -70,3 +70,13 @@ HELP | realm | realm | workers, sites, officers and unrest
 HINT | unrest | gt | 39 | The bound are restless. Free some, keep more soldiers, or feed them better: at 40 they flee, at 70 they rise.
 HINT | workers | lt | 1 | No one works your land. March to the fields or the delve and hire.
 HINT | officers_idle | gt | 0 | You have officers and empty posts: appoint one and it will act for you each dawn.
+# the throne room: every so many days one petitioner waits for yes or no. Years pass.
+RULE | days_per_year | 12
+RULE | petition_every | 2
+# PETITION | id | who | what they ask | yes: gold,food,unrest | no: gold,food,unrest   (they come in this order, then round again)
+PETITION | widow | A widow of the salt stair | My roof is gone and the winter is near. Ten gold would mend it. | -10,0,-5 | 0,0,5
+PETITION | miller | The miller | Lend me twenty rations and I will pay you eight gold. | 8,-20,0 | 0,0,0
+PETITION | smith | A smith from the delve road | Pay me fifteen gold and my family's food shall be yours this year. | -15,40,0 | 0,0,0
+PETITION | elder | An elder of the workers | Give the fields a feast day. It costs food, and it is remembered. | 0,-30,-20 | 0,0,10
+HELP | answer | answer yes | answer the petitioner who waits (yes or no)
+HELP | petition | petition | hear the petitioner again
