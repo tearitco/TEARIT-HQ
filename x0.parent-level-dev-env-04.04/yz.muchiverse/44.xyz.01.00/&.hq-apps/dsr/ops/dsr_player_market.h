@@ -14,7 +14,7 @@ static int market(int base, int seeds, int M) { if (M > 439) M = 439;
    
     for(int k=0;k<7;k++){gl[k]=1e18;gh[k]=0;} double rl=1e9,rh=0,rm=0;
     double vr=0;int vn=0;
-    int cheapup=0;
+    int cheapup=0,lw=0,ln=0;      /* everything under its book */
     double sx=0,sy=0,sxx=0,syy=0,sxy=0;long nn=0;
    
 
@@ -75,12 +75,12 @@ static int market(int base, int seeds, int M) { if (M > 439) M = 439;
     int w=0;
     double me=0;
    
-    for(int i=0;i<nb[k];i++){w+=b[k][i]>0;me+=b[k][i]/nb[k];} if(k==0)cheapup=100*w/nb[k];
+    for(int i=0;i<nb[k];i++){w+=b[k][i]>0;me+=b[k][i]/nb[k];} if(k<2){lw+=w;ln+=nb[k];cheapup=100*lw/ln;}
     printf("P/B %.1f-%.1f n %5d  8 months: median %+5.1f%% mean %+5.1f%% rose %d%%\n",lo[k],lo[k+1],nb[k],100*b[k][nb[k]/2],100*me,100*w/nb[k]);
     }
 
     for(int k=0;k<7;k++) printf("%-11s mean %.0f low %.0f high %.0f month %.1f%%\n",dsr_kind[k].name,gm[k],gl[k],gh[k],100*sqrt(gs[k]));
-    printf("cheap stocks %s\n", cheapup <= 65 ? "do not rise by themselves" : "RISE TOO OFTEN");
+    printf("under book: %d%% rose in 8 months\n", cheapup); printf("cheap stocks %s\n", ln < 100 ? "TOO FEW TO JUDGE" : cheapup <= 65 ? "do not rise by themselves" : "RISE TOO OFTEN");
     printf("prime mean %.0f range %.0f-%.0f\n",rm,rl,rh);
     return 0;
     }
