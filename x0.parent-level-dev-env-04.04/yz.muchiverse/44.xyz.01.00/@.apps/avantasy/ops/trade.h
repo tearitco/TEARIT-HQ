@@ -79,3 +79,5 @@ static int rise(int say) {
     static __typeof__(S) old; old = S; start(); memcpy(S.foe, old.foe, sizeof S.foe); memcpy(S.opened, old.opened, sizeof S.opened);
     if (say) puts("RISEN you begin again: choose your people");
     return 0; }
+/* the register of land: derived from the rows, like everything else */
+static void titles_show(void) { for (int i = 0; i < nw; i++) if (is(&W[i], "LAND")) { const char *who = S.title[i] ? (shared_world ? G.name[cur] : "you") : NULL; for (int j = 0; !who && j < G.players; j++) if (j != cur && PS[j].title[i]) who = G.name[j]; printf("TITLE %s: %s\n", W[i].a, who ? who : "unclaimed"); } }

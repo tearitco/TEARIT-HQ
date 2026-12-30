@@ -45,3 +45,4 @@ HELP | accept | accept <contract> | take an offer made to you
 HELP | decline | decline <contract> | turn an offer down, or withdraw yours
 HELP | pay | pay <contract> <gold> | pay what you owe another player
 HELP | rise | rise | in a shared world, begin again after your army is gone
+HELP | titles | titles | who holds each land

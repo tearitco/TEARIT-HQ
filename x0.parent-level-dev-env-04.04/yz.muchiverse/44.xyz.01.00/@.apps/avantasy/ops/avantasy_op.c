@@ -120,6 +120,7 @@ static void land_dawn(int say);
 static void start(void);
 static int guards_of_others(void);
 static int rise(int say);
+static void titles_show(void);
 static void deals_dawn(int say);
 static int away(void);
 static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); }
@@ -461,6 +462,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
         static char c[64]; snprintf(c, sizeof c, "%s", CH[k-1].cmd); char *sp = strchr(c, ' '); if (sp) *sp++ = 0; printf("> %s%s%s\n", c, sp ? " " : "", sp ? sp : ""); cmd = c; arg = sp ? sp : ""; }
     if (shared_world && (!strcmp(cmd, "restart") || !strcmp(cmd, "run") || !strcmp(cmd, "orders"))) { puts("REFUSED that is not done in a shared world"); return 3; }
     if (S.race && !strcmp(cmd, "who")) { who_show(); return 0; }
+    if (S.race && !strcmp(cmd, "titles")) { titles_show(); return 0; }
     if (S.race && !strcmp(cmd, "offers")) { offers_show(); return 0; }
     if (!strcmp(cmd, "restart")) { char old[4200]; if (access(ledger, F_OK)) { puts("There is no story to set aside yet."); return 3; }
         if (S.race && S.troops + coming() + away() > 0 && strcmp(arg, "yes")) { puts("REFUSED your army still stands: type restart yes to set this story aside"); return 3; }
