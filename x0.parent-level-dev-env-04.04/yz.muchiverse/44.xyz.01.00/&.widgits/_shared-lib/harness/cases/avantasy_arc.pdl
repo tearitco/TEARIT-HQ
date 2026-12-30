@@ -1,0 +1,102 @@
+# avantasy_arc: the young King's arc (ops/arc.h). Real data/arc.pdl; every other part is off (classic fixtures). Hand numbers in the comments.
+RESULTS | ../results/avantasy_arc.txt
+CASE    | avantasy_arc
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/ops/arc.h | arc.h
+COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/factions.pdl | factions.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/army_skills.pdl | army_skills.pdl
+COPY | @.apps/avantasy/data/army_books.pdl | army_books.pdl
+COPY | @.apps/avantasy/data/arc.pdl | arc.pdl
+COPY | &.widgits/db-hq/data/classes.pdl | classes.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/captives.pdl | captives.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+# ---- 1. LOYALTY. 100 gold, 80 rations, 40 wardens (classic start): 40 eaten and 4 gold of wages a dawn
+WRITE | t.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 80\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | t.pdl | a.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | a.txt | next
+EXPECT_OUT | NEXT Find your first loyal follower | next-step-is-told
+RUN | ./a.bin | t.pdl | a.txt | win | mara
+EXPECT_OUT | is found in The Barley Fields | NEGATIVE-go-where-they-are
+RUN | ./a.bin | t.pdl | a.txt | go | east
+RUN | ./a.bin | t.pdl | a.txt | win | mara
+EXPECT_OUT | follows you, loyalty 60 | mara-won
+RUN | ./a.bin | t.pdl | a.txt | win | mara
+EXPECT_OUT | they already follow you | NEGATIVE-twice
+RUN | ./a.bin | t.pdl | a.txt | go | west
+RUN | ./a.bin | t.pdl | a.txt | win | tobin
+RUN | ./a.bin | t.pdl | a.txt | win | hesk
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+# 100-5-8-10 = 77, wages 4 = 73 gold. Mara fed +2; Tobin purse over 14 +2; Hesk paid +2, no victory -1
+EXPECT_OUT | LOYALTY Mara the reaper 62 (+2): the people are fed | fed-raises
+EXPECT_OUT | LOYALTY Tobin the reckoner 57 (+2) | purse-raises
+EXPECT_OUT | LOYALTY Hesk the old sergeant 51 (+1): the army can be paid; no victory lately | two-reasons
+# hungry from the first dawn: 60, 50, 40, 30 (wavering), gift +10 = 40, 30, 20, 10 = gone
+WRITE | h.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 0\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | h.pdl | h.txt | race | lampfolk
+RUN | ./a.bin | h.pdl | h.txt | go | east
+RUN | ./a.bin | h.pdl | h.txt | win | mara
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+EXPECT_OUT | LOYALTY Mara the reaper 50 (-10): the army went hungry | hunger-lowers
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+EXPECT_OUT | WAVERING Mara the reaper may soon leave | warned-before-leaving
+RUN | ./a.bin | h.pdl | h.txt | gift | mara
+EXPECT_OUT | GIFT to Mara the reaper: loyalty 40 | gift-holds
+RUN | ./a.bin | h.pdl | h.txt | gift | mara
+EXPECT_OUT | one gift a day | NEGATIVE-one-gift
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+RUN | ./a.bin | h.pdl | h.txt | rest
+EXPECT_OUT | LEFT Mara the reaper leaves your service | loyalty-below-20-leaves
+RUN | ./a.bin | h.pdl | h.txt | win | mara
+EXPECT_OUT | they left, and will not come back | NEGATIVE-gone-for-good
+# Hesk's help: Brine Warden 60 strikes 12, their wedge beats loose = 18; Hesk at 50 turns a tenth aside = 16
+WRITE | g.pdl | RULE \p start_gold \p 100\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | g.pdl | g.txt | race | lampfolk
+RUN | ./a.bin | g.pdl | g.txt | go | north
+RUN | ./a.bin | g.pdl | g.txt | clash
+EXPECT_OUT | you lose 18. | without-hesk-the-blow-is-whole
+RUN | ./a.bin | g.pdl | i.txt | race | lampfolk
+RUN | ./a.bin | g.pdl | i.txt | win | hesk
+RUN | ./a.bin | g.pdl | i.txt | go | north
+RUN | ./a.bin | g.pdl | i.txt | clash
+EXPECT_OUT | you lose 16. | hesk-turns-a-tenth

@@ -1,0 +1,25 @@
+# THE YOUNG KING'S ARC (ops/arc.h). Every number is a GAME CONVENTION (balance), not a fact. No rows: the arc is off.
+RULE | arc_on | 1
+# 1. LOYALTY
+RULE | loyalty_leave | 20
+RULE | loyalty_warn | 35
+RULE | loyalty_trust | 40
+RULE | gift_gold | 5
+RULE | gift_loyalty | 10
+# FOLLOWER | id | name | room | gold | loyalty | helps | percent | why they stay
+FOLLOWER | mara | Mara the reaper | fields | 5 | 60 | harvest | 25 | She stays while nobody goes hungry.
+FOLLOWER | tobin | Tobin the reckoner | lamphall | 8 | 55 | profit | 25 | He stays while the purse is not bare and trade goes on.
+FOLLOWER | hesk | Hesk the old sergeant | lamphall | 10 | 50 | guard | 10 | He stays for a paid army and a king who wins.
+FOLLOWER | orla | Orla the mason | mine | 10 | 55 | build | 50 | She stays while there is coin and stone to lay.
+# CARE | follower | fact | lt gt eq | number | gained | lost | word when so | word when not
+CARE | mara | unfed | eq | 0 | 2 | 10 | the people are fed | the army went hungry
+CARE | tobin | gold | gt | 14 | 2 | 6 | the purse is sound | the purse is nearly bare
+CARE | hesk | pay_short | lt | 1 | 2 | 10 | the army can be paid | the army cannot be paid
+CARE | hesk | days_since_win | lt | 6 | 4 | 1 | a victory is remembered | no victory lately
+CARE | orla | gold | gt | 9 | 2 | 5 | there is coin to build | there is no coin for stone
+# the next step, in the order of the story: NEXT | fact | lt gt eq | number | words   (the first that is true is shown)
+NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
+HELP | followers | followers | who serves you, why they stay, and their loyalty
+HELP | win | win <follower> | take someone into your service, in the room where they are
+HELP | gift | gift <follower> | gold to raise a follower's loyalty, once a day
+HELP | next | next | the next step of your reign
