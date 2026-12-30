@@ -2,8 +2,8 @@
 RESULTS | ../results/avantasy_guilt.txt
 CASE    | guilt
 SCRATCH |
-COPY | @.apps/avantasy/ops/guilt_op.c | g.c
-COPY | @.apps/avantasy/guilt.pdl | g.pdl
+COPY | @.apps/king-guilt/ops/guilt_op.c | g.c
+COPY | @.apps/king-guilt/guilt.pdl | g.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | g.bin | g.c
 EXPECT_EXIT | 0 | builds-strict
 WRITE | busy.txt | NODE greybeard under=boss busy=1\nNODE ignis under=x busy=0\n
