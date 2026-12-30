@@ -68,6 +68,10 @@ int main(int argc, char **argv) {
     double cy = tall / 2.0, T[3] = { W / 2.0, cy, H / 2.0 }, ya = yaw * M_PI / 180, pi = pitch * M_PI / 180, fwd[3] = { sin(ya) * cos(pi), sin(pi), cos(ya) * cos(pi) }, up0[3] = { 0, 1, 0 }, rt[3], up[3];
     norm(fwd); cross(up0, fwd, rt); norm(rt); cross(fwd, rt, up);
     for (int k = 0; k < 3; k++) { sc.eye[k] = (float)(T[k] - fwd[k] * dist); sc.fwd[k] = (float)fwd[k]; sc.right[k] = (float)rt[k]; sc.up[k] = (float)up[k]; }
+    { const char *e = getenv("DESK_EYE"); double ex, ey, ez, eyaw, epit;      /* 2026-12-30: "x y z yaw pitch" = an exact eye (first person, third person ...) instead of the orbit */
+      if (e && sscanf(e, "%lf %lf %lf %lf %lf", &ex, &ey, &ez, &eyaw, &epit) == 5) {
+          double a = eyaw * M_PI / 180, b = epit * M_PI / 180, v[3] = { sin(a) * cos(b), sin(b), cos(a) * cos(b) }, r2[3], u2[3]; norm(v); cross(up0, v, r2); norm(r2); cross(v, r2, u2);
+          sc.eye[0] = (float)ex; sc.eye[1] = (float)ey; sc.eye[2] = (float)ez; for (int k = 0; k < 3; k++) { sc.fwd[k] = (float)v[k]; sc.right[k] = (float)r2[k]; sc.up[k] = (float)u2[k]; } } }
     if (bv_gpu_raymarch(&sc, out)) { fprintf(stderr, "no GL\n"); return 2; }
     int sky = 0, sol = 0; for (int i = 0; i < OW * OH; i++) { const unsigned char *q = out + i * 4; if (abs(q[0] - 26) < 4 && abs(q[1] - 26) < 4 && abs(q[2] - 51) < 5) sky++; else sol++; }
     f = fopen(argv[2], "wb"); if (!f) return 2; fwrite(out, 1, sizeof out, f); fclose(f);

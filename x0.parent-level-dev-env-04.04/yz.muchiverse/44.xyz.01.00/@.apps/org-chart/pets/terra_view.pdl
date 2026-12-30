@@ -1,6 +1,11 @@
 # MY TERRA as a POINT OF VIEW of the office (JB 2026-12-30: "not a different book, just a different pov"): the same desks and pets, seen from above,
 # one Chinese character per thing, like the board's ascii view. Shift+? goes there and back. Read by listener/ops/office_terra.c. Change rows, not code.
+# KEYS (JB 2026-12-30: the view switches ALWAYS work, from the chart too): y first person, u third, i free roam, o bird's eye, p 2D RPG Maker <-> 3D,
+# backtick Chinese characters, q e turn, w s a d walk, Shift+? the chart of lines and hierarchy (and back).
 DOOR | eden-seed
+# TILE | floor or wall | an RPG Maker tile of the house (the 2D picture, key p)
+TILE | floor | Inside_a2/001
+TILE | wall | SF_Inside_a4/040
 # GLYPH | part of the style, art or id | one character. The first row that matches wins; * matches all.
 GLYPH | cat | 猫
 GLYPH | dog | 犬

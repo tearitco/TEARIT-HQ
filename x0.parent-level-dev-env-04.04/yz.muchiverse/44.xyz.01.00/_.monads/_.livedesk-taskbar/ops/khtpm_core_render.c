@@ -1354,8 +1354,8 @@ static void decode_entities(char *s) {
 static char g_drop_action[1024] = "";
 /* <window space_action="..."> (2026-12-29, video player): Space runs this one command while no text field is armed. */
 static char g_space_action[1024] = "";
-/* <window question_action="..."> (2026-12-30): Shift+? runs this one command while no text field is armed. */
-static char g_question_action[1024] = "";
+/* <window keys="?yuiop" key_action="... %KEY"> (2026-12-30): while no text field is armed, a press of one of those characters runs the command with %KEY = its character code. */
+static char g_keys[64] = "", g_key_action[1024] = "";
 static char g_drop_highlight_color[16] = "#88ff66";
 static int g_drop_highlight = 0;
 static char g_drop_hover_name[128] = "";
@@ -1594,11 +1594,13 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
         snprintf(g_space_action, sizeof(g_space_action), "%s", decoded);
-    } else if (strcmp(name, "question_action") == 0) {
-        char decoded[sizeof(g_question_action)];
+    } else if (strcmp(name, "key_action") == 0) {
+        char decoded[sizeof(g_key_action)];
         snprintf(decoded, sizeof(decoded), "%s", val);
         decode_entities(decoded);
-        snprintf(g_question_action, sizeof(g_question_action), "%s", decoded);
+        snprintf(g_key_action, sizeof(g_key_action), "%s", decoded);
+    } else if (strcmp(name, "keys") == 0) {
+        snprintf(g_keys, sizeof(g_keys), "%s", val);
     } else if (strcmp(name, "drop_highlight") == 0) {
         snprintf(g_drop_highlight_color, sizeof(g_drop_highlight_color), "%s", val[0] ? val : "#88ff66");
     }
@@ -13931,7 +13933,11 @@ static void handle_key(KeySym ks, char ch) {
         }
     }
     if (g_space_action[0] && ks == XK_space && !g_default_input_elem && !g_key_ctrl) { dispatch_no_quit(g_space_action); return; }
-    if (g_question_action[0] && (ks == XK_question || ch == '?') && !g_default_input_elem && !g_key_ctrl) { dispatch_no_quit(g_question_action); return; }
+    if (g_keys[0] && g_key_action[0] && !g_default_input_elem && !g_key_ctrl) {
+        int kk = ch ? (unsigned char)ch : (ks > 32 && ks < 127) ? (int)ks : 0;
+        const char *ph = strstr(g_key_action, "%KEY");
+        if (kk && ph && strchr(g_keys, kk)) { char cmd[sizeof(g_key_action) + 8]; snprintf(cmd, sizeof cmd, "%.*s%d%s", (int)(ph - g_key_action), g_key_action, kk, ph + 4); dispatch_no_quit(cmd); return; }
+    }
     /* REAL FIX 2026-09-04 (pc-hq-bugs.md Bug 2 - "tb top gets focus
      * (steals it) and wont ever give it back" the instant the user
      * presses an arrow key after clicking a different window). Root

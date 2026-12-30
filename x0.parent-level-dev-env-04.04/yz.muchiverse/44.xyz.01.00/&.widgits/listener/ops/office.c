@@ -194,7 +194,8 @@ static void office(void) {
     shape = shape * 33 + (unsigned long)ob.mt + (unsigned long)ob.sz;
     int roamers = 0; for (i = 0; i < o.nn; i++) roamers += side[i] == 3;
     unsigned long walk = roamers && ob.roam_s > 0 ? (unsigned long)(time(NULL) / ob.roam_s) : 0;      /* the pets take a step */
-    unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working ? (unsigned long)of_frame() * 7919UL + 1 : 0) + (unsigned long)of_terra_on() * 1000003UL;      /* idle office: the same signature, nothing redrawn */
+    unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working && !of_terra_on() ? (unsigned long)of_frame() * 7919UL + 1 : 0) + (unsigned long)of_terra_on() * 1000003UL;
+    if (of_terra_on()) { OfPose tp = of_terra_pose(of_terra_flag); h = h * 33 + (unsigned long)(tp.pov * 7 + (long)(tp.x * 100) * 131 + (long)(tp.z * 100) * 8191 + (long)tp.yaw * 65537); }      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
@@ -226,7 +227,7 @@ static void office(void) {
         int span = W - bw - 8; if (span < 1) span = 1;
         long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)(W - (roamers * (bw + 32) - 32)) / 2 - 4 + (long)seat * (bw + 32);      /* still: centred (JB), so never near an edge */
         L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
-    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); of_terra_draw(&o, L.box, st); }      /* the same desks, from above */
+    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); int pv = of_terra_pose(of_terra_flag).pov; if (pv == 0) of_terra_2d(&o, L.box, st); else if (pv == 5) of_terra_draw(&o, L.box, st); else of_terra_3d(&o, L.box, st, W, H, shape); }      /* the same desks, from above */
     else {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);

@@ -296,7 +296,7 @@ int main(int c, char **v) {
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
     if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);
-    if (c > 2 && !strcmp(v[1], "terra")) { of_terra_toggle(v[2]); return 0; }      /* `voice_ear terra <state dir>`: the office <-> My Terra view (Shift+?) */
+    if (c > 3 && !strcmp(v[1], "terra")) { of_terra_key(v[2], atoi(v[3])); return 0; }      /* `voice_ear terra <state dir> <key code>`: the window's keys (Shift+?, y u i o p q e w s a d) */
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
     if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {
