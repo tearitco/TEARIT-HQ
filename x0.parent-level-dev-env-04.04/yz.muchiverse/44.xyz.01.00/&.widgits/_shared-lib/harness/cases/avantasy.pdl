@@ -383,7 +383,7 @@ EXPECT_EXIT | 0 | map-op-builds-strict
 WRITE | ledger.txt | race lampfolk\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
 EXPECT_EXIT | 0 | the-book-is-written
-EXPECT_HAS | book/game.pdl | GAME         | n_desks            | 3 | one-desk-a-room
+EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 3 | one-desk-a-room
 EXPECT_HAS | book/lamphall/events.txt | 3 7 200 137 26 !F 0 2 1 | the-army-stands-in-the-hall-in-its-colour
 EXPECT_HAS | book/saltstair/events.txt | !X | the-foe-stands-on-the-stair
 EXPECT_HAS | book/lamphall/events.pdl | cmds=go north | the-door-is-an-event
