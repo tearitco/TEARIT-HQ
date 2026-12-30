@@ -1,0 +1,13 @@
+# actions.pdl - a Terumon's moves. ACTION | id | goal (food tidy play train) | base success % | verb phrase. Wins raise the pet's own chance; good combos get chosen more (pet_act_op).
+ACTION | sniff | food | 70 | sniffed out a crumb
+ACTION | pounce | food | 45 | pounced on the bowl
+ACTION | ask | food | 55 | asked nicely for seconds
+ACTION | sweep | tidy | 65 | swept with its tail
+ACTION | roll | tidy | 50 | rolled in a clean cloth
+ACTION | stack | tidy | 35 | stacked the toys
+ACTION | chase | play | 70 | chased a silver moth
+ACTION | hide | play | 55 | hid in a box
+ACTION | juggle | play | 20 | juggled three buttons
+ACTION | dash | train | 60 | dashed up the salt stair
+ACTION | block | train | 45 | blocked a soldier's practice swing
+ACTION | spin | train | 30 | tried a spinning strike
