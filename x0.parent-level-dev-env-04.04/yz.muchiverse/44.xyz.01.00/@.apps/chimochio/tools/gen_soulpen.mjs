@@ -141,7 +141,7 @@ const RULES={
   needMax:Math.max(R.hunger_line||3,R.starving_line||5,R.tired_line||4,R.exhausted_line||7)+3,
   lines:{hungry:R.hunger_line||3,starving:R.starving_line||5,tired:R.tired_line||4,exhausted:R.exhausted_line||7},
   xp:{capture:R.xp_capture||0,skill:R.xp_skill||0,chest:R.xp_chest||0,harvest:R.xp_harvest||0,summon:R.xp_summon||0},
-  mpRegen:R.mp_regen||0, tradeFee:R.trade_fee||0, turnLimit:R.turn_limit||0,
+  mpRegen:R.mp_regen||0, tradeFee:R.trade_fee||0, turnLimit:R.turn_limit||0, movesPerUnit:R.moves_per_unit||0, actionsPerTurn:R.actions_per_turn||0,
   classes:CLASSES, skills:SKILLS, summons:SUMMONS, chests:CHESTS
 };
 const data=JSON.stringify(maps);
@@ -233,7 +233,7 @@ function initGame(){
  const m=MAPS[cur]; const md=MODES[pmode]||MODES[0];
  const units=m.events.map(ev=>({...ev,seat:seatOf(ev,m),hpCur:ev.hp,mp:ev.mpStart,dead:false,lv:1,xp:0,needs:{hunger:0,thirst:0,fatigue:0}}));
  const bank=md.bank<0?-1:md.bank*1000;
- G={units,turn:0,inc:md.inc*1000,banks:{P1:bank,P2:bank,P3:bank,P4:bank},lastTick:Date.now(),pts:{P1:10,P2:10,P3:10,P4:10}};
+ G={units,turn:0,inc:md.inc*1000,banks:{P1:bank,P2:bank,P3:bank,P4:bank},lastTick:Date.now(),pts:{P1:10,P2:10,P3:10,P4:10},acts:0,moved:{}};
  log('Game started on '+m.id+' - mode '+md.id+' - turn P1.');
  renderClocks(); renderModeMeta();
 }
@@ -247,7 +247,7 @@ function renderClocks(){
 }
 setInterval(()=>{ if(!G) return; const s=SEATS[G.turn]; if(G.banks[s]<0) return; const now=Date.now(); const dt=now-G.lastTick; G.lastTick=now; G.banks[s]-=dt; if(G.banks[s]<=0){G.banks[s]=0; log('\\u23F0 '+s+' flagged - turn passes.'); doPass();} renderClocks(); },250);
 function doPass(){
- if(!G) return; const cur=SEATS[G.turn]; if(G.banks[cur]>=0) G.banks[cur]+=G.inc; G.turn=(G.turn+1)%4; G.lastTick=Date.now();
+ if(!G) return; G.acts=0; G.moved={}; const cur=SEATS[G.turn]; if(G.banks[cur]>=0) G.banks[cur]+=G.inc; G.turn=(G.turn+1)%4; G.lastTick=Date.now();
  log('PASS '+cur+' \\u2192 turn '+SEATS[G.turn]); renderClocks(); renderMap(); renderDetail();
 }
 window.doPass=doPass;
@@ -297,8 +297,16 @@ function reachable(u){
  dist.delete(u.x+','+u.y);
  return [...dist.entries()].map(([k,c])=>{const [x,y]=k.split(',').map(Number);return{x,y,cost:c}});
 }
+/* the same two limits the game's move op enforces (chim_move_op): MOVED = a unit moves this often per turn; TURNFULL = the seat's actions are used. Captures and skills use an action but are not blocked */
+function moveRefused(){
+ if(RULES.movesPerUnit&&(G.moved[sel]||0)>=RULES.movesPerUnit) return 'this unit already moved this turn';
+ if(RULES.actionsPerTurn&&G.acts>=RULES.actionsPerTurn) return 'no actions left this turn - press End turn';
+ return '';
+}
 function doMoveTo(x,y,cost){
  const u=G.units[sel]; if(!u) return;
+ const no=moveRefused(); if(no){G.hl=null; log('move REFUSED: '+no); renderMap(); renderDetail(); return;}
+ G.moved[sel]=(G.moved[sel]||0)+1; G.acts++;
  const from=u.x+','+u.y; u.x=x; u.y=y; G.hl=null;
  bumpNeeds(u,cost||1);
  log('move '+dispName(u)+' moved '+from+' \\u2192 '+x+','+y+' (+'+(cost||1)+' need step)');
@@ -315,7 +323,7 @@ function gainXp(u,amount,why){
 function doCapture(ti){
  const u=G.units[sel], t=G.units[ti]; if(!u||!t) return;
  if(u.atk<=t.def){log('capture REFUSED (atk '+u.atk+' \\u2264 def '+t.def+')'); return;}
- t.dead=true; log('capture '+dispName(u)+' took '+dispName(t)+' (atk '+u.atk+' > def '+t.def+')');
+ G.acts++; t.dead=true; log('capture '+dispName(u)+' took '+dispName(t)+' (atk '+u.atk+' > def '+t.def+')');
  gainXp(u,RULES.xp.capture,'capture'); renderMap(); renderDetail();
 }
 function doSkill(name,ti){
@@ -324,7 +332,7 @@ function doSkill(name,ti){
  const dist=Math.abs(u.x-t.x)+Math.abs(u.y-t.y); const rng=s.range||1;
  if(dist>rng){log(name+' REFUSED range '+dist+' > '+rng); return;}
  const cost=s.cost_mp||0; if(u.mp<cost){log(name+' REFUSED mana '+u.mp+' < '+cost); return;}
- u.mp-=cost;
+ u.mp-=cost; G.acts++;
  if(s.kind==='heal'){ t.hpCur=Math.min(t.hp,t.hpCur+(s.power||0)); log(name+' heal \\u2192 '+dispName(t)+' hp '+t.hpCur); }
  else { t.hpCur-=(s.power||0); log(name+' \\u2192 '+dispName(t)+' hp '+t.hpCur); if(t.hpCur<=0){t.dead=true; log(dispName(t)+' down!');} }
  gainXp(u,RULES.xp.skill,'skill'); renderMap(); renderDetail();
@@ -368,7 +376,9 @@ function renderDetail(){
  if(!u.unit) h+='<div class="small">Prop/scenery event - not a movable unit in Chimochio.</div>';
  else if(!myTurn) h+='<div class="small">Not this seat\\u2019s turn - press End turn to cycle seats.</div>';
  else{
-  h+='<div style="margin:6px 0"><button onclick="showReach()">Move (highlight reachable)</button> ';
+  const no=moveRefused();
+  h+='<div class="small">actions this turn: '+G.acts+(RULES.actionsPerTurn?' / '+RULES.actionsPerTurn:'')+(no?' - '+no:'')+'</div>';
+  h+='<div style="margin:6px 0"><button '+(no?'disabled ':'')+'onclick="showReach()">Move (highlight reachable)</button> ';
   h+='<button onclick="doTrade()">Trade ('+RULES.tradeFee+' pts)</button></div>';
   for(const {v,i} of adjs) h+='<div><button onclick="doCapture('+i+')">Capture '+esc(dispName(v))+'</button></div>';
   for(const {v,i} of inRange3){
@@ -381,6 +391,7 @@ function renderDetail(){
 }
 function showReach(){
  const u=G.units[sel]; if(!u) return;
+ const no=moveRefused(); if(no){log('move REFUSED: '+no); return;}
  G.hl=reachable(u); log('Reachable: '+G.hl.length+' tiles (click a green tile)');
  renderMap();
 }
