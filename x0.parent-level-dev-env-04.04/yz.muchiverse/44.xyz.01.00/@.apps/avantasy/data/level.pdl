@@ -1,0 +1,30 @@
+# EXPERIENCE AND LEVELS. Classes and their curve names are the house database's own rows (db-hq classes.pdl); here: the curve's numbers and what a level opens.
+RULE | levels_on | 1
+DATABASE | classes.pdl
+# CURVE | name | basis | extra | acceleration A | acceleration B   (RPG Maker MV's default curve)
+CURVE | Normal | 30 | 20 | 30 | 30
+# RANKCLASS | rank | class name in classes.pdl
+RANKCLASS | file | Warrior
+RANKCLASS | lieutenant | Warrior
+RANKCLASS | general | Warrior
+RANKCLASS | heir | Hero
+RANKCLASS | king | Hero
+RULE | xp_per_foe | 6
+RULE | xp_victory | 60
+RULE | xp_chest | 80
+# each level of a unit adds this to its strike, in percent
+RULE | level_strike_pct | 8
+# CAP | King's level | most soldiers he can command
+CAP | 1 | 20
+CAP | 2 | 30
+CAP | 3 | 45
+CAP | 4 | 65
+CAP | 5 | 90
+CAP | 7 | 999
+# UNLOCK | what | King's level | words
+UNLOCK | kit1 | 2 | Good kit
+UNLOCK | kit2 | 4 | Fine kit
+UNLOCK | officers | 2 | Raising an officer
+UNLOCK | posts | 3 | Giving an officer a post
+UNLOCK | fields | 2 | Working the fields
+UNLOCK | mine | 3 | Working the Delve

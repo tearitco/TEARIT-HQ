@@ -99,3 +99,7 @@ SHAPE | wall | 1 | 1 | 15
 SHAPE | wedge | 1 | 1 | 1 3 5 7 9 11 13
 SHAPE | loose | 2 | 2 | 9
 MARK | fallen | 70 | 30 | 30 | x | the fallen
+SPOT | fields | foe | 12 | 5
+SPOT | mine | foe | 9 | 6
+FIELD | ground | fields | , | #
+FIELD | ground | mine | . | ^

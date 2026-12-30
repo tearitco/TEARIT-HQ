@@ -1,0 +1,10 @@
+# THE START: the King begins nearly alone. BEGIN | unit | soldiers at the start (a unit with no row uses its UNIT row's figure)
+RULE | start_gold | 40
+RULE | start_food | 80
+BEGIN | warden | 12
+BEGIN | anvil | 14
+BEGIN | spear | 10
+BEGIN | ash | 1
+BEGIN | brook | 0
+BEGIN | cedar | 0
+BEGIN | dune | 0

@@ -4,10 +4,14 @@ CASE    | avantasy
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 EXPECT_EXIT | 0 | builds-strict
 # a game with no race chosen is refused, and nothing is written
 RUN | ./avantasy_op.bin | world.pdl | none.txt | go | north
@@ -342,7 +346,11 @@ COPY | &.widgits/events-hq/ops/verbgen.c | verbgen.c
 RUN | gcc | -O2 | -w | -o | verbgen.bin | verbgen.c
 RUN | ./verbgen.bin | check | @.apps/avantasy
 EXPECT_EXIT | 0 | verbs-pages-and-dispatcher-agree
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/avantasy/ops/+x/avantasy_op.+x | @.apps/avantasy/ops/a.c
+COPY | @.apps/avantasy/ops/levels.h | @.apps/avantasy/ops/levels.h
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | @.apps/avantasy/data/start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | @.apps/avantasy/data/level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | @.apps/avantasy/data/roam.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/avantasy/ops/+x/avantasy_op.+x | @.apps/avantasy/ops/a.c | -lm
 EXPECT_EXIT | 0 | op-builds-strict
 RUN | gcc | -O2 | -w | -o | @.apps/avantasy/ops/+x/avantasy_page_op.+x | @.apps/avantasy/ops/p.c
 EXPECT_EXIT | 0 | dispatcher-builds
@@ -381,12 +389,16 @@ CASE    | map
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/ops/avantasy_map_op.c | m.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/map.pdl | map.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | map.bin | m.c
 EXPECT_EXIT | 0 | map-op-builds-strict
 WRITE | ledger.txt | race lampfolk\n
@@ -420,28 +432,7 @@ EXPECT_OUT | X  the Brine Warden, 60 strong | with-a-key
 WRITE | map.pdl | ROW | lamphall | ##?##\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | ascii | lamphall
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-glyph-is-refused
-# THE COMMITTED BOOK is what rpg-edit opens: it must be exactly what the generator writes from the start ledger, every desk whole
 COPY | @.apps/avantasy/data/map.pdl | map.pdl
-COPY | @.apps/avantasy/data/book_start.ledger | start.ledger
-COPYDIR | @.apps/avantasy/avantasy-pchq/pieces/system/maps/avantasy | committed
-RUN | ./map.bin | world.pdl | map.pdl | start.ledger | book | fresh
-SUMTREE | fresh | fresh
-SUMTREE | committed | committed
-EXPECT_EQ | $fresh | $committed | the-committed-book-is-the-generators-own
-EXPECT_FILE | committed/lamphall/cells.txt | every-desk-has-its-pages
-EXPECT_FILE | committed/lamphall/cells.rgba | lamphall-atlas
-EXPECT_FILE | committed/saltstair/cells.txt | saltstair-cells
-EXPECT_FILE | committed/bellvault/cells.txt | bellvault-cells
-EXPECT_FILE | committed/fields/cells.txt | fields-cells
-EXPECT_FILE | committed/mine/cells.txt | mine-cells
-EXPECT_FILE | committed/field_bellvault/cells.txt | the-second-battle-cells
-EXPECT_FILE | committed/field_saltstair/cells.txt | battle-cells
-EXPECT_FILE | committed/field_saltstair/cells.rgba | battle-atlas
-EXPECT_FILE | committed/field_saltstair/cells.marker | battle-marker
-EXPECT_FILE | committed/field_saltstair/map.txt | battle-glyphs
-EXPECT_FILE | committed/field_saltstair/events.txt | battle-units
-EXPECT_FILE | committed/field_saltstair/extrusion.pdl | battle-heights
-EXPECT_HAS | committed/game.pdl | field_saltstair | the-field-is-a-desk-of-the-book
 # THE FIELD after one clash, by hand: 40 wardens loose against 60 in a wedge leaves 22 and 52. 5 soldiers a block: 8 blocks of mine, 5 standing; 12 of the foe, 11 standing.
 # lines 4 apart after one clash, so mine at row 16 and the foe's point at row 11; loose puts blocks 2 apart starting at column 4
 WRITE | fl.txt | race lampfolk\ngo north\nclash\n
@@ -469,10 +460,14 @@ CASE    | choices
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 RUN | ./avantasy_op.bin | world.pdl | l.txt | menu
 EXPECT_OUT | 4) Lead The Grey House | the-first-choices-are-the-peoples
 EXPECT_OUT | HINT Choose a people first | with-a-hint
@@ -504,11 +499,15 @@ CASE    | realm
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 EXPECT_EXIT | 0 | builds-strict
 RUN | gcc | -O2 | -w | -o | prisc.bin | prisc.c | -lm
 # trade and hired work: 100-40 hire = 60; dawn: army eats 40, wages 4, barley +30, workers eat 10, their wage 5
@@ -656,10 +655,14 @@ CASE    | throne
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 WRITE | l.txt | race lampfolk\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
 EXPECT_EXIT | 3 | NEGATIVE-no-petitioner-on-day-2
@@ -680,10 +683,14 @@ CASE    | plain-words
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
 RUN | ./avantasy_op.bin | world.pdl | l.txt | race
 EXPECT_OUT | REFUSED choose one: race <name> | race-alone-asks
 RUN | ./avantasy_op.bin | world.pdl | l.txt | restart
@@ -729,4 +736,117 @@ EXPECT_OUT | ARMY none stands | an-empty-army-says-so
 EXPECT_OUT | soldier=none | no-fallen-soldier-is-named
 RUN | ./avantasy_op.bin | world.pdl | d.txt | restart
 EXPECT_EXIT | 0 | after-defeat-restart-needs-no-yes
+CLEAN |
+# THE REAL START (no classic files): the King begins nearly alone and grows. Every number below was worked by hand from the rows first:
+# 12 wardens in a wedge strike 12*20/100=2, x150% = 3; the raiders are 6. Two clashes: XP 3*6 + 3*6 + 60 = 96. RM curve 30,20,30,30: level 2 at 50, level 3 at 162.
+CASE    | grow
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/avantasy_map_op.c | m.c
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/map.pdl | map.pdl
+COPY | @.apps/avantasy/data/start.pdl | start.pdl
+COPY | @.apps/avantasy/data/level.pdl | level.pdl
+COPY | @.apps/avantasy/data/roam.pdl | roam.pdl
+COPY | &.widgits/db-hq/data/classes.pdl | classes.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | map.bin | m.c
+RUN | ./avantasy_op.bin | world.pdl | l.txt | race | lampfolk
+EXPECT_OUT | troops=12 gold=40 | a-small-start
+EXPECT_OUT | KING level 1, experience 0 of 50 for the next. Commands 12 of 20 soldiers. | the-king-is-level-1
+RUN | ./avantasy_op.bin | world.pdl | l.txt | recruit | wick
+EXPECT_OUT | Raising an officer opens when the King is level 2 | NEGATIVE-no-officer-yet
+RUN | ./avantasy_op.bin | world.pdl | l.txt | equip | warden
+EXPECT_OUT | Good kit opens when the King is level 2 | NEGATIVE-no-good-kit-yet
+RUN | ./avantasy_op.bin | world.pdl | l.txt | go | east
+RUN | ./avantasy_op.bin | world.pdl | l.txt | form | wedge
+RUN | ./avantasy_op.bin | world.pdl | l.txt | clash
+EXPECT_OUT | CLASH you strike 3, you lose 1. Yours 11, theirs 3 | first-blood
+RUN | ./avantasy_op.bin | world.pdl | l.txt | clash
+EXPECT_OUT | VICTORY the Bog Raiders is routed | the-raiders-fall
+EXPECT_OUT | LEVEL UP the King is now level 2 | the-level-is-announced
+RUN | ./avantasy_op.bin | world.pdl | l.txt | status
+EXPECT_OUT | KING level 2, experience 96 of 162 | experience-by-hand
+RUN | ./avantasy_op.bin | world.pdl | l.txt | go | west
+WRITE | o.txt | race lampfolk\ngo east\nform wedge\nclash\nclash\ngo west\n
+RUN | ./avantasy_op.bin | world.pdl | o.txt | recruit | wick
+EXPECT_EXIT | 0 | the-officer-can-be-raised-now
+RUN | ./avantasy_op.bin | world.pdl | l.txt | recruit | warden
+RUN | ./avantasy_op.bin | world.pdl | l.txt | recruit | warden
+EXPECT_EXIT | 0 | room-for-more-at-level-2
+RUN | ./avantasy_op.bin | world.pdl | l.txt | recruit | warden
+EXPECT_OUT | the King can command 30 soldiers at level 2 | NEGATIVE-the-command-is-capped
+RUN | ./avantasy_op.bin | world.pdl | l.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | l.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | l.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | l.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | l.txt | go | east
+EXPECT_OUT | FOE the Bog Raiders: 6 soldiers | the-raiders-come-back
+# THE COMMITTED BOOK is what rpg-edit opens: exactly what the generator writes from the start ledger, every desk whole
+COPY | @.apps/avantasy/data/book_start.ledger | start.ledger
+COPYDIR | @.apps/avantasy/avantasy-pchq/pieces/system/maps/avantasy | committed
+RUN | ./map.bin | world.pdl | map.pdl | start.ledger | book | fresh
+SUMTREE | fresh | fresh
+SUMTREE | committed | committed
+EXPECT_EQ | $fresh | $committed | the-committed-book-is-the-generators-own
+EXPECT_HAS | committed/game.pdl | GAME         \p n_desks            \p 9 | five-rooms-and-four-battle-fields
+EXPECT_FILE | committed/lamphall/cells.txt | lamphall-cells
+EXPECT_FILE | committed/lamphall/cells.rgba | lamphall-cells
+EXPECT_FILE | committed/lamphall/cells.marker | lamphall-cells
+EXPECT_FILE | committed/lamphall/map.txt | lamphall-map
+EXPECT_FILE | committed/lamphall/events.txt | lamphall-events
+EXPECT_FILE | committed/lamphall/extrusion.pdl | lamphall-extrusion
+EXPECT_FILE | committed/saltstair/cells.txt | saltstair-cells
+EXPECT_FILE | committed/saltstair/cells.rgba | saltstair-cells
+EXPECT_FILE | committed/saltstair/cells.marker | saltstair-cells
+EXPECT_FILE | committed/saltstair/map.txt | saltstair-map
+EXPECT_FILE | committed/saltstair/events.txt | saltstair-events
+EXPECT_FILE | committed/saltstair/extrusion.pdl | saltstair-extrusion
+EXPECT_FILE | committed/bellvault/cells.txt | bellvault-cells
+EXPECT_FILE | committed/bellvault/cells.rgba | bellvault-cells
+EXPECT_FILE | committed/bellvault/cells.marker | bellvault-cells
+EXPECT_FILE | committed/bellvault/map.txt | bellvault-map
+EXPECT_FILE | committed/bellvault/events.txt | bellvault-events
+EXPECT_FILE | committed/bellvault/extrusion.pdl | bellvault-extrusion
+EXPECT_FILE | committed/fields/cells.txt | fields-cells
+EXPECT_FILE | committed/fields/cells.rgba | fields-cells
+EXPECT_FILE | committed/fields/cells.marker | fields-cells
+EXPECT_FILE | committed/fields/map.txt | fields-map
+EXPECT_FILE | committed/fields/events.txt | fields-events
+EXPECT_FILE | committed/fields/extrusion.pdl | fields-extrusion
+EXPECT_FILE | committed/mine/cells.txt | mine-cells
+EXPECT_FILE | committed/mine/cells.rgba | mine-cells
+EXPECT_FILE | committed/mine/cells.marker | mine-cells
+EXPECT_FILE | committed/mine/map.txt | mine-map
+EXPECT_FILE | committed/mine/events.txt | mine-events
+EXPECT_FILE | committed/mine/extrusion.pdl | mine-extrusion
+EXPECT_FILE | committed/field_saltstair/cells.txt | field_saltstair-cells
+EXPECT_FILE | committed/field_saltstair/cells.rgba | field_saltstair-cells
+EXPECT_FILE | committed/field_saltstair/cells.marker | field_saltstair-cells
+EXPECT_FILE | committed/field_saltstair/map.txt | field_saltstair-map
+EXPECT_FILE | committed/field_saltstair/events.txt | field_saltstair-events
+EXPECT_FILE | committed/field_saltstair/extrusion.pdl | field_saltstair-extrusion
+EXPECT_FILE | committed/field_bellvault/cells.txt | field_bellvault-cells
+EXPECT_FILE | committed/field_bellvault/cells.rgba | field_bellvault-cells
+EXPECT_FILE | committed/field_bellvault/cells.marker | field_bellvault-cells
+EXPECT_FILE | committed/field_bellvault/map.txt | field_bellvault-map
+EXPECT_FILE | committed/field_bellvault/events.txt | field_bellvault-events
+EXPECT_FILE | committed/field_bellvault/extrusion.pdl | field_bellvault-extrusion
+EXPECT_FILE | committed/field_fields/cells.txt | field_fields-cells
+EXPECT_FILE | committed/field_fields/cells.rgba | field_fields-cells
+EXPECT_FILE | committed/field_fields/cells.marker | field_fields-cells
+EXPECT_FILE | committed/field_fields/map.txt | field_fields-map
+EXPECT_FILE | committed/field_fields/events.txt | field_fields-events
+EXPECT_FILE | committed/field_fields/extrusion.pdl | field_fields-extrusion
+EXPECT_FILE | committed/field_mine/cells.txt | field_mine-cells
+EXPECT_FILE | committed/field_mine/cells.rgba | field_mine-cells
+EXPECT_FILE | committed/field_mine/cells.marker | field_mine-cells
+EXPECT_FILE | committed/field_mine/map.txt | field_mine-map
+EXPECT_FILE | committed/field_mine/events.txt | field_mine-events
+EXPECT_FILE | committed/field_mine/extrusion.pdl | field_mine-extrusion
 CLEAN |

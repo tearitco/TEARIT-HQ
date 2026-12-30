@@ -1,1 +1,3 @@
+# the Delve Wights, 22 strong
+EVENT | x=9 y=6 glyph=X | trigger=player-touch cmds=note
 EVENT | x=15 y=5 glyph=D | trigger=player-touch cmds=go east
