@@ -39,7 +39,9 @@ EXPECT_OUT | CLASH you strike 24, you lose 12. Yours 68, theirs 36 | lampfolk-cl
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
 EXPECT_OUT | Yours 61, theirs 17 | lampfolk-clash-2
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
-EXPECT_OUT | Yours 58, theirs 0 | lampfolk-wins-on-3
+EXPECT_OUT | CLASH you strike 13, you lose 3. Yours 58, theirs 4 | night-the-third-clash-does-not-finish
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | clash
+EXPECT_OUT | Yours 57, theirs 0 | lampfolk-wins-on-4
 # same moves, race stonekin
 RUN | ./avantasy_op.bin | world.pdl | st.txt | race | stonekin
 EXPECT_EXIT | 0 | stonekin-chosen
@@ -54,7 +56,7 @@ EXPECT_OUT | CLASH you strike 12, you lose 7. Yours 47, theirs 48 | stonekin-cla
 RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
 EXPECT_OUT | Yours 42, theirs 38 | stonekin-clash-2
 RUN | ./avantasy_op.bin | world.pdl | st.txt | clash
-EXPECT_OUT | Yours 38, theirs 29 | stonekin-not-won-after-3
+EXPECT_OUT | Yours 37, theirs 32 | stonekin-night-not-won-after-3
 # same moves, race reedfolk
 RUN | ./avantasy_op.bin | world.pdl | re.txt | race | reedfolk
 EXPECT_EXIT | 0 | reedfolk-chosen
@@ -73,7 +75,7 @@ EXPECT_EXIT | 3 | NEGATIVE-nothing-left-to-fight
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
 EXPECT_OUT | The Bell Vault | the-way-opens
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
-EXPECT_OUT | STATUS room=bellvault troops=58 gold=50 form=wall race=lampfolk soldier=Lamp Wardens | replayed-state
+EXPECT_OUT | STATUS room=bellvault troops=57 gold=50 form=wall race=lampfolk soldier=Lamp Wardens | replayed-state
 WRITE | bad.txt | go north
 RUN | ./avantasy_op.bin | world.pdl | bad.txt | status
 EXPECT_EXIT | 4 | NEGATIVE-a-ledger-with-no-race-is-refused
@@ -117,7 +119,7 @@ RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
-EXPECT_OUT | CLASH you strike 1, you lose 1. Yours 0, theirs 26 | alone-7
+EXPECT_OUT | CLASH you strike 1, you lose 1. Yours 0, theirs 31 | alone-7
 EXPECT_OUT | DEFEAT | rank-and-file-alone-lose
 # with the Lieutenant: wins on 3, one soldier lost
 RUN | ./avantasy_op.bin | world.pdl | e.txt | race | greyhouse
@@ -130,7 +132,9 @@ EXPECT_OUT | CLASH you strike 22, you lose 0. Yours 5, theirs 38 | lieutenant-le
 RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
 EXPECT_OUT | Yours 4, theirs 16 | lieutenant-2
 RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
-EXPECT_OUT | Yours 4, theirs 0 | lieutenant-wins-on-3
+EXPECT_OUT | Yours 4, theirs 3 | night-lieutenant-not-done
+RUN | ./avantasy_op.bin | world.pdl | e.txt | clash
+EXPECT_OUT | Yours 4, theirs 0 | lieutenant-wins-on-4
 # with the General instead: the guard softens blows, wins on 4
 RUN | ./avantasy_op.bin | world.pdl | g.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | g.txt | recruit | general
@@ -141,9 +145,11 @@ RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
 EXPECT_OUT | CLASH you strike 16, you lose 0. Yours 5, theirs 44 | general-1
 RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
-EXPECT_OUT | Yours 4, theirs 12 | general-3
+EXPECT_OUT | Yours 4, theirs 16 | general-3-at-night
 RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
-EXPECT_OUT | Yours 4, theirs 0 | general-wins-on-4
+EXPECT_OUT | Yours 4, theirs 3 | night-general-not-done
+RUN | ./avantasy_op.bin | world.pdl | g.txt | clash
+EXPECT_OUT | Yours 4, theirs 0 | general-wins-on-5
 # both officers: wins on 2 with nobody lost
 RUN | ./avantasy_op.bin | world.pdl | b.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | ember
@@ -167,7 +173,7 @@ EXPECT_OUT | CLASH you strike 16, you lose 0. Yours 5, theirs 44 | selah-1
 RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
 RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
-EXPECT_OUT | Yours 3, theirs 4 | selah-4
+EXPECT_OUT | Yours 3, theirs 9 | selah-4
 RUN | ./avantasy_op.bin | world.pdl | s.txt | clash
 EXPECT_OUT | Yours 3, theirs 0 | selah-wins-on-5
 # every race has the ranks: Stonekin officers in place of four musters of Anvil Guard
@@ -184,6 +190,20 @@ RUN | ./avantasy_op.bin | world.pdl | m.txt | clash
 EXPECT_OUT | Yours 23, theirs 0 | stonekin-officers-win-on-4
 RUN | ./avantasy_op.bin | world.pdl | m.txt | muster
 EXPECT_OUT | UNIT stoneking: The Stone King, King. Commands the army; is never mustered | the-muster-list-names-the-king
+# ---- day and night: the same army, the same move, another hour (worked by hand) ----
+RUN | ./avantasy_op.bin | world.pdl | t.txt | race | lampfolk
+EXPECT_OUT | TIME day 1, morning | a-game-starts-in-the-morning
+RUN | ./avantasy_op.bin | world.pdl | t.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+EXPECT_OUT | TIME day 1, dusk | resting-passes-time
+RUN | ./avantasy_op.bin | world.pdl | t.txt | go | north
+EXPECT_OUT | TIME day 1, night | walking-passes-time
+RUN | ./avantasy_op.bin | world.pdl | t.txt | clash
+EXPECT_OUT | CLASH you strike 9, you lose 15. Yours 25, theirs 51 | night-weakens-you-and-strengthens-the-foe
+RUN | ./avantasy_op.bin | world.pdl | t.txt | status
+EXPECT_OUT | TIME day 2, morning | a-new-day-dawns
+COPY | @.apps/avantasy/events/rest/event_pkg/pages/page_1/event.pal | rest.pal
 # bad data: a race that lacks a required rank is refused
 WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nROOM | r | R | r | no
 RUN | ./avantasy_op.bin | norank.pdl | n.txt | races
@@ -206,4 +226,6 @@ RUN | ./prisc.bin | event.pal
 EXPECT_HAS | ledger.txt | clash | the-event-page-recorded-the-clash
 RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
 EXPECT_OUT | troops=22 | the-event-page-fought-loose-40-vs-wedge-60
+RUN | ./prisc.bin | rest.pal
+EXPECT_HAS | ledger.txt | rest | the-rest-page-recorded-the-rest
 CLEAN |

@@ -2,6 +2,15 @@
 RULE | start_gold | 100
 RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150
+# PHASE | watch | my strike % | foe strike %   (rows in order make one day; time passes only through ledger moves)
+PHASE | morning | 100 | 100
+PHASE | noon | 100 | 100
+PHASE | dusk | 100 | 100
+PHASE | night | 75 | 130
+# COST | command | watches it takes (commands with no row take none)
+COST | go | 1
+COST | clash | 1
+COST | rest | 1
 # RACE | id | name | one line   (chosen once, first move of a game)
 RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
 RACE | stonekin | The Stonekin | Slow people out of the deep quarries.

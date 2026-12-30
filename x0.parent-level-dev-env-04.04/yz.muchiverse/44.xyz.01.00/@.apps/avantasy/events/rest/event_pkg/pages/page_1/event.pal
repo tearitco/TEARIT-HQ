@@ -1,0 +1,3 @@
+# rest page. cwd = a play folder holding avantasy_op.bin, world.pdl, ledger.txt
+exec ./avantasy_op.bin world.pdl ledger.txt rest
+halt
