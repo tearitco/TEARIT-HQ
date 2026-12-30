@@ -1,0 +1,6 @@
+# BUCKINGHAM the butler answers with his report (written by the pet loop, no tokens).
+EVENT   | pet_report_buckingham
+OWNER   | buckingham
+HEARD   | buckingham dubu dooboo poop clog hairball furball
+VOICE   | en-GB-RyanNeural
+SAYFILE | buckingham.say

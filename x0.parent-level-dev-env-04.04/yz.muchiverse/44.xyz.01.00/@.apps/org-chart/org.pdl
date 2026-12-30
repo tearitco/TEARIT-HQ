@@ -71,3 +71,5 @@ STYLE | terumon-nil | ../mypal/terumon/teru_09_white/001 | - | plain | below | y
 STYLE | terumon-purple | ../mypal/terumon/teru_06_purple/001 | - | plain | below | yes | ai
 STYLE | eden-seed | ../mypal/terumon/teru_04_green/001 | - | green | roam | yes | ai
 STYLE | phone | @hazel | - | plain | below | yes | master
+STYLE | butler | @buckingham | - | plain | below | yes | master
+STYLE | terumon-brown | ../mypal/terumon/teru_10_brown/001 | - | plain | below | yes | ai
