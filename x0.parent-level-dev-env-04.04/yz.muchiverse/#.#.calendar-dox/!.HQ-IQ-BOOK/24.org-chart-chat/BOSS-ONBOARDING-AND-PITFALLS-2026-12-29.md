@@ -28,3 +28,12 @@ Names differ by machine: list them there (`opencode models opencode`) before usi
 
 ## The hai-term loop
 `hai-loop.sh`: the swarm writes test sentences, the words hai does not know are counted (`zurg/hai-scores.tsv`), the swarm defines them, they are loaded. It measures words known, NOT understanding.
+
+## Code debt from this night: NOT in the house standard (reviewed 2026-12-29)
+| Piece | State | Wanted shape |
+|---|---|---|
+| `busy-truth.sh` (watcher and keeper in one) | shell, outside git, edited by inline scripts, no harness | two C ops (probe, keeper), rows in `.pdl`, one case each |
+| `hai-loop.sh` | shell, outside git, no harness | FSM step rows (load, score, queue) over small ops, a case that can fail |
+| `dispatch.sh` | 4-line shell heartbeat | pal loop calling `dispatch_op tick` |
+| `dispatch_op.c` | C with harness `dispatch`, but one file doing queue, orders, intake, news | split by job; event pages so it shows in blueprintz |
+Rule until replaced: do not edit the running scripts; build beside them, pass the cases, then switch.
