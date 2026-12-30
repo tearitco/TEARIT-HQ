@@ -1,4 +1,11 @@
-# verbs.pdl - each verb is an EVENT PAGE (&.widgits/events-hq/ops/verbgen).  verbgen check @.apps/avantasy ; verbgen gen @.apps/avantasy
-GAME | avantasy | guilt_act | ops/+x/guilt_act.+x | ops/guilt_act.c
-#   VERB | name  | page | trigger | args | what it does
-VERB | guilt | yes | ui |  | the idle king guilts one idle helper into the MUD
+# verbs.pdl - Avantasy's verbs as event pages. `verbgen gen @.apps/avantasy` writes events/<verb>/; `verbgen check` fails when a row and the dispatcher disagree.
+# No rule is in a page: the rules are ops/avantasy_op.c, the numbers are rows in data/. A verb's argument is the line in <play>/<verb>.pick.
+GAME | avantasy | avantasy_verb | ops/+x/avantasy_page_op.+x | ops/avantasy_page_op.c
+VERB | race | yes | ui | race.pick | choose a race, first move of a game
+VERB | go | yes | ui | go.pick | march north or south
+VERB | recruit | yes | ui | recruit.pick | muster a unit
+VERB | equip | yes | ui | equip.pick | dress a unit in the next kit
+VERB | form | yes | ui | form.pick | set the formation
+VERB | provision | yes | ui | - | buy rations
+VERB | rest | yes | ui | - | let a watch pass
+VERB | clash | yes | ui | - | fight the foe in this room

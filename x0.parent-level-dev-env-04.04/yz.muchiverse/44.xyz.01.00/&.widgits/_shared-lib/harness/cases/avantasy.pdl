@@ -241,7 +241,6 @@ RUN | ./avantasy_op.bin | world.pdl | t.txt | clash
 EXPECT_OUT | CLASH you strike 9, you lose 15. Yours 25, theirs 51 | night-weakens-you-and-strengthens-the-foe
 RUN | ./avantasy_op.bin | world.pdl | t.txt | status
 EXPECT_OUT | TIME day 2, morning | a-new-day-dawns
-COPY | @.apps/avantasy/events/rest/event_pkg/pages/page_1/event.pal | rest.pal
 # ---- food: 40 wardens eat 40 a day from 120 rations (worked by hand) ----
 WRITE | h.txt | race lampfolk\nform wall\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
 RUN | ./avantasy_op.bin | world.pdl | h.txt | status
@@ -262,7 +261,6 @@ EXPECT_OUT | gold=90 | stores-cost-gold
 RUN | ./avantasy_op.bin | world.pdl | p.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | p.txt | provision
 EXPECT_EXIT | 3 | NEGATIVE-no-stores-on-the-stair
-COPY | @.apps/avantasy/events/provision/event_pkg/pages/page_1/event.pal | provision.pal
 # ---- pay and mercenaries (worked by hand): sworn are cheap and loyal and take a day; hired blades cost more, stand at once, and go or turn unpaid ----
 RUN | ./avantasy_op.bin | world.pdl | q.txt | race | lampfolk
 RUN | ./avantasy_op.bin | world.pdl | q.txt | recruit | blade
@@ -318,37 +316,57 @@ RUN | ./avantasy_op.bin | world.pdl | o3.txt | parade
 EXPECT_OUT | PARADE Lamp Wardens x40: lamp amber #c8891a. fine kit: brass scale | the-parade-shows-colour-and-kit
 RUN | ./avantasy_op.bin | world.pdl | k.txt | parade
 EXPECT_OUT | ember red #b5432a | each-rank-wears-its-own-colour
-COPY | @.apps/avantasy/events/equip/event_pkg/pages/page_1/event.pal | equip.pal
 # bad data: a race that lacks a required rank is refused
 WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nPHASE | noon | 100 | 100\nROOM | r | R | r | no
 RUN | ./avantasy_op.bin | norank.pdl | n.txt | races
 EXPECT_EXIT | 2 | NEGATIVE-a-race-with-no-general-is-refused
 EXPECT_OUT | race x has no general | refused-for-that-reason
 # the EVENT PAGES themselves run the rules: the house VM executes each event.pal in the scratch folder
-COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
-COPY | @.apps/avantasy/events/clash/event_pkg/pages/page_1/event.pal | event.pal
-COPY | @.apps/avantasy/events/choose_race/event_pkg/pages/page_1/event.pal | choose.pal
-RUN | gcc | -O2 | -w | -o | prisc.bin | prisc.c | -lm
-EXPECT_EXIT | 0 | vm-builds
-WRITE | ledger.txt | 
-WRITE | race.pick | reedfolk
-RUN | ./avantasy_op.bin | world.pdl | fresh.txt | race
-RUN | ./avantasy_op.bin | world.pdl | fresh.txt | status
-EXPECT_OUT | race=reedfolk soldier=Reed Spears | the-pick-file-is-read
-RUN | ./prisc.bin | choose.pal
-EXPECT_HAS | ledger.txt | race reedfolk | the-choose-page-recorded-the-race
-WRITE | ledger.txt | race lampfolk\ngo north
-RUN | ./prisc.bin | event.pal
-EXPECT_HAS | ledger.txt | clash | the-event-page-recorded-the-clash
-RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
-EXPECT_OUT | troops=22 | the-event-page-fought-loose-40-vs-wedge-60
-RUN | ./prisc.bin | rest.pal
-EXPECT_HAS | ledger.txt | rest | the-rest-page-recorded-the-rest
-WRITE | ledger.txt | race lampfolk
-RUN | ./prisc.bin | provision.pal
-EXPECT_HAS | ledger.txt | provision | the-provision-page-bought-food
-WRITE | ledger.txt | race stonekin
-WRITE | equip.pick | anvil
-RUN | ./prisc.bin | equip.pal
-EXPECT_HAS | ledger.txt | equip anvil | the-equip-page-dressed-the-guard
+# every verb is an event page made by verbgen from verbs.pdl; the pages are played by their trigger, in a scratch house
+MKDIR | xyzfs
+MKDIR | play
+COPY | @.apps/avantasy/ops/avantasy_op.c | @.apps/avantasy/ops/a.c
+COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/p.c
+COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/avantasy_page_op.c
+COPY | @.apps/avantasy/data/world.pdl | @.apps/avantasy/data/world.pdl
+COPY | @.apps/avantasy/verbs.pdl | @.apps/avantasy/verbs.pdl
+COPYDIR | @.apps/avantasy/events | @.apps/avantasy/events
+MKDIR | @.apps/avantasy/ops/+x
+COPY | &.widgits/events-hq/ops/verbgen.c | verbgen.c
+RUN | gcc | -O2 | -w | -o | verbgen.bin | verbgen.c
+RUN | ./verbgen.bin | check | @.apps/avantasy
+EXPECT_EXIT | 0 | verbs-pages-and-dispatcher-agree
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/avantasy/ops/+x/avantasy_op.+x | @.apps/avantasy/ops/a.c
+EXPECT_EXIT | 0 | op-builds-strict
+RUN | gcc | -O2 | -w | -o | @.apps/avantasy/ops/+x/avantasy_page_op.+x | @.apps/avantasy/ops/p.c
+EXPECT_EXIT | 0 | dispatcher-builds
+ENV | AVANTASY_PLAY | $T/play
+WRITE | play/race.pick | reedfolk
+PLAY_PAGE | @.apps/avantasy/events/race | ui
+EXPECT_EXIT | 0 | race-page-plays
+EXPECT_HAS | play/ledger.txt | race reedfolk | the-race-page-recorded-the-race
+WRITE | play/ledger.txt | race lampfolk\nform loose
+WRITE | play/go.pick | north
+PLAY_PAGE | @.apps/avantasy/events/go | ui
+EXPECT_HAS | play/ledger.txt | go north | the-go-page-marched
+PLAY_PAGE | @.apps/avantasy/events/clash | ui
+EXPECT_HAS | play/ledger.txt | clash | the-clash-page-recorded-the-clash
+RUN | @.apps/avantasy/ops/+x/avantasy_op.+x | @.apps/avantasy/data/world.pdl | play/ledger.txt | status
+EXPECT_OUT | troops=22 | the-page-fought-loose-40-vs-wedge-60
+PLAY_PAGE | @.apps/avantasy/events/rest | ui
+EXPECT_HAS | play/ledger.txt | rest | the-rest-page-recorded-the-rest
+WRITE | play/ledger.txt | race lampfolk
+PLAY_PAGE | @.apps/avantasy/events/provision | ui
+EXPECT_HAS | play/ledger.txt | provision | the-provision-page-bought-food
+WRITE | play/ledger.txt | race lampfolk
+WRITE | play/recruit.pick | warden
+PLAY_PAGE | @.apps/avantasy/events/recruit | ui
+EXPECT_HAS | play/ledger.txt | recruit warden | the-recruit-page-mustered
+WRITE | play/form.pick | wedge
+PLAY_PAGE | @.apps/avantasy/events/form | ui
+EXPECT_HAS | play/ledger.txt | form wedge | the-form-page-set-the-formation
+WRITE | play/ledger.txt | race stonekin
+WRITE | play/equip.pick | anvil
+PLAY_PAGE | @.apps/avantasy/events/equip | ui
+EXPECT_HAS | play/ledger.txt | equip anvil | the-equip-page-dressed-the-guard
 CLEAN |

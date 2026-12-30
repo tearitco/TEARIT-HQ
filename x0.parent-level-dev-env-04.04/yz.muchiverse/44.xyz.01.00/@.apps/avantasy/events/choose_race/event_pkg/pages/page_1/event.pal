@@ -1,3 +1,0 @@
-# choose_race page. cwd = a play folder holding avantasy_op.bin, world.pdl, ledger.txt and race.pick (one race id)
-exec ./avantasy_op.bin world.pdl ledger.txt race
-halt

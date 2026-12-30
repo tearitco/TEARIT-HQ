@@ -1,4 +1,4 @@
 SECTION      | KEY                | VALUE
 ----------------------------------------
-META         | piece_id           | choose_race
+META         | piece_id           | form
 COND | trigger | ui
