@@ -31,3 +31,6 @@ Why it failed: Luna answered every pause with "I'm still here" and looped with t
 
 ## Current page (2026-12-30)
 Read `#.#.calendar-dox/!.HQ-IQ-BOOK/24.org-chart-chat/HAI-VOICE-WORKFLOW-2026-12-30.md` (under x0.parent-level-dev-env-04.04/yz.muchiverse/): the Boss voice, one line at a time, `--as`, channels, offload.
+
+## A spoken line about a file is clickable (JB 2026-12-30)
+Always add `--file /full/path` to `voice_say` when the line is about a file: the path shows in the chat row (click opens its folder) and is not spoken.

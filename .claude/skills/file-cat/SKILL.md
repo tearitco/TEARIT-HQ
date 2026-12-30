@@ -10,3 +10,6 @@ description: Use when you report a file to JB, change Lloyd the cat, or he asks 
 
 ## Deliver the file, with its full path (JB 2026-12-30)
 Any time you report something you made: put the FILE where JB can open it (`~/Documents/temp/`, never only `/tmp` or a helper folder) and write its **full path** (`/home/no/Documents/temp/...`). A report about a file is not the file.
+
+## A spoken line about a file is clickable (JB 2026-12-30)
+Always add `--file /full/path` to `voice_say` when the line is about a file: the path shows in the chat row (click opens its folder) and is not spoken.
