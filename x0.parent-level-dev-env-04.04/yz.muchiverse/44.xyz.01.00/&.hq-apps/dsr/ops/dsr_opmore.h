@@ -14,6 +14,8 @@ static void dsr_selrow(const Dsr *d, int i, char *row, size_t sz) {
     snprintf(row, sz, "PICK|%s%s", d->co[i].tick, back);
 }
 
+/* the names of the players as row fields, |name|name...; at > 0 puts another name there */
+static void dsr_seatwords(const Dsr *d, int at, const char *name, char *out, size_t sz) { size_t l = 0; out[0] = 0; for (int k = 0; k < DSR_SEATS; k++) { char own[24]; snprintf(own, sizeof own, "%s", d->su_name[k]); if (!own[0]) snprintf(own, sizeof own, "Player %d", k + 1); l += (size_t)snprintf(out + l, sz - l, "|%s", at == k + 1 ? name : own); } }
 /* 1 = the verb was one of these: the row is filled in, or *why says no. An empty row with no reason means the press does nothing. */
 static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *row, size_t sz, const char **why) {
     const DsrCo *c = &d->co[d->pick]; int over = d->out || dsr_gameover(d), n = dsr_qcount(d); static char say[96];
@@ -55,6 +57,17 @@ static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *
     if (!strcmp(verb, "tsucash") || !strcmp(verb, "tsuyears")) { long long v = dsr_typedval(text), m = d->su_cash; int y = d->su_years;
         if (verb[3] == 'c') { if (v < 1000) *why = "Type a starting cash from 1000 to 999999999."; else m = v * 100; } else { if (v < 1 || v > 100) *why = "Type a number of years from 1 to 100."; else y = (int)v; }
         if (!*why) snprintf(row, sz, "SETUP|%d|%lld|%d|%d", d->su_bots, m, y, d->su_level ? d->su_level : 1); return 1; }
+    /* the reference: a name has at least 5 and at most 20 characters; two players of one name are OURS to refuse */
+    if (!strncmp(verb, "tname", 5) && verb[5] >= '1' && verb[5] <= '0' + DSR_SEATS && !verb[6]) { char nm[24], tail[160]; int k = 0, at = verb[5] - '0'; const char *p = text; while (*p == ' ') p++;
+        size_t len = strlen(p); while (len && (p[len - 1] == ' ' || p[len - 1] == '\n' || p[len - 1] == '\r')) len--;
+        for (size_t i = 0; i < len && k < 21; i++) if (p[i] >= ' ' && p[i] < 127 && p[i] != '|' && p[i] != '=' && p[i] != '$' && p[i] != '"' && p[i] != '<' && p[i] != '>' && p[i] != '&' && p[i] != '\'') nm[k++] = p[i];
+        nm[k] = 0; if (k < 5 || k > 20) { snprintf(say, sizeof say, "Type a name for player %d of 5 to 20 characters.", at); *why = say; return 1; }
+        for (int j = 0; j < DSR_SEATS; j++) { char o[24]; snprintf(o, sizeof o, "%s", d->su_name[j]); if (!o[0]) snprintf(o, sizeof o, "Player %d", j + 1); if (j != at - 1 && !strcmp(o, nm)) { *why = "Another player has that name already."; return 1; } }
+        dsr_seatwords(d, at, nm, tail, sizeof tail); snprintf(row, sz, "SEATS|%d%s", d->su_hum < 1 ? 1 : d->su_hum, tail); return 1; }
+    if (!strcmp(verb, "tsuhum") || !strcmp(verb, "tsubots")) { long long v = dsr_typedval(text); int h = d->su_hum < 1 ? 1 : d->su_hum, b = d->su_bots < 0 ? DSR_NPC0 : d->su_bots; char tail[160];
+        if (verb[3] == 'b') { if (!strcmp(text, "0")) v = 0; else if (v < 1) v = 99; if (v > DSR_SEATS - h) { snprintf(say, sizeof say, "At most %d: there are 5 players in all.", DSR_SEATS - h); *why = say; } else snprintf(row, sz, "SETUP|%lld|%lld|%d|%d", v, d->su_cash, d->su_years, d->su_level ? d->su_level : 1); return 1; }
+        if (v < 1 || v > DSR_SEATS) { *why = "Type how many people play, from 1 to 5."; return 1; }
+        dsr_seatwords(d, 0, NULL, tail, sizeof tail); int l = snprintf(row, sz, "SEATS|%lld%s", v, tail); if (b > DSR_SEATS - v) snprintf(row + l, sz - (size_t)l, "\nSETUP|%lld|%lld|%d|%d", DSR_SEATS - v, d->su_cash, d->su_years, d->su_level ? d->su_level : 1); return 1; }
     if (!strcmp(verb, "tsunum")) { long long v = dsr_typedval(text); if (v < 1 || v > d->all) { snprintf(say, sizeof say, "Type a number of companies from 1 to %d.", d->all); *why = say; } else snprintf(row, sz, "SIZE|%lld", v); return 1; }
     /* OURS: 10 to 1000 percent of the universe's own figure */
     if (!strcmp(verb, "tpeople") || !strcmp(verb, "treserves")) { char t[24]; snprintf(t, sizeof t, "%s", text); t[strcspn(t, "%")] = 0; long long v = dsr_typedval(t); if (v < 10 || v > 1000) *why = "Type a percentage from 10 to 1000.";
@@ -69,6 +82,7 @@ static int dsr_moremove(const Dsr *d, const char *verb, const char *text, char *
 
 /* the high score counts games played to their end: a length of 35 years or less, not bankrupt, and no less than you began with */
 static void dsr_finish(const char *pkg, int was_over) {
-    static Dsr e; char p[4200]; if (was_over || !dsr_load(pkg, &e) || e.out || !dsr_gameover(&e) || e.years < 1 || e.years > 35 || dsr_worth(&e) < e.begun) return;
-    snprintf(p, sizeof p, "%s/state/highscores.txt", pkg); FILE *f = fopen(p, "a"); if (f) { fprintf(f, "END|%lld|%lld|%d\n", dsr_worth(&e), e.month, e.level); fclose(f); }
+    static Dsr e; char p[4200]; if (was_over || !dsr_load(pkg, &e) || !dsr_gameover(&e) || e.years < 1 || e.years > 35) return;
+    snprintf(p, sizeof p, "%s/state/highscores.txt", pkg);
+    for (int k = 0; k < e.hum; k++) { long long w = dsr_worthof(&e, k); if (dsr_outof(&e, k) || w < (k == e.seat ? e.begun : e.seats[k].begun)) continue; FILE *f = fopen(p, "a"); if (f) { fprintf(f, "END|%lld|%lld|%d\n", w, e.month, e.level); fclose(f); } }
 }

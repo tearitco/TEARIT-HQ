@@ -44,7 +44,7 @@ static int sh_parent(const Dsr *d, const DsrCo *c) {
     return at >= 0 && c->shares > 0 && top * 100 >= c->shares * 20 ? at : -1;
 }
 /* who controls it, as a code: a symbol, _P you, _H a rival player, or nothing */
-static const char *sh_ctl(const Dsr *d, const DsrCo *c) { int p = sh_parent(d, c); const char *w = controller(d, c); return p >= 0 ? d->co[p].tick : !strcmp(w, "You") ? "_P" : !strncmp(w, "bot-", 4) ? "_H" : ""; }
+static const char *sh_ctl(const Dsr *d, const DsrCo *c) { int p = sh_parent(d, c); const char *w = controller(d, c); return p >= 0 ? d->co[p].tick : !strcmp(w, "You") ? "_P" : !strncmp(w, "bot-", 4) || dsr_people(d, c) ? "_H" : ""; }
 static void sh_ctlrow(const Dsr *d, const DsrCo *c, const char *lead) {
     int p = sh_parent(d, c); const char *w = controller(d, c);
     if (p >= 0) sh_row(d->co[p].tick, "%s%s (%s)", lead, d->co[p].name, d->co[p].tick); else sh_row("", "%s%s%s", lead, !strcmp(w, "-") ? "no one" : w, !strcmp(w, "You") && c->ceo ? " (you are chief executive)" : "");
@@ -218,7 +218,7 @@ static void sh_holders(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     long long sum = c->shares ? c->shares : 1, pub = c->shares - c->held - dsr_botheld(c); snprintf(tt, tl, "STOCKHOLDER RECORDS FOR %s (%s)", c->name, c->tick); sh_hd("Incorporated in: %s", dsr_land[c->land]); sh_hd("%-32s %16s %8s", "Shareholder", "Shares", "Percent");
     if (c->held) sh_row("", "%-32s %16lld %7lld%%", "You", c->held, c->held * 100 / sum);
     for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) sh_row(d->co[i].tick, "%-32.32s %16lld %7lld%%", d->co[i].name, d->co[i].own[d->pick], d->co[i].own[d->pick] * 100 / sum);
-    for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) sh_row("", "bot-%-28d %16lld %7lld%%", b + 1, c->bot[b], c->bot[b] * 100 / sum);
+    for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) sh_row("", "%-32s %16lld %7lld%%", dsr_slotname(d, b), c->bot[b], c->bot[b] * 100 / sum);
     sh_row("", "%-32s %16lld %7lld%%", "Public", pub, pub * 100 / sum); sh_row("", "%-32s %16lld", "Shares in all", c->shares); sh_row("", ""); sh_ctlrow(d, c, "CONTROLLED BY: ");
 }
 /* 1 = the report is one of these */
@@ -293,9 +293,11 @@ static int make_sheet(const Dsr *d, const char **title) {
             if (!nsh) sh_row("", "No company owns stock in another at present.");
         }
     } else if (!strcmp(r, "ahead")) {
-        *title = dsr_gameover(d) ? "GAME OVER: FINAL STANDINGS" : "WHO'S AHEAD?"; sh_hd("%-24s %18s", "Player", sh_k ? "Net worth (thou.)" : "Net worth (mil.)"); long long w[DSR_BOTS + 1]; int used[DSR_BOTS + 1] = {0}, nb = (int)d->nbots < DSR_BOTS ? (int)d->nbots : DSR_BOTS; w[0] = dsr_worth(d);
-        for (int b = 0; b < nb; b++) { w[b + 1] = d->bcash[b]; for (int i = 0; i < d->n; i++) w[b + 1] += d->co[i].bot[b] * d->co[i].price; }
-        for (int k = 0; k <= nb; k++) { int best = -1; for (int i = 0; i <= nb; i++) if (!used[i] && (best < 0 || w[i] > w[best])) best = i; used[best] = 1; char nm[24]; if (best) snprintf(nm, sizeof nm, "bot-%d", best); else strcpy(nm, "You"); sh_row("", "%d. %-21s %18s", k + 1, nm, shm(w[best])); }
+        *title = dsr_gameover(d) ? "GAME OVER: FINAL STANDINGS" : "WHO'S AHEAD?"; sh_hd("%-24s %18s", "Player", sh_k ? "Net worth (thou.)" : "Net worth (mil.)"); static Dsr z; z = *d; long long w[DSR_BOTS + 1]; int used[DSR_BOTS + 1] = {0}, nb = (int)d->nbots < DSR_NPC ? (int)d->nbots : DSR_NPC, all = d->hum + nb;
+        for (int k = 0; k < d->hum; k++) w[k] = dsr_seatworth(&z, k);
+        for (int b = 0; b < nb; b++) { w[d->hum + b] = d->bcash[b]; for (int i = 0; i < d->n; i++) w[d->hum + b] += d->co[i].bot[b] * d->co[i].price; }
+        for (int k = 0; k < all; k++) { int best = -1; for (int i = 0; i < all; i++) if (!used[i] && (best < 0 || w[i] > w[best])) best = i; used[best] = 1; char nm[24]; if (best >= d->hum) snprintf(nm, sizeof nm, "bot-%d", best - d->hum + 1); else snprintf(nm, sizeof nm, "%s", dsr_pname(d, best)); int gone = best < d->hum && d->hum > 1 && dsr_outof(d, best); sh_row("", "%d. %-21s %18s%s", k + 1, nm, shm(w[best]), gone ? " *" : ""); }
+        if (d->hum > 1) { int gone = 0; for (int k = 0; k < d->hum; k++) gone |= dsr_outof(d, k); if (gone) { sh_row("", ""); sh_row("", "* Bankrupt, and out of the game"); } if (dsr_gameover(d) || !dsr_alive(d)) { sh_row("", ""); sh_wrap("", "Type a player's number, 1 to %d, in the symbol box and press Go to see how that player ended.", d->hum); } }
     } else if (!strcmp(r, "bankrupt")) {      /* our own words, in the place where the reference game prints its story */
         *title = "BUSINESS AND WORLD NEWS UPDATE"; sh_row("", ""); sh_row("", "%20s>>>  BREAKING FINANCIAL NEWS  <<<", ""); sh_row("", ""); sh_wrap("", "YOU HAVE GONE BANKRUPT. Every share, bond and commodity you owned was sold to pay what you owed, and you are out of the game."); sh_row("", "");
         sh_wrap("", "Traders say the warning signs were there: borrowed money, big positions and no cash put by for a bad month."); sh_row("", ""); sh_row("", "WHAT HAPPENED"); for (int i = 0; i < d->n_wire && i < 6; i++) sh_wrap("- ", "%s", d->wire[i]); sh_row("", ""); sh_row("", "File, then Restart or Open Saved Game, to play again.");
@@ -323,7 +325,7 @@ static int make_sheet(const Dsr *d, const char **title) {
         sh_row("", "OWNERS"); int left = 2;
 #define OWN(who, q) do { snprintf(p, sizeof p, "%lld%%", (q) * 100 / s); sh_row("", "%*s[ %-24.24s %5s ]--+", left, "", who, p); } while (0)
         if (c->held) OWN("You", c->held);
-        for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) { char w[16]; snprintf(w, sizeof w, "bot-%d", b + 1); OWN(w, c->bot[b]); }
+        for (int b = 0; b < DSR_BOTS; b++) if (c->bot[b]) { OWN(dsr_slotname(d, b), c->bot[b]); }
         for (int i = 0; i < d->n; i++) if (d->co[i].own[d->pick]) OWN(d->co[i].name, d->co[i].own[d->pick]);
         OWN("Public", c->shares - c->held - dsr_botheld(c));
         sh_box(c->name, c->tick); int any = 0;

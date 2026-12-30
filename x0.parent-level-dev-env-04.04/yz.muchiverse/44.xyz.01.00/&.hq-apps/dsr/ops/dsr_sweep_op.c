@@ -53,7 +53,7 @@ static void page_verbs(const char *page) {
         p += strlen(key); size_t n = strcspn(p, "'"); if (n >= sizeof v) continue;
         memcpy(v, p, n); v[n] = 0;
         char *d = strstr(v, "-${");
-        if (v[0] == '$' || !strncmp(v, "pick-$", 6)) continue;      /* filled in at run time: named in states.pdl EXTRA */
+        if (v[0] == '$' || !strncmp(v, "pick-$", 6) || !strncmp(v, "tname$", 6)) continue;      /* filled in at run time: named in states.pdl EXTRA */
         if (d) { *d = 0; snprintf(w, sizeof w, "%s-1", v); add(w); snprintf(w, sizeof w, "%s-50", v); add(w); }
         else add(v);
     }

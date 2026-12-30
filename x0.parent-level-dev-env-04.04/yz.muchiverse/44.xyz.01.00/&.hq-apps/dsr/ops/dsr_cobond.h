@@ -2,7 +2,7 @@
  * game's company portfolio has a bond part; its limits were not watched, so OURS: any issue but its own, for what its cash pays, and not for banks and
  * insurers. Held at market; interest is taxed as income; bonds called, retired or gone with their issuer are paid at par. Row: CCB|A|B|face|price (minus sells) */
 static long long cb_all(const Dsr *d, int b) { long long v = 0; if (d->n_cb) for (int a = 0; a < d->n; a++) v += d->cb[a][b]; return v; }
-static long long cb_free(const Dsr *d, int b) { return d->co[b].bonds - d->co[b].mybonds - cb_all(d, b); }
+static long long cb_free(const Dsr *d, int b) { return d->co[b].bonds - d->co[b].mybonds - dsr_otherbonds(d, b) - cb_all(d, b); }
 static long long cb_value(const Dsr *d, int a) { long long v = 0; if (d->n_cb) for (int b = 0; b < d->n; b++) v += d->cbm[a][b]; return v; }
 static void cb_mark(Dsr *d, int a, int b, long long v) { ct_book(d, a, v - d->cbm[a][b]); d->cbm[a][b] = v; }
 /* face leaves at pct of par: cash, tax on the gain, cost and mark in proportion */
@@ -12,7 +12,7 @@ static void cb_out(Dsr *d, int a, int b, long long face, long long pct) {
     d->cb[a][b] -= face; d->cbb[a][b] -= cost; d->cbm[a][b] -= mark; dsr_cocash(&d->co[a], got); ct_book(d, a, got - mark); ct_tax(d, a, got - cost); if (!d->cb[a][b]) d->cbb[a][b] = d->cbm[a][b] = 0; }
 static void dsr_cbsync(Dsr *d) {
     if (!d->n_cb) return; int any = 0;
-    for (int b = 0; b < d->n; b++) { long long all = cb_all(d, b), over; if (!all) continue; const DsrCo *B = &d->co[b]; over = B->shares ? all - (B->bonds - B->mybonds) : all; if (over > all) over = all;
+    for (int b = 0; b < d->n; b++) { long long all = cb_all(d, b), over; if (!all) continue; const DsrCo *B = &d->co[b]; over = B->shares ? all - (B->bonds - B->mybonds - dsr_otherbonds(d, b)) : all; if (over > all) over = all;
         for (int a = 0; a < d->n; a++) { if (!d->cb[a][b]) continue; if (!d->co[a].shares) { d->cb[a][b] = d->cbb[a][b] = d->cbm[a][b] = 0; continue; }
             if (a == b) { cb_out(d, a, b, d->cb[a][b], 100); continue; }
             if (over > 0) cb_out(d, a, b, over == all ? d->cb[a][b] : (long long)(((__int128)over * d->cb[a][b] + all - 1) / all), 100);

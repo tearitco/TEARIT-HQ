@@ -289,7 +289,7 @@ static int tr_plan(const Dsr *d, const char *v, TrPlan *p) {
         return 1; }
     /* borrowing while the sweep is on: the reference asks first, for the loan would be paid straight back */
     if (d->sweep && (sscanf(v, "borrow-%d%c", &pct, &tail) == 1 || sscanf(v, "bnum-%lld%c", &n, &tail) == 1)) {
-        long long room = dsr_room(d), q = v[1] == 'n' ? n * 100 : room * pct / 100; if (q > room) tr_no(p, "The bank will lend at most %s more.", tr_m(room)); else if (q <= 0) tr_no(p, "The bank will not lend more against your worth.");
+        long long room = dsr_room(d), q = v[1] == 'n' ? n * 100 : room * pct / 100; if (room <= 0) tr_no(p, "%s", dsr_roomwhy(d)); else if (q > room) tr_no(p, "The bank will lend at most %s more.", tr_m(room)); else if (q <= 0) tr_no(p, "%s", dsr_roomwhy(d));
         if (p->why[0]) return 1;
         p->kind = 1; snprintf(p->title, sizeof p->title, "BORROW MONEY: SWEEP IS ON"); tr_l(p, "Your cash is swept to repay the loan after every move."); tr_l(p, "So the %s you borrow would go straight back to the bank.", tr_m(q)); tr_l(p, " "); tr_l(p, "Turn the sweep off first?"); snprintf(p->row, sizeof p->row, "BORROW|%lld", q); return 1; }
     return 0; }

@@ -24,7 +24,7 @@ static void dsr_paycheck(Dsr *d) {
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!c->div || !c->shares || c->kind == 3) continue;
         long long e = dsr_yearearn(d, c) / 12; if (e < 0) e = 0;
         if ((c->div + 6) / 12 * c->shares <= c->cash + e * c->shares && (c->div + 6) / 12 < c->book) continue;
-        c->div = 0; if (c->held || dsr_control(d, c)) { char msg[128]; snprintf(msg, sizeof msg, "%s has not the cash for its dividend and stops paying it.", c->tick); dsr_say(d, msg); } }
+        c->div = 0; if (c->held || d->hum > 1 || dsr_control(d, c)) { char msg[128]; snprintf(msg, sizeof msg, "%s has not the cash for its dividend and stops paying it.", c->tick); dsr_say(d, msg); } }
 }
 /* the income tax that extra income of each kind would add to this year's bill */
 static long long dsr_taxon(const Dsr *d, long long st, long long lt, long long qdiv) {
@@ -46,6 +46,7 @@ static void dsr_xdivpay(Dsr *d, int i, long long total) {
     dsr_cocash(c, -per * c->shares); c->book -= per; c->price = c->price > per ? c->price - per : 1; d->xdiv_at[i] = d->month;
     for (int j = 0; j < d->n; j++) if (j != i && d->co[j].own[i]) { dsr_cocash(&d->co[j], per * d->co[j].own[i]); d->co[j].book += per * d->co[j].own[i] / d->co[j].shares; }
     for (int b = 0; b < DSR_BOTS; b++) d->bcash[b] += per * c->bot[b];
+    dsr_otherpay(d, i, per);
     d->cash += per * c->held; d->qdiv += per * c->held; d->paid_out += per * c->held;
     snprintf(d->last, sizeof(d->last), "%s pays an extra %lld.%02lld a share, %lld.%02lld to you.", c->tick, per / 100, per % 100, per * c->held / 100, per * c->held % 100); }
 
@@ -54,7 +55,7 @@ static void dsr_xdivpay(Dsr *d, int i, long long total) {
 static void dsr_optsettle(Dsr *d, int i, long long px) {
     for (int k = 0; k < DSR_NOPT; k++) if (d->opt[k].on && d->opt[k].co == i) {
         long long in = d->opt[k].put ? d->opt[k].strike - px : px - d->opt[k].strike, pay = (in > 0 ? in : 0) * d->opt[k].qty; dsr_cash(d, pay); dsr_gain(d, pay - d->opt[k].cost, d->month); d->opt[k].on = 0; }
-    for (int k = 0; k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].co == i) { long long in = d->copt[k].put ? d->copt[k].strike - px : px - d->copt[k].strike; dsr_cclose(d, k, (in > 0 ? in : 0) * d->copt[k].qty); } }
+    if (!d->guest) for (int k = 0; k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].co == i) { long long in = d->copt[k].put ? d->copt[k].strike - px : px - d->copt[k].strike; dsr_cclose(d, k, (in > 0 ? in : 0) * d->copt[k].qty); } }
 static int dsr_otherbank(const Dsr *d, int not1) { for (int j = 0; j < d->n; j++) if (j != not1 && d->co[j].kind == 1 && d->co[j].shares > 0) return j; return -1; }
 static void dsr_repayloan(Dsr *d, int i, long long amt) { DsrCo *c = &d->co[i]; if (c->lby < 0) return; if (amt > c->lent) amt = c->lent; d->co[c->lby].loan[0] -= amt; c->lent -= amt; }
 static long long dsr_stockval(const Dsr *d, int i) { long long v = 0; for (int j = 0; j < d->n; j++) v += d->co[i].own[j] * d->co[j].price; return v; }
@@ -62,6 +63,7 @@ static long long dsr_stockval(const Dsr *d, int i) { long long v = 0; for (int j
 static long long dsr_opassets(const Dsr *d, int i) { const DsrCo *c = &d->co[i]; long long v = c->book * c->shares - c->cash - dsr_stockval(d, i); if (!c->kind) v += c->bonds + c->reserve + c->dep + c->lent + c->drawn; for (int k = 0; !c->kind && k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].by == i) v += d->copt[k].mark; for (int k = 0; k < DSR_NA; k++) v -= d->cg[i][k] * d->ap[k]; v -= cb_value(d, i); return v > 0 ? v : 0; }
 /* what a share gets in a taxable liquidation: business assets go at 10% under cost, as when they are sold a tenth at a time, and stock at the usual commission */
 static long long dsr_liqshare(const Dsr *d, int i) { const DsrCo *c = &d->co[i]; if (!c->shares) return 0; return c->book + c->reserve - (dsr_opassets(d, i) / 10 + dsr_stockval(d, i) * d->fee / 1000) / c->shares; }
+static void dsr_restclosed(Dsr *d, int i, int bank); static void dsr_restfolded(Dsr *d, int a, int b); static void dsr_restcalled(Dsr *d, int i, int pct);
 static void dsr_liq2(Dsr *d, int i) {
     DsrCo *m = &d->co[i];
     if (m->swleft) { m->book += dsr_after_tax(d, dsr_swpay(d, m, m->swleft) / m->shares); m->swleft = 0; }
@@ -79,6 +81,7 @@ static void dsr_liq2(Dsr *d, int i) {
     if (d->lender == i) d->lender = to;
     memset(m->loan, 0, sizeof(m->loan)); m->dep = 0;
     m->price = m->book; dsr_shorts(d); dsr_cover(d, m, m->shorted); dsr_optsettle(d, i, m->book);
+    dsr_others(d, dsr_restclosed, i, to);
     long long got = m->held * m->book; if (m->held) dsr_gain(d, got - m->paid, m->since); d->cash += got;
     for (int b = 0; b < DSR_BOTS; b++) { d->bcash[b] += m->bot[b] * m->book; m->bot[b] = 0; }
     for (int j = 0; j < d->n; j++) { DsrCo *h = &d->co[j]; if (j == i || !h->own[i] || !h->shares) continue; dsr_cocash(h, h->own[i] * m->book); h->book += (m->book - m->omark) * h->own[i] / h->shares; if (h->book < 1) h->book = 1; h->own[i] = 0; d->obas[j][i] = 0; }
@@ -98,6 +101,7 @@ static void dsr_taxfree2(Dsr *d, int a, int b) {
     if (dsr_hvalue(d, b)) dsr_hclose(d, b);
     dsr_ctmove(d, a, b); dsr_cbmove(d, b, a);
     B->book += B->reserve; B->reserve = 0; dsr_optsettle(d, b, B->price);
+    dsr_others(d, dsr_restfolded, a, b);
     for (int k = 0; k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].by == b) d->copt[k].by = a;
     if (B->bonds) { A->bonds = B->bonds; A->coupon = B->coupon; A->mybonds = B->mybonds; A->bpaid = B->bpaid; A->bsince = B->bsince; d->bond_new[a] = d->bond_new[b]; d->bond_at[a] = d->bond_at[b]; d->bond_spr[a] = d->bond_spr[b]; B->bonds = B->mybonds = B->coupon = B->bpaid = 0; d->bond_new[b] = 0; }
     if (B->lby >= 0 && B->lent) { if (A->lby < 0) A->lby = B->lby; else if (A->lby != B->lby) { d->co[B->lby].loan[0] -= B->lent; d->co[A->lby].loan[0] += B->lent; } A->lent += B->lent; }
@@ -118,6 +122,7 @@ static void dsr_spin2(Dsr *d, int p, int s, int pct) {
     DsrCo *P = &d->co[p], *S = &d->co[s]; const char *taxed = dsr_spintaxed(d, p, s, pct);
     long long q = P->own[s] * pct / 100, value = q * S->price, whole = P->price * P->shares, each = value / P->shares, mine = q * P->held / P->shares, moved = whole > value ? P->paid * value / whole : P->paid;
     if (mine) { if (!S->held) S->since = taxed ? d->month : P->since; S->held += mine; if (taxed) { S->paid += mine * S->price; d->qdiv += mine * S->price; } else { S->paid += moved; P->paid -= moved; } }
+    dsr_otherspin(d, p, s, q, value, whole, taxed != 0);
     for (int b = 0; b < DSR_BOTS; b++) S->bot[b] += q * P->bot[b] / P->shares;
     for (int i = 0; i < d->n; i++) if (i != p && i != s && d->co[i].own[p]) { long long got = q * d->co[i].own[p] / P->shares; dsr_oadd(d, i, s, got * S->price); d->co[i].own[s] += got; S->corp += got; if (d->co[i].shares) d->co[i].book += got * S->price / d->co[i].shares; }
     dsr_ocut(d, p, s, q); P->own[s] -= q; S->corp -= q; if (S->corp < 0) S->corp = 0;
@@ -199,20 +204,23 @@ static long long dsr_bondnet(const Dsr *d, const DsrCo *c) {
     long long idle = c->cash < c->bonds ? c->cash : c->bonds; return idle * dsr_shorty(d) / 120000 - c->bonds * c->coupon / 120000; }
 /* the call price: 105% of par, a point less each year down to par. The reference says up to 105; the steps are OURS */
 static long long dsr_callpx(const Dsr *d, int i) { long long y = d->bond_new[i] ? (d->month - d->bond_at[i]) / 12 : 5; return y >= 5 ? 100 : 105 - y; }
-static long long dsr_retface(const Dsr *d, int i, int call, int pct) { const DsrCo *c = &d->co[i]; long long all = call ? c->bonds : c->bonds - c->mybonds; return pct >= 100 ? all : all * pct / 100; }
+static long long dsr_retface(const Dsr *d, int i, int call, int pct) { const DsrCo *c = &d->co[i]; long long all = call ? c->bonds : c->bonds - c->mybonds - dsr_otherbonds(d, i); return pct >= 100 ? all : all * pct / 100; }
 static long long dsr_retcost(const Dsr *d, int i, int call, int pct) { long long f = dsr_retface(d, i, call, pct), v = f * (call ? dsr_callpx(d, i) : dsr_bondpx(d, &d->co[i])) / 100; return call ? v : v + v * d->fee / 1000; }
 static const char *dsr_retwhy(const Dsr *d, int i, int call, int pct) {
     const DsrCo *c = &d->co[i];
     if (!c->bonds) return "This company has no bond issue outstanding.";
     if (dsr_weak(c)) return "Its credit is too weak: other creditors come before the bondholders.";
     if (call && d->bond_new[i] && d->month < d->bond_at[i] + 12) return "The bonds cannot be called in their first year.";      /* OURS */
-    if (!call && c->bonds <= c->mybonds) return "You hold the whole issue, so none is on the market.";
+    if (!call && c->bonds <= c->mybonds + dsr_otherbonds(d, i)) return "You hold the whole issue, so none is on the market.";
     if (pct && dsr_retface(d, i, call, pct) <= 0) return "That is too few bonds.";
     if (pct && dsr_retcost(d, i, call, pct) > c->cash) return "The company has not the cash for that.";
     return 0; }
+static void dsr_calledmine(Dsr *d, int i, int pct) {
+    DsrCo *c = &d->co[i]; if (!c->mybonds) return; long long mine = pct >= 100 ? c->mybonds : c->mybonds * pct / 100, got = mine * dsr_callpx(d, i) / 100, basis = c->bpaid * mine / c->mybonds; dsr_gain(d, got - basis, c->bsince); c->bpaid -= basis; c->mybonds -= mine; d->cash += got;
+    if (d->guest) { char msg[128]; snprintf(msg, sizeof msg, "%s calls in its bonds. You receive %lld.%02lld.", c->tick, got / 100, got % 100); dsr_say(d, msg); } }
 static void dsr_retire2(Dsr *d, int i, int call, int pct) {
     DsrCo *c = &d->co[i]; long long f = dsr_retface(d, i, call, pct), cost = dsr_retcost(d, i, call, pct);
-    if (call && c->mybonds) { long long mine = pct >= 100 ? c->mybonds : c->mybonds * pct / 100, got = mine * dsr_callpx(d, i) / 100, basis = c->bpaid * mine / c->mybonds; dsr_gain(d, got - basis, c->bsince); c->bpaid -= basis; c->mybonds -= mine; d->cash += got; }
+    if (call) { dsr_calledmine(d, i, pct); dsr_others(d, dsr_restcalled, i, pct); }
     dsr_cocash(c, -cost); c->book -= (cost - f) / c->shares; if (c->book < 1) c->book = 1; c->bonds -= f; if (c->mybonds > c->bonds) c->mybonds = c->bonds;
     if (c->bonds <= 0) { c->bonds = c->mybonds = c->coupon = c->bpaid = 0; d->bond_new[i] = 0; }
     snprintf(d->last, sizeof(d->last), "%s %s %lld.%02lld of its bonds for %lld.%02lld.", c->tick, call ? "calls in" : "buys back", f / 100, f % 100, cost / 100, cost % 100); }
@@ -295,10 +303,11 @@ static void dsr_lbo2(Dsr *d, int i, long long q) {
     snprintf(d->last, sizeof(d->last), "%s buys back %lld of its shares for %lld.%02lld.", c->tick, q, pay / 100, pay % 100); }
 /* greenmail from any holder you do not control: a computer player (code 0, 1) or a company (2 and up) */
 static long long dsr_greenhas(const Dsr *d, int a, int h) { return h < 0 ? 0 : h < DSR_BOTS ? d->co[a].bot[h] : h - DSR_BOTS < d->n && h - DSR_BOTS != a && !dsr_control(d, &d->co[h - DSR_BOTS]) ? d->co[h - DSR_BOTS].own[a] : 0; }
-static const char *dsr_greenname(const Dsr *d, int h) { static char t[32][12]; static int k; if (h >= DSR_BOTS) return d->co[h - DSR_BOTS].tick; k = (k + 1) % 32; snprintf(t[k], sizeof t[k], "bot-%d", h + 1); return t[k]; }
+static const char *dsr_greenname(const Dsr *d, int h) { static char t[32][12]; static int k; if (h >= DSR_BOTS) return d->co[h - DSR_BOTS].tick; k = (k + 1) % 32; snprintf(t[k], sizeof t[k], "%.11s", dsr_slotname(d, h)); return t[k]; }
 static const char *dsr_green2why(const Dsr *d, int a, int h, int pct) {
     const DsrCo *A = &d->co[a]; long long has = dsr_greenhas(d, a, h), q = has * pct / 100;
     if (has <= 0) return "It holds none of that stock.";
+    if (h >= DSR_NPC && h < DSR_BOTS) { static char t[96]; snprintf(t, sizeof t, "%s, a (human) player, cannot be forced to sell stock.", dsr_slotname(d, h)); return t; }      /* the reference */
     if (A->kind && A->price < A->book) return "A bank or insurer needs an A rating to buy back stock.";
     if (dsr_weak(A)) return "A company this weak cannot buy back its stock.";
     if (pct && q < 1) return "That is less than one share.";
@@ -331,7 +340,7 @@ static void dsr_corpmonth(Dsr *d) {
         if (!d->fire_due[i] || d->month < d->fire_due[i]) continue;
         d->fire_due[i] = 0; if (!c->shares) continue;
         int good = dsr_mix((unsigned long long)d->seed * 977ULL + (unsigned long long)d->month * 53ULL + (unsigned long long)i) % 100 < 55; c->eff += good ? 120 : -60;      /* OURS: a point of growth a year up, half a point down */
-        if (c->held || dsr_control(d, c)) { snprintf(msg, sizeof msg, good ? "The new managers of %s are doing well." : "The new managers of %s are a disappointment.", c->tick); dsr_say(d, msg); } } }
+        if (c->held || d->hum > 1 || dsr_control(d, c)) { snprintf(msg, sizeof msg, good ? "The new managers of %s are doing well." : "The new managers of %s are a disappointment.", c->tick); dsr_say(d, msg); } } }
 
 /* rows above that trade or reshape a halted stock */
 static int dsr_corphalt(const Dsr *d, const char *row) {
@@ -341,7 +350,7 @@ static int dsr_corphalt(const Dsr *d, const char *row) {
     return 0; }
 /* rows above that use one transaction */
 static int dsr_corpcost(const Dsr *d, const char *ln) {
-    static const char *const nm[] = {"XDIVT|", "LIQ2|", "TFLIQ2|", "SPIN2|", "START2|", "CONTR2|", "OFFER2|", "ISSUE2|", "RETIRE2|", "LOAN2|", "NLCALL|", "NLBUY|", "NLFALL|", "ASSETB|", "FIRE2|", "LBO2|", "GREEN2|", "SUE2|", "DIVM|"};
+    static const char *const nm[] = {"XDIVT|", "LIQ2|", "TFLIQ2|", "SPIN2|", "START2|", "CONTR2|", "OFFER2|", "ISSUE2|", "RETIRE2|", "LOAN2|", "NLCALL|", "NLBUY|", "NLFALL|", "ASSETB|", "FIRE2|", "LBO2|", "GREEN2|", "SUE2|", "DIVM|", "PCALL|", "PFRZ|"};
     if (d->rules >= 3 && !strncmp(ln, "CASSET|", 7)) return 1;      /* buying assets always cost one, selling them was forgotten */
     for (unsigned k = 0; k < sizeof nm / sizeof *nm; k++) if (!strncmp(ln, nm[k], strlen(nm[k]))) return 1;
     return 0; }
@@ -363,7 +372,9 @@ static int dsr_corprow(Dsr *d, const char *ln) {
     if (sscanf(ln, "NLBUY|%11[^|]|%11[^|\r\n]", a, b) == 2 || sscanf(ln, "NLCALL|%11[^|]|%11[^|]|%d", a, b, &k) == 3 || sscanf(ln, "NLFALL|%11[^|]|%11[^|\r\n]", a, b) == 2) {
         i = dsr_find(d, a); if (i < 0 || d->co[i].kind != 1 || !dsr_control(d, &d->co[i])) return 1;
         DsrCo *m = &d->co[i];
-        if (ln[2] == 'F') { int n = 0; for (j = 0; j < d->n; j++) if (d->co[j].lby == i && d->co[j].shares && !dsr_control(d, &d->co[j])) { d->co[j].frozen = b[0] == '1'; n++; } snprintf(d->last, sizeof d->last, "%s %s lending to %d competing companies.", m->tick, b[0] == '1' ? "freezes" : "resumes", n); return 1; }
+        if (ln[2] == 'F') { int n = 0; for (j = 0; j < d->n; j++) if (d->co[j].lby == i && d->co[j].shares && !dsr_control(d, &d->co[j])) { d->co[j].frozen = b[0] == '1'; n++; }
+            for (int p = 0; p < d->hum; p++) if (dsr_borrows(d, i, p) && dsr_isiced(d, i, p) != (b[0] == '1')) { char msg[128]; d->seats[p].iced = b[0] == '1' ? i + 1 : 0; n++; snprintf(msg, sizeof msg, b[0] == '1' ? "%s, run by %s, lends you no more. Change banks to borrow." : "%s, run by %s, lends to you again.", m->tick, dsr_pname(d, d->seat)); dsr_tell(d, p, msg, 1); }
+            snprintf(d->last, sizeof d->last, "%s %s lending to %d competing companies.", m->tick, b[0] == '1' ? "freezes" : "resumes", n); return 1; }
         j = dsr_find(d, b); if (j < 0 || d->co[j].kind || !d->co[j].shares) return 1;
         DsrCo *q = &d->co[j];
         if (ln[2] == 'B') { long long amt = dsr_offered(q), over = amt * (dsr_loanpct(q) - 100) / 100; if (q->lby == i || amt <= 0 || amt > dsr_loancap(m, 0)) return 1;

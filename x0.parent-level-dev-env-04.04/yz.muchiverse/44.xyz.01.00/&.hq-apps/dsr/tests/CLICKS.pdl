@@ -243,3 +243,13 @@ CLICK | Select | Nimbus Orchard Co (NIMB) | closed  | OK
 CLICK | Select | Cancel | closed  | OK
 CLICK | desk | Fill | change All your stocks were already on the list. | OK
 CLICK | desk | Clear | change Watch list cleared. | OK
+# 2026-12-29 20:36, version with several people: 240 clicks again on three desks, 237 OK. The other three, all looked at: Chart and My Corporations, NIMB as
+# explained above; Select NIMB switched to that company as it should, opens.pdl had no line for it (added). On the windows for several people, by mouse:
+CLICKED | 2026-12-29 | New Game Setup | People, the number box, Player names | the setup rows changed
+CLICKED | 2026-12-29 | Player names | three names typed, Back to Setup | SEATS rows
+CLICKED | 2026-12-29 | New Game Setup | Start New Game | the notice came up
+CLICKED | 2026-12-29 | desk | Buy Stock behind the notice | REFUSED, press OK first
+CLICKED | 2026-12-29 | notice | OK | the turn began
+CLICKED | 2026-12-29 | desk | End Turn, three times | TURN rows, each player in order
+CLICKED | 2026-12-29 | Call in Bank Loan | a player, 25% | PCALL row
+CLICKED | 2026-12-29 | Freeze/Unfreeze Loans | a player | PFRZ row

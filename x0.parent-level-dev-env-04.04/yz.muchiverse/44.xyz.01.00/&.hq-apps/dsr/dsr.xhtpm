@@ -254,10 +254,10 @@
 <text label="${earn_line}" class="mid-line ${dz} ink-${th}"/>
 </panel>
 <panel id="b-left${zi}" class="box-${th}">
-<text label="Transactions Remaining:  ${moves_left}" class="mid-line ${dz} ink-${th}"/>
+<text label="${moves_line}" class="mid-line ${dz} ink-${th}"/>
 </panel>
 <panel id="b-player${zi}" class="box-${th}">
-<text label="Player:  you" class="mid-line ${dz} ink-${th}"/>
+<text label="Player:  ${me_name}" class="mid-line ${dz} ink-${th}"/>
 </panel>
 <panel id="b-hl1${zi}" class="bare-${th}">
 <text label="FINANCIAL NEWS" class="hl-red ${dz}"/>

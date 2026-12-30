@@ -51,6 +51,12 @@ That argument is a button's name or `@first-last` (its place on the desk): `@0-1
 It clicks each line of a drop-down too. Three wrong results of its own, all fixed 2026-12-29: it clicked a list that was still closing, it kept
 the old places after Bigger changed the window, and it matched labels by their first letters. When a whole row of buttons says NOTHING, suspect the tool.
 
+## Several people (added 2026-12-29)
+Anything that belongs to one player must be tested with that player AWAY from the desk too. The test that found the most (nine faults) was not a
+scenario: take old one-player ledgers, sit a second person down whenever time passes, and player 1 must end with the same figures to the cent.
+When a random tester reports nothing, count how often the thing under test really happened. Ours reported a clean run with zero rival moves in it, because
+its purchases stopped at the confirm question. A pointer into another player's books goes stale after four loads; that gave one false alarm.
+
 ## Run it
 Build with `ops/build_dsr_manager.sh` (or compile `ops/dsr_sweep_op.c` alone), then from the dsr folder:
 

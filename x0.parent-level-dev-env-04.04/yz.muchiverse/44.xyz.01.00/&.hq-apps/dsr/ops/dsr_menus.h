@@ -101,6 +101,9 @@ static int make_menu(const Dsr *d, const char **title) {
         for (int i = 0; i < DSR_NLAND; i++) { snprintf(v, sizeof v, "newland-%s", dsr_land[i]); mn_b(v, "%s", dsr_land[i]); }
         mn_b("report-newdone", "Cancel"); return 1;
     }
+    if (!strcmp(r, "turnof")) {      /* several people at one desk: whoever sits down presses OK, and then the clock runs */
+        snprintf(tt, sizeof tt, "PLAYER %d OF %d", d->seat + 1, d->hum); *title = tt; mn_t("%s's turn begins now...", dsr_pname(d, d->seat)); mn_t(" "); mn_t("The clock waits until you press OK."); mn_t("The others should look away: this desk shows your books."); if (d->bid_co && d->bid_seat == d->seat) { mn_t(" "); mn_t("A takeover bid is waiting for a vote."); }
+        mn_b("report-off", "OK"); return 1; }
     if (!strcmp(r, "iq")) {      /* after the bankruptcy story, or after the final standings */
         double w = (double)dsr_worth(d), s = (double)(d->begun > 0 ? d->begun : 1); long long y = d->month / 12, mo = d->month % 12; char len[48];
         if (y && mo) snprintf(len, sizeof len, "%lld year%s and %lld month%s", y, y == 1 ? "" : "s", mo, mo == 1 ? "" : "s"); else if (y) snprintf(len, sizeof len, "%lld year%s", y, y == 1 ? "" : "s"); else snprintf(len, sizeof len, "%lld month%s", mo, mo == 1 ? "" : "s");

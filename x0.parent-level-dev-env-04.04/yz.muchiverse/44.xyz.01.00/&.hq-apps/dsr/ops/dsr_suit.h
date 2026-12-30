@@ -41,15 +41,21 @@ static void at_rule(Dsr *d, int a, int b, long long sum, int odds) {
     if ((int)(at_mix(d, a, 9) % 100) >= odds) { snprintf(msg, sizeof msg, "%s loses its antitrust suit against %s.", d->co[a].tick, d->co[b].tick); dsr_say(d, msg); return; }
     { long long h = d->co[b].cash + dsr_opassets(d, b) / 2; if (sum > h) sum = h; } at_pay(d, b, a, sum); if (!dsr_halted(d, b)) { DsrCo *B = &d->co[b]; B->price = B->price * 92 / 100; if (B->price < 1) B->price = 1; }
     snprintf(msg, sizeof msg, "%s wins its antitrust suit: %s must pay %lld.%02lld.", d->co[a].tick, d->co[b].tick, sum / 100, sum % 100); dsr_say(d, msg); }
+static void at_mine(Dsr *d);
 static void at_month(Dsr *d) {
     for (int a = 0; a < d->n; a++) if (d->at_due[a] && d->month >= d->at_due[a]) { int b = d->at_def[a], s = dsr_share(d, b); d->at_due[a] = 0; at_rule(d, a, b, d->at_sum[a], at_odds(d, s, 1)); }
+    if (d->hum < 2) { at_mine(d); return; }
+    int me = d->seat; if (d->ad_due) { dsr_sit(d, d->ad_seat); at_mine(d); }      /* the one it was brought against answers for it */
+    for (int k = 0; k < d->hum && !d->ad_due; k++) { dsr_sit(d, k); at_mine(d); if (d->ad_due) d->ad_seat = k; }
+    dsr_sit(d, me); }
+static void at_mine(Dsr *d) {
     if (d->ad_due && !dsr_control(d, &d->co[d->ad_co])) { d->ad_due = 0; d->ad_ask = 0; if (!strcmp(d->report, "kad")) d->report[0] = 0; }      /* no longer yours to answer for */
     if (d->ad_due && d->month >= d->ad_due) { if (d->ad_ask) at_answer(d, 0); d->ad_due = 0; if (!strncmp(d->report, "kad", 3)) d->report[0] = 0; at_rule(d, d->ad_by, d->ad_co, d->ad_sum, at_odds(d, d->ad_pct, 0)); }
     if (!d->at_on || d->ad_due || d->out || d->month < d->ad_next) return;
     for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; int big; if (!c->shares || c->kind || !dsr_control(d, c)) continue;
         int pct = at_group(d, c->ind, &big); if (big != i || pct <= 50 || at_mix(d, i, 3) % 12) continue;
         int by = -1; long long top = 0;
-        for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (!m->shares || m->kind || dsr_control(d, m) || strcmp(m->ind, c->ind) || c->own[j] || m->cash < at_fee(d) || m->sales <= top) continue; top = m->sales; by = j; }
+        for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (!m->shares || m->kind || dsr_people(d, m) || strcmp(m->ind, c->ind) || c->own[j] || m->cash < at_fee(d) || m->sales <= top) continue; top = m->sales; by = j; }
         if (by < 0 || at_claim(d, by, i) < at_fee(d)) continue;
         at_lawyer(d, by); d->ad_by = by; d->ad_co = i; d->ad_pct = pct; d->ad_sum = at_claim(d, by, i); d->ad_due = d->month + 3; d->ad_next = d->month + 24; d->ad_ask = 1; snprintf(d->report, sizeof d->report, "kad");
         char msg[128]; snprintf(msg, sizeof msg, "%s sues %s for antitrust: %d%% of %s.", d->co[by].tick, c->tick, pct, c->ind); dsr_say(d, msg); return; } }

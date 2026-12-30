@@ -7062,8 +7062,8 @@ MKDIR   | state
 RUN | $T/op | new | $T
 RUN | $T/op | report-help | $T
 RUN | $T/mgr | x | $T | once
-EXPECT_HAS | state/pop_ui.txt | h20=Amount button | the-last-topic
-EXPECT_HAS | popup.xhtpm | ${h20_act} | and-its-button
+EXPECT_HAS | state/pop_ui.txt | h21=Amount button | the-last-topic
+EXPECT_HAS | popup.xhtpm | ${h21_act} | and-its-button
 
 CASE    | a-company-buys-and-sells-options
 SCRATCH |
@@ -7664,3 +7664,346 @@ RUN | $T/op | report-off | $T
 RUN | $T/op | report-sell | $T
 RUN | $T/mgr | x | $T | once
 EXPECT_HAS | state/pop_ui.txt | bxn=4 | so-an-old-number-does-not-come-back
+
+# several people at one desk (2026-12-29): 2 to 5 players in all, any number of them people, who take turns. Each has books of their own
+CASE    | several-people-take-turns
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nBOTS | 0\nMOVES | 0\nRANDOM | 0\nBIDS | 0\nEVENTS | 0\n
+RUN | $T/op | tsuhum | $T | $T | 6
+EXPECT_EXIT | 3 | six-are-too-many
+RUN | $T/op | tsuhum | $T | $T | 3
+EXPECT_EXIT | 0 | three-people
+RUN | $T/op | tsubots | $T | $T | 4
+EXPECT_EXIT | 3 | five-players-in-all
+RUN | $T/op | tsubots | $T | $T | 0
+EXPECT_EXIT | 0 | no-computer-players
+RUN | $T/op | tname1 | $T | $T | Alice Able
+EXPECT_EXIT | 0 | a-name
+RUN | $T/op | tname2 | $T | $T | Bob
+EXPECT_EXIT | 3 | five-letters-at-least
+RUN | $T/op | tname2 | $T | $T | Alice Able
+EXPECT_EXIT | 3 | not-the-same-name-twice
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | tname3 | $T | $T | Cathy Chase
+RUN | $T/op | tname4 | $T | $T | A name longer than twenty letters
+EXPECT_EXIT | 3 | twenty-at-most
+RUN | $T/op | tsucash | $T | $T | 20000
+RUN | $T/op | tsuyears | $T | $T | 1
+RUN | $T/op | report-setup | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_pn=0 | the-setup-window
+RUN | $T/op | report-names | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | n_pn=3 | one-box-for-each-name
+EXPECT_HAS | state/pop_ui.txt | Player 2: Bobby Baker | and-the-names-so-far
+RUN | $T/op | new | $T
+EXPECT_EXIT | 0 | a-game-for-three
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Alice Able's turn begins now... | a-notice-comes-first
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 3 | nothing-is-traded-behind-it
+RUN | $T/op | report-off | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | ask-buyn-300 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | people=3 seat=1 hold=0 | Alice-at-the-desk
+EXPECT_OUT | 2:Bobby Baker=2000000 3:Cathy Chase=2000000 | the-others-money-is-untouched
+RUN | $T/op | end-turn | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=2000000 debt=0 worth=2000000 pick=NIMB | Bobby-has-money-of-his-own
+EXPECT_OUT | held=0 | and-none-of-her-stock
+EXPECT_OUT | seat=2 hold=1 turns=1 | his-turn
+RUN | $T/op | report-off | $T
+RUN | $T/op | buyn-400 | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=835672 | he-pays-from-his
+RUN | $T/op | report-holders | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | Alice Able                                    300      30% | he-sees-what-stock-she-holds
+EXPECT_HAS | state/sheet.txt | CONTROLLED BY: You | forty-percent-beats-thirty
+RUN | $T/op | symbol | $T | $T | 1
+EXPECT_EXIT | 3 | but-not-her-books
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-holders | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | CONTROLLED BY: Bobby Baker | the-third-sees-who-runs-it
+RUN | $T/op | end-turn | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | seat=1 hold=1 turns=3 | and-round-again
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | 1:Alice Able=2160115 2:Bobby Baker=2138272 3:Cathy Chase=1999000 | each-ends-with-their-own-worth
+RUN | $T/op | report-ahead | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | GAME OVER: FINAL STANDINGS | the-year-is-over
+EXPECT_HAS | state/sheet.txt | 2. Bobby Baker                        21.38 | by-name
+RUN | $T/op | symbol | $T | $T | 2
+EXPECT_EXIT | 0 | now-the-books-are-open
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=834672 debt=0 worth=2138272 | how-Bobby-ended
+EXPECT_OUT | held=400 paid=1164328 | with-his-stock
+
+CASE    | one-player-is-broke-and-the-rest-play-on
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nREVERT | 1000\nNOISE | 0\nBUMP | 0\nGROW | 0\nLIMIT | 1000\nCASH | 30000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+RUN | $T/op | tsuhum | $T | $T | 3
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | tname3 | $T | $T | Cathy Chase
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | worth=0 pick=MOSS price=110 held=0 paid=0 day=0 report=broke | she-loses-everything
+EXPECT_OUT | 1:Alice Able=0(out) 2:Bobby Baker=30000 3:Cathy Chase=30000 | and-only-she
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 3 | no-loan-for-her
+RUN | $T/op | end-turn | $T
+EXPECT_EXIT | 0 | but-the-desk-goes-on
+RUN | $T/op | show | $T
+EXPECT_OUT | seat=2 hold=1 | to-Bobby
+RUN | $T/op | report-off | $T
+RUN | $T/op | report-ahead | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | 0.00 * | marked-in-the-standings
+EXPECT_HAS | state/sheet.txt | * Bankrupt, and out of the game | and-explained
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | seat=2 hold=1 turns=3 | she-is-passed-over
+
+CASE    | broke-while-somebody-else-plays
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nREVERT | 1000\nNOISE | 0\nBUMP | 0\nGROW | 0\nLIMIT | 1000\nCASH | 30000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | 1:Alice Able=0(out) 2:Bobby Baker=30000 | her-loan-is-called-in-his-turn
+RUN | $T/op | events | $T
+EXPECT_OUT | news: Alice Able is bankrupt and out of the game. | he-reads-it
+
+CASE    | everybody-is-broke
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nMOVES | 0\nBOTS | 0\nREVERT | 1000\nNOISE | 0\nBUMP | 0\nGROW | 0\nLIMIT | 1000\nCASH | 30000\n
+APPEND | companies/MOSS/state.txt | \nbook=100\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | buy | $T
+RUN | $T/op | month | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | 1:Alice Able=0(out) 2:Bobby Baker=0(out) | both-lose-it
+RUN | $T/op | end-turn | $T
+EXPECT_EXIT | 3 | nobody-is-left-to-play
+RUN | $T/op | report-ahead | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/sheet.txt | in the symbol box | the-books-can-be-looked-at
+RUN | $T/op | symbol | $T | $T | 1
+EXPECT_EXIT | 0 | hers
+RUN | $T/op | new | $T
+EXPECT_EXIT | 0 | and-a-new-game-begins
+RUN | $T/op | show | $T
+EXPECT_OUT | 1:Alice Able=30000 2:Bobby Baker=30000 | with-the-same-people
+
+CASE    | a-rival-bank-calls-and-freezes-your-loan
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nBOTS | 0\nMOVES | 5\nRANDOM | 0\nBIDS | 0\nEVENTS | 0\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | tsucash | $T | $T | 100000
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buyn-600 | $T
+RUN | $T/op | buyn-400 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | pl-C-2 | $T
+EXPECT_EXIT | 3 | not-his-bank
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | report-lcall | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | Bobby Baker  2000.00  (player) | he-is-in-the-list
+RUN | $T/op | pl-C-2 | $T
+EXPECT_EXIT | 0 | she-picks-him
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | CALL IN THE LOAN TO Bobby Baker | the-question
+RUN | $T/op | kpcall | $T | $T | 60
+EXPECT_EXIT | 3 | half-at-most
+RUN | $T/op | kpcall | $T | $T | 0
+EXPECT_EXIT | 3 | and-not-nothing
+RUN | $T/op | kpcall | $T | $T | 50
+EXPECT_EXIT | 0 | half-is-called
+RUN | $T/op | pl-F-2 | $T
+EXPECT_EXIT | 0 | and-his-credit-frozen
+RUN | $T/op | report-off | $T
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/ui.txt | moves_line=Alice Able: 3 transactions left | each-uses-a-transaction
+EXPECT_HAS | state/ui.txt | me_name=Alice Able | and-the-desk-says-who-plays
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=10100000 debt=100000 worth=10000000 | paid-from-his-cash
+RUN | $T/op | events | $T
+EXPECT_OUT | news: HOLW, run by Alice Able, calls in 1000.00 of your loan. | he-is-told
+RUN | $T/op | borrow | $T
+EXPECT_OUT | Your bank froze your credit. | no-new-loan
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | selln-300 | $T
+RUN | $T/op | selln-300 | $T
+RUN | $T/op | selln-300 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | borrow | $T
+EXPECT_EXIT | 0 | it-thaws-when-she-loses-the-bank
+
+CASE    | a-called-loan-forces-a-sale
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nBOTS | 0\nMOVES | 0\nRANDOM | 0\nBIDS | 0\nEVENTS | 0\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | tsucash | $T | $T | 30000
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | buyn-600 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | borrow-100 | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | pl-C-2 | $T
+RUN | $T/op | kpcallall | $T
+EXPECT_EXIT | 0 | half-of-all-of-it
+RUN | $T/op | show | $T
+EXPECT_OUT | 1:Alice Able= | she-has-made-her-move
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | Margin call: forced to sell | his-stock-goes
+EXPECT_OUT | HOLW, run by Alice Able, calls in | and-he-knows-why
+
+CASE    | a-rival-repays-your-advance
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.hq-apps/dsr/ops/+x/dsr_manager.+x | mgr
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nBOTS | 0\nMOVES | 0\nRANDOM | 0\nBIDS | 0\nEVENTS | 0\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tname1 | $T | $T | Alice Able
+RUN | $T/op | tname2 | $T | $T | Bobby Baker
+RUN | $T/op | tsucash | $T | $T | 100000
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | advance | $T
+EXPECT_EXIT | 0 | she-lends-to-her-company
+RUN | $T/op | show | $T
+EXPECT_OUT | cash=9083415 | and-is-out-the-money
+RUN | $T/op | selln-200 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | buyn-300 | $T
+RUN | $T/op | report-hmq3 | $T
+EXPECT_EXIT | 0 | he-owes-it-now
+RUN | $T/mgr | x | $T | once
+EXPECT_HAS | state/pop_ui.txt | REPAY ADVANCE FROM ANOTHER PLAYER | the-window-says-to-whom
+RUN | $T/op | kpadv | $T | $T | 0
+EXPECT_EXIT | 3 | not-nothing
+RUN | $T/op | kpadv | $T | $T | 99999999
+EXPECT_EXIT | 3 | not-more-than-is-owed
+RUN | $T/op | kpadv | $T | $T | 400
+EXPECT_EXIT | 0 | part-of-it
+RUN | $T/op | report-hmq3 | $T
+RUN | $T/op | kpadv-100 | $T
+EXPECT_EXIT | 0 | and-the-rest
+RUN | $T/op | end-turn | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | news: NIMB repays 600.00 of your advance. | she-reads-it
+

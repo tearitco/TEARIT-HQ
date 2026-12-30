@@ -13,6 +13,7 @@ static void dsr_wire(Dsr *d, const char *msg) {
     if (!msg[0] || (d->n_wire && !strcmp(d->wire[0], msg))) return;
     memmove(d->wire[1], d->wire[0], sizeof(d->wire[0]) * (DSR_NWIRE - 1)); memmove(d->wyou + 1, d->wyou, DSR_NWIRE - 1);
     snprintf(d->wire[0], sizeof(d->wire[0]), "%s", msg); d->wyou[0] = (unsigned char)(d->you_row || dsr_isyou(msg)); if (d->n_wire < DSR_NWIRE) d->n_wire++;
+    if (!d->guest && !d->wyou[0]) dsr_tellall(d, msg);
 }
 /* rows whose answer belongs in the message line: choices of the desk itself, and the passing of time */
 static int dsr_quietrow(const char *ln) {

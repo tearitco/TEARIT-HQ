@@ -119,6 +119,7 @@ int main(int argc, char **argv) {
     if (!strcmp(verb, "show")) {
         int db = 0; for (int i = 0; i < d.n; i++) db += dsr_match(&d, &d.co[i]);
         printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d short=%lld cocash=%lld shares=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db, c->shorted, c->cash, c->shares);
+        if (d.hum > 1) { printf("people=%d seat=%d hold=%d turns=%lld", d.hum, d.seat + 1, d.hold, d.turns); for (int k = 0; k < d.hum; k++) printf(" %d:%s=%lld%s", k + 1, dsr_pname(&d, k), dsr_worthof(&d, k), dsr_outof(&d, k) ? "(out)" : ""); printf("\n"); }
         return 0;
     }
     if (!strcmp(verb, "events")) {      /* world news and tax state, for the tests and long runs */
@@ -184,12 +185,15 @@ int main(int argc, char **argv) {
     }
     else if (!strncmp(verb, "setup-", 6)) {      /* what the next new game starts with */
         int b = d.su_bots, y = d.su_years, lv = d.su_level ? d.su_level : 1; long long m = d.su_cash;
-        if (!strcmp(verb + 6, "players")) b = b < 0 ? 0 : b >= DSR_BOTS ? -1 : b + 1;
+        if (!strcmp(verb + 6, "players")) { int most = DSR_SEATS - d.su_hum; if (d.su_hum < 1) most = DSR_NPC; b = b < 0 ? 0 : b >= most ? (most >= DSR_NPC0 ? -1 : 0) : b + 1; }      /* 5 players in all, the reference */
+        else if (!strcmp(verb + 6, "people")) {      /* how many of them are people */
+            char tail[160]; int h = (d.su_hum < 1 ? 1 : d.su_hum) % DSR_SEATS + 1; dsr_seatwords(&d, 0, NULL, tail, sizeof tail);
+            snprintf(row, sizeof(row), "SEATS|%d%s", h, tail); if ((b < 0 ? DSR_NPC0 : b) > DSR_SEATS - h) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nSETUP|%d|%lld|%d|%d", DSR_SEATS - h, m, y, lv); } }
         else if (!strcmp(verb + 6, "cash")) { static const long long cash[] = {0, 100000, 10000000, 100000000}; int k = 0; while (k < 3 && cash[k] != m) k++; m = cash[(k + 1) % 4]; }
         else if (!strcmp(verb + 6, "years")) { static const int yr[] = {0, 1, 5, 10, 20, 35}; int k = 0; while (k < 5 && yr[k] != y) k++; y = yr[(k + 1) % 6]; }
         else if (!strcmp(verb + 6, "level")) lv = lv % 4 + 1;
         else why = "No such setting.";
-        if (!why) snprintf(row, sizeof(row), "SETUP|%d|%lld|%d|%d", b, m, y, lv);
+        if (!why && strcmp(verb + 6, "people")) snprintf(row, sizeof(row), "SETUP|%d|%lld|%d|%d", b, m, y, lv);
     }
     else if (!strcmp(verb, "econ-people") || !strcmp(verb, "econ-resources")) {      /* step through: the universe's own figure, then these percents */
         static const int people[] = {50, 100, 150, 200, 300}, resources[] = {25, 50, 100, 200, 400};
@@ -330,6 +334,8 @@ int main(int argc, char **argv) {
         for (const char *p = t; *p && n < 11; p++) if (*p > ' ' && *p < 127 && *p != '|') sym[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
         sym[n] = 0; int at = n ? dsr_find(&d, sym) : -1;
         if (!n) why = "Type a stock symbol first, then Go.";
+        else if (d.hum > 1 && n == 1 && sym[0] >= '1' && sym[0] < '1' + d.hum) {      /* the reference: a player's number, once the game is over, shows how that player ended */
+            if (dsr_gameover(&d) || !dsr_alive(&d)) { snprintf(row, sizeof(row), "VIEWP|%c", sym[0]); dsr_boxtext(pkg, "symbol", t, sizeof t, 1); } else { snprintf(no, sizeof no, "You may not look at the books of player %c.", sym[0]); why = no; } }
         else if (at < 0 || !d.co[at].shares) { snprintf(no, sizeof no, "No company found with stock symbol %s.", sym); why = no; }
         else { snprintf(row, sizeof(row), "PICK|%s", sym); dsr_boxtext(pkg, "symbol", t, sizeof t, 1); }
     }
@@ -351,10 +357,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(verb, "typed")) {      /* the Amount box (ours): the text box runs: typed <toy> <house> <number> */
         long long v = dsr_typedval(argc > 4 ? argv[4] : "");
         if (!v) why = "Type a whole number from 1 to 999999999."; else snprintf(row, sizeof(row), "AMT|5|%lld", v); }
-    else if (!strncmp(verb, "borrow-", 7)) { long long v = dsr_room(&d) * atoi(verb + 7) / 100; if (v <= 0) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", v); }
+    else if (!strncmp(verb, "borrow-", 7)) { long long v = dsr_room(&d) * atoi(verb + 7) / 100; if (v <= 0) why = dsr_roomwhy(&d); else snprintf(row, sizeof(row), "BORROW|%lld", v); }
     else if (!strncmp(verb, "repay-", 6)) { long long most = d.debt < d.cash ? d.debt : d.cash, v = most * atoi(verb + 6) / 100; if (v <= 0) why = d.debt ? "You have no cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", v); }
     else if (!strcmp(verb, "sell")) { if (c->held < d.lot) why = "You do not hold enough shares to sell."; else snprintf(row, sizeof(row), "SELL|%s|%lld|%lld", c->tick, d.lot, c->price); }
-    else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = "The bank will not lend more against your worth."; else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
+    else if (!strcmp(verb, "borrow")) { if (d.step > dsr_room(&d)) why = dsr_roomwhy(&d); else snprintf(row, sizeof(row), "BORROW|%lld", d.step); }
     else if (!strcmp(verb, "repay")) {
         long long a = d.step; if (a > d.debt) a = d.debt; if (a > d.cash) a = d.cash;
         if (a <= 0) why = d.debt ? "No cash to repay with." : "You owe nothing."; else snprintf(row, sizeof(row), "REPAY|%lld", a);
@@ -365,7 +371,9 @@ int main(int argc, char **argv) {
     if (!why && !strcmp(verb, "rumor") && dsr_halted(&d, d.pick)) why = "Trading is halted: a takeover bid is pending.";
     if (!why && dsr_haltrow(&d, row)) why = "Trading is halted: a takeover bid is pending.";
     if (!why) why = corp_bar(&d, row);
-    if (d.out && !why && !dsr_stays(row)) why = "You are bankrupt. File: Restart, or Open a saved game.";
+    if (d.hold && !why && strcmp(row, "REPORT|off") && strncmp(row, "NEW|", 4) && strncmp(row, "LOADED|", 7) && strncmp(row, "SAVED|", 6) && strncmp(row, "LOOK|", 5) && strncmp(row, "VIEW|", 5)) why = "Press OK on the notice first: a new turn begins.";
+    int pass = d.out && d.hum > 1 && dsr_alive(&d) && !strncmp(row, "TURN|", 5);      /* somebody bankrupt hands the desk on */
+    if (d.out && !why && !dsr_stays(row) && !pass) why = d.hum > 1 && dsr_alive(&d) ? "You are bankrupt. Press End Turn for the next player." : "You are bankrupt. File: Restart, or Open a saved game.";
     if (!why && dsr_gameover(&d) && !dsr_stays(row)) why = "The game is over. File: Restart, or Open a saved game.";
     if (!why && !strcmp(verb, "new") && (d.su_bots >= 0 || d.su_cash || d.su_years || d.su_level > 1)) {
         size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nGAME|%d|%lld|%d|%d", d.su_bots, d.su_cash, d.su_years, d.su_level ? d.su_level : 1); }
@@ -377,6 +385,7 @@ int main(int argc, char **argv) {
     if (!why && !strcmp(verb, "new") && d.rnd) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nSEED|%lld", (long long)((time(NULL) % 1000000000) * 37 + clock() % 37 + 1)); }
     if (!why && !strncmp(verb, "indg-", 5) && !strncmp(d.report, "growth", 6)) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nREPORT|market"); }      /* chosen from the list of growth rates: back to the General menu, about that industry */
     if (!why && !strcmp(verb, "new") && !d.dem_no) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nDEMAND|1"); }      /* a new game models industry demand; an older ledger replays without it */      /* after the world, so the others hedge from the start */
+    if (!why && !strcmp(verb, "new") && d.su_hum > 1) { char tail[160]; size_t l = strlen(row); dsr_seatwords(&d, 0, NULL, tail, sizeof tail); snprintf(row + l, sizeof(row) - l, "\nHUMANS|%d%s", d.su_hum, tail); }      /* last: everybody begins with what the rows above set up */
     if (!why && !strncmp(row, "SPLIT|", 6) && (!strcmp(d.report, "dosplit") || !strcmp(d.report, "dorsplit"))) strcat(row, "\nREPORT|misc");
     int was_over = d.out || dsr_gameover(&d);
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }

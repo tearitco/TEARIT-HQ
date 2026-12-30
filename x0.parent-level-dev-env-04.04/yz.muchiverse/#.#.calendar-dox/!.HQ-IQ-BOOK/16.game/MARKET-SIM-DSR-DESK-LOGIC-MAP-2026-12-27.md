@@ -239,6 +239,19 @@ Buy Stock opens `report-buy`: `buy-1/5/10/25/50` (percent of the company) and `b
 ## New game setup (2026-12-28)
 Game Options, New Game Setup (`report-setup`): `setup-players` (default, 0, 1, 2), `setup-cash` (default, 1,000, 100,000, 1,000,000), `setup-years` (no end, 1, 5, 10, 20, 35), `setup-level` (1 to 4), then New Game. Rows SETUP| (kept) and GAME| (that game). Each level above 1 adds 1% to loan rates and 2% to a public offer premium (ours). When the years run out every move is refused until a new game.
 
+## Several people at one desk (2026-12-29)
+Rules, ledger rows and tests: MARKET-SIM-DSR-SEVERAL-PLAYERS-2026-12-29.
+| Where | Button or box | Verb | Then |
+|---|---|---|---|
+| New Game Setup | People, or type 1 to 5 | `setup-people`, `tsuhum` | People and computer players are at most 5 |
+| New Game Setup | Player names | `report-names`: `tname1` to `tname5` | 5 to 20 characters, no two the same |
+| Before each turn | the notice "PLAYER 2 OF 3", OK | `report-off` | Moves are refused until it is pressed |
+| Right menu | End Turn | `end-turn` | The next player who is not broke |
+| Symbol box | a player's number, Go | `symbol` | After the end: that player's books. Before: refused |
+| Other Trans, bank active | Call in Bank Loan, a player's line | `report-lcall`, `pl-C-n`, `kpcall` (1 to 50), `kpcallall` | Cash, then holdings, the largest first |
+| Other Trans, bank active | Freeze/Unfreeze Loans, a player's line | `report-lfreeze`, `pl-F-n` | No new credit there; Freeze All Rivals includes players |
+| Misc Menu, you active | Recall Advance on a company you took over | `report-hmq3`, `kpadv` | Repays the rival who lent it |
+
 ## Amount button and big sales (2026-12-28)
 `amount` (row AMT|) steps 1 lot, 10 lots, a quarter, half, all; commodity orders, contributions and startups follow it. `sell-25/50/100` of a big block sells under the market and takes the price there; a public offer drags the price half way up (sizes ours).
 The Amount button also sizes option buys and sales (up to the tenth-of-shares limit), futures (1, 10, or what a share of cash covers, at most 100) and company bonds (2026-12-28).

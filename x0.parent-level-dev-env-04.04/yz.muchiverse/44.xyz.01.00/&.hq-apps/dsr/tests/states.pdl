@@ -53,8 +53,16 @@ STATE | askcoopt | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn re
 STATE | askcoput | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-bput kzsym-SILT
 STATE | askcofut | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-kzfnq1q0
 STATE | askcogood | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-kzgnq3q1 kzq-25
+# several people at one desk (2026-12-29)
+STATE | people | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 end-turn report-off pick-KILN buy*2
+STATE | turnnotice | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 end-turn
+STATE | names | setup-people*2 report-names
+STATE | rivalbank | @CASH=500000000 @BOTS=0 setup-people new report-off pick-HOLW buy*3 end-turn report-off pick-NIMB borrow*3 end-turn report-off pick-HOLW
+STATE | asklend | @CASH=500000000 @BOTS=0 setup-people new report-off pick-HOLW buy*3 end-turn report-off pick-NIMB borrow*3 end-turn report-off pick-HOLW pl-C-2
+STATE | askadv | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 advance end-turn report-off pick-NIMB buy*4 report-hmq3
 EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5 report-list report-list0 report-list1p0 pick-BISC
 EXTRA | indg-Mining indg-Funds indg-Banking
 EXTRA | player-menu report-azxi report-swp report-swl report-sws report-coborrow report-corepay report-dosplit report-dorsplit report-qsel report-qdel report-allnews report-iq cob-50 cor-50 saveasy-1 fill unwatch-yes sel-KILN
 
 EXTRA | kxdivn-100 kxdivy kass-CHRN kassn-100 kassy ktfy kspin-NEW1 kspinn-100 kspiny newind-Mining newcap-0 newcap-50 newname report-newedit kcon-NIMB kconw-2 kconw-3 kconn-50 kcony kofc-KILN koffn-50 koffy kbonn-0 kbonn-100 kbony-0 kbony-100 kretc kretm kretn-50 krety kcalln-50 kloann-100 bank-STON ksuit-KILN ksuit-NIMB ksuitn-3 ksuity krum-KILN krumy kresy kely kfirey kresn kresty krsvn-100 klbon-100 klboy kgrn-0 kgrnn-50 kgrny kmergey nl-C-SILT nl-B-KILN newind-Banking
+EXTRA | tname1 tname2 tname3 tname5 setup-people report-names pl-C-1 pl-C-2 pl-F-1 pl-F-2 kpcall-10 kpcall-50 kpcallall kpadv-25 kpadv-100
