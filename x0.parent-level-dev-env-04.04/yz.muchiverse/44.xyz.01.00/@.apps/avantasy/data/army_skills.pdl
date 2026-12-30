@@ -1,0 +1,26 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+SKILL        | id                 | 1
+SKILL        | name               | Cook
+SKILL        | stype              | Army Job
+SKILL        | description        | feeds the army on less and lifts its heart
+SKILL        | id                 | 2
+SKILL        | name               | Doctor
+SKILL        | stype              | Army Job
+SKILL        | description        | carries the fallen back and mends the wounded
+SKILL        | id                 | 3
+SKILL        | name               | Smith
+SKILL        | stype              | Army Job
+SKILL        | description        | keeps and fits kit for less gold
+SKILL        | id                 | 4
+SKILL        | name               | Scout
+SKILL        | stype              | Army Job
+SKILL        | description        | sees the enemy first, so their blow lands softer
+SKILL        | id                 | 5
+SKILL        | name               | Quartermaster
+SKILL        | stype              | Army Job
+SKILL        | description        | gets more rations from each purchase
+SKILL        | id                 | 6
+SKILL        | name               | Teacher
+SKILL        | stype              | Army Job
+SKILL        | description        | teaches others what they know, with no fee

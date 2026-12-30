@@ -1,0 +1,7 @@
+# stores
+EVENT | x=12 y=3 glyph=S | trigger=player-touch cmds=note
+# Lamp Wardens x12
+EVENT | x=3 y=7 glyph=F | trigger=player-touch cmds=note
+EVENT | x=7 y=0 glyph=D | trigger=player-touch cmds=go north
+EVENT | x=15 y=5 glyph=D | trigger=player-touch cmds=go east
+EVENT | x=0 y=5 glyph=D | trigger=player-touch cmds=go west

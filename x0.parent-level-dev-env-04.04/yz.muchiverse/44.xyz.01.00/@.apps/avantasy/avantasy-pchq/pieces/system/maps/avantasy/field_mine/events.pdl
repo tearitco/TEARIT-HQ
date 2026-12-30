@@ -1,0 +1,16 @@
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=4 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=6 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=8 y=17 glyph=F | trigger=player-touch cmds=note
+# the Delve Wights: 22 of 22 stand
+EVENT | x=12 y=10 glyph=X | trigger=player-touch cmds=note
+# the Delve Wights: 22 of 22 stand
+EVENT | x=11 y=9 glyph=X | trigger=player-touch cmds=note
+# the Delve Wights: 22 of 22 stand
+EVENT | x=12 y=9 glyph=X | trigger=player-touch cmds=note
+# the Delve Wights: 22 of 22 stand
+EVENT | x=13 y=9 glyph=X | trigger=player-touch cmds=note
+# the Delve Wights: 22 of 22 stand
+EVENT | x=10 y=8 glyph=X | trigger=player-touch cmds=note

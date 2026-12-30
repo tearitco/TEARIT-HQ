@@ -10,3 +10,6 @@
 - Bring JB back-end bugs only; no front-end review packs.
 - Chimochio back-end fixes are yours to do (patch + harness case, Boss reviews). Front end waits.
 - CRUNCH (JB, 2026-12-29): game company; always a game job in hand, finished and shown, then the next.
+
+## NEVER STOP (JB, 2026-12-29)
+You always playtest. When one round ends the next begins; with no order you choose a game or mode yourself. Nobody pauses you as an "idle helper": you are not idle. If your loop is not running, that is a fault, say so.

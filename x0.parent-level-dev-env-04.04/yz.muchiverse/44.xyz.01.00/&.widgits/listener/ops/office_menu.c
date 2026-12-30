@@ -51,6 +51,7 @@ static void ofm_open(int i, int px, int py) {
             else if (cmd && !strpbrk(cmd, "\"'&<>$`\\;|")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"%s\" action=\"'${HOUSE}/@.apps/org-chart/ops/+x/pet_menu_op.+x' '${HOUSE}' '%s' %s %s\"/>\n", label, data, a->id, cmd);
         } } }
     if (!strcmp(a->style, "cat")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Open last file's folder\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' reveal last\"/>\n");
+    n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Message\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm open %s\"/>\n", a->id);
     if (ofm_dir(a->id, folder, sizeof folder)) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Dir\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx dir %s\"/>\n", a->id);
     snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Close\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx close\"/>\n</page></window>\n");
     if (px > of_w - 240) px = of_w - 240;
@@ -70,6 +71,28 @@ static int of_menu_click(int px, int py, int button) {
     int was = ofm_open_now; ofm_close();
     if (button == 3) { for (int i = 0; ofm_org && i < ofm_org->nn; i++) { const OlRect *r = &ofm_box[i]; if (px >= r->x && px < r->x + r->w && py >= r->y && py < r->y + r->h) { ofm_open(i, px, py); break; } } return 1; }
     return was;
+}
+/* `voice_ear dm open <id> | close | send <package> <house> <text>`: a private word to one desk (JB 2026-12-29). The field sits under the chat; the message is
+ * kept in <data>/dm/<id>.txt and <data>/dm-reply.sh answers it there, with a chat row and a beep. The row is said-dm, so no listener takes it for speech. */
+static int ofm_dm(int c, char **v) {
+    char p[PL + 80], id[64] = "", vars[200]; snprintf(p, sizeof p, "%s/dm-to.txt", g_data);
+    if (c > 3 && !strcmp(v[2], "open")) {
+        if (strlen(v[3]) >= sizeof id || strspn(v[3], "abcdefghijklmnopqrstuvwxyz0123456789-_") != strlen(v[3])) return 2;
+        FILE *f = fopen(p, "w"); if (!f) return 1; fprintf(f, "%s\n", v[3]); fclose(f); ofm_open_now = 0;
+        snprintf(vars, sizeof vars, "ctx_visible=0\ndm_visible=1\ndm_label=DM %s: \n", v[3]); ofm_put("ctx.txt", vars); return 0;
+    }
+    if (c > 2 && !strcmp(v[2], "close")) { ofm_put("ctx.txt", "ctx_visible=0\ndm_visible=0\n"); return 0; }
+    if (c > 5 && !strcmp(v[2], "send")) {
+        const char *text = v[c - 1]; FILE *f = fopen(p, "r"); if (!f) return 1; if (fscanf(f, "%63s", id) != 1) id[0] = 0; fclose(f); if (!id[0] || !text[0]) return 1;
+        char d[PL + 80], h[PL + 80]; snprintf(d, sizeof d, "%s/dm", g_data); mkdir(d, 0700); snprintf(d, sizeof d, "%s/dm/%s.txt", g_data, id);
+        if ((f = fopen(d, "a"))) { fprintf(f, "%ld|you|%.600s\n", (long)time(NULL), text); fclose(f); }
+        snprintf(h, sizeof h, "%s/heard.txt", g_data); if ((f = fopen(h, "a"))) { fprintf(f, "%ld|said-you|to %s: %.600s\n", (long)time(NULL), id, text); fclose(f); }
+        ofm_put("ctx.txt", "ctx_visible=0\ndm_visible=0\n");
+        if (!fork()) { char sh[PL + 80], sc[PL + 80]; snprintf(sh, sizeof sh, "%s/&.widgits/_shared-lib/kh_spawn.sh", g_house); snprintf(sc, sizeof sc, "%s/dm-reply.sh", g_data);
+            for (int fd = 3; fd < 1024; fd++) close(fd); execlp("sh", "sh", sh, g_house, "0", "dm-reply", "--", "bash", sc, g_house, id, (char *)NULL); _exit(127); }
+        return 0;
+    }
+    return 2;
 }
 /* `voice_ear ctx dir <id> | ctx close`: the menu's rows */
 static int ofm_cmd(int c, char **v) {

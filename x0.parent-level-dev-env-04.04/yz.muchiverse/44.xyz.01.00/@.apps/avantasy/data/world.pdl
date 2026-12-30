@@ -1,10 +1,8 @@
 # Avantasy. Every number and name is a row here; the op holds none. GAME CONVENTION: all figures are game balance, not physics.
 INCLUDE | words.pdl
-RULE | start_gold | 100
 RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150
 # food (GAME CONVENTION: one ration a head a day)
-RULE | start_food | 120
 RULE | ration_per_head | 1
 RULE | food_lot | 40
 RULE | food_price | 10
@@ -19,6 +17,8 @@ PHASE | night | 75 | 130
 COST | go | 1
 COST | clash | 1
 COST | rest | 1
+COST | approach | 1
+COST | train | 1
 # RACE | id | name | one line   (chosen once, first move of a game)
 RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
 RACE | stonekin | The Stonekin | Slow people out of the deep quarries.
@@ -107,4 +107,16 @@ EXIT | saltstair | north | bellvault
 EXIT | bellvault | south | saltstair
 # FOE | room | name | troops | formation | gold   (an unbeaten foe bars every exit but the way back south)
 FOE | saltstair | the Brine Warden | 60 | wedge | 50
+FOE | bellvault | the Drowned Ringer | 40 | wall | 80
+# CHEST | room | gold | rations | words   (opens once, when no foe guards it)
+CHEST | bellvault | 150 | 80 | Under the drowned bell lie coin and sealed rations.
 INCLUDE | economy.pdl
+INCLUDE | start.pdl
+INCLUDE | level.pdl
+INCLUDE | roam.pdl
+INCLUDE | factions.pdl
+INCLUDE | contracts.pdl
+INCLUDE | captives.pdl
+INCLUDE | afield.pdl
+INCLUDE | school.pdl
+INCLUDE | arc.pdl

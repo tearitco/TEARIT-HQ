@@ -47,9 +47,43 @@ MACHINE | mac | emoji/009 | MAC
 MACHINE | jb | rmmv/SF_Inside_c/211 | JB
 MACHINE | win | org/win | WIN
 # BUSYFILE | id | marker file in the listener data folder | fresh for seconds
+# NOWATCH | <id>   every desk is watched by default (busy/<id>); this is the only way out (JB 2026-12-30)
 BUSYFILE | boss | boss_busy | 600
 BUSYFILE | luna | luna_busy | 300
 BUSYFILE | selah | selah_busy | 300
+# written by the listener's busy-truth watcher from running processes (a living thing is working while its life loop runs)
+BUSYFILE | greybeard | busy/greybeard | 200
+BUSYFILE | ava | busy/ava | 200
+BUSYFILE | arjun | busy/arjun | 200
+BUSYFILE | chaewon | busy/chaewon | 200
+BUSYFILE | rahweh | busy/rahweh | 200
+BUSYFILE | maxine | busy/maxine | 200
+BUSYFILE | clone | busy/clone | 200
+BUSYFILE | clown | busy/clown | 200
+BUSYFILE | game-lead | busy/game-lead | 200
+BUSYFILE | qlu | busy/qlu | 200
+BUSYFILE | mila | busy/mila | 200
+BUSYFILE | brb | busy/brb | 200
+BUSYFILE | lucky | busy/lucky | 200
+BUSYFILE | duckling | busy/duckling | 200
+BUSYFILE | q0 | busy/q0 | 200
+BUSYFILE | q1 | busy/q1 | 200
+BUSYFILE | q2 | busy/q2 | 200
+BUSYFILE | d1 | busy/d1 | 200
+BUSYFILE | d2 | busy/d2 | 200
+BUSYFILE | luna-clone | busy/luna-clone | 200
+BUSYFILE | ignis | busy/ignis | 200
+BUSYFILE | lux | busy/lux | 200
+BUSYFILE | glacine | busy/glacine | 200
+BUSYFILE | wanderer | busy/wanderer | 200
+BUSYFILE | void | busy/void | 200
+BUSYFILE | nil | busy/nil | 200
+BUSYFILE | nebuli | busy/nebuli | 200
+BUSYFILE | dubu | busy/dubu | 200
+BUSYFILE | cat | busy/cat | 200
+BUSYFILE | zurg | busy/zurg | 200
+BUSYFILE | zurg-cube | busy/zurg-cube | 200
+BUSYFILE | zurg-aide | busy/zurg-aide | 200
 # MAP: what a row of agents.txt (file) or agents_live.<pid>.txt (live) is. First match wins; no match = not shown. * = any, x* = starts with, a,b = either.
 # MAP | source file, live or any | name | under column | job (a leading window number is ignored) | id | label | job shown | style | parent
 MAP | any | Boss | * | * | boss | Boss | {job} | boss | jb

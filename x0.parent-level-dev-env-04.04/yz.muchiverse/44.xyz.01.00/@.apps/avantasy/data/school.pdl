@@ -1,0 +1,52 @@
+# The army school (ops/school.h). Remove every row and there is no school.
+DATABASE | army_skills.pdl
+DATABASE | army_books.pdl
+# ARMYJOB | id | name | effect | percent per level at full cover | soldiers one holder covers
+ARMYJOB | cook | Cook | ration | 20 | 30
+ARMYJOB | doctor | Doctor | heal | 25 | 40
+ARMYJOB | smith | Smith | gear | 15 | 40
+ARMYJOB | scout | Scout | ambush | 10 | 50
+ARMYJOB | quartermaster | Quartermaster | supply | 20 | 60
+ARMYJOB | teacher | Teacher | teach | 0 | 1
+RULE | job_cap | 60
+RULE | cook_morale_pct | 5
+# BOOK | id | job | level | days of reading | days of lessons | found by (ruin, chest, deed, trade) | where | price | title
+BOOK | pot1 | cook | 1 | 1 | 2 | ruin | lamphall | 0 | The Kettle Book
+BOOK | pot2 | cook | 2 | 2 | 3 | trade | barley | 40 | The Long Larder
+BOOK | heal1 | doctor | 1 | 2 | 3 | ruin | fields | 0 | The Clean Hands Primer
+BOOK | heal2 | doctor | 2 | 3 | 4 | chest | bellvault | 0 | The Bonesetter's Daybook
+BOOK | iron1 | smith | 1 | 1 | 3 | ruin | mine | 0 | Notes of the Delve Forge
+BOOK | iron2 | smith | 2 | 2 | 4 | deed | wights | 0 | The Clan Tempering Rolls
+BOOK | eyes1 | scout | 1 | 1 | 2 | deed | raiders | 0 | The Reed Walker's Marks
+BOOK | eyes2 | scout | 2 | 2 | 3 | trade | salt | 50 | The Tide Tables
+BOOK | tally1 | quartermaster | 1 | 1 | 2 | trade | delve | 25 | The Tally Sticks
+BOOK | tally2 | quartermaster | 2 | 2 | 3 | deed | seedcorn | 0 | The Granary Ledger
+BOOK | chalk1 | teacher | 1 | 2 | 4 | trade | salt | 60 | The Slate and Chalk
+# TEACHER | id | name | room where engaged | jobs taught | highest level | gold a day of lessons | skill added to the exam
+TEACHER | oda | Mother Oda | lamphall | cook,doctor | 1 | 3 | 25
+TEACHER | bram | Bram the Farrier | mine | smith,quartermaster | 2 | 6 | 30
+TEACHER | ysel | Ysel the Grey | fields | cook,doctor,scout,teacher | 2 | 8 | 35
+# exam score = base + teacher's skill - hunger + a roll below exam_luck (the same ledger always rolls the same)
+RULE | exam_base | 30
+RULE | exam_luck | 40
+RULE | exam_hungry | 20
+RULE | exam_own_teacher | 20
+# EXAM | grade | least score | percent of the job's strength   (highest first)
+EXAM | distinction | 85 | 150
+EXAM | merit | 72 | 125
+EXAM | pass | 55 | 100
+# idle soldiers: study when a class can be held (idle_most holders of a job), and drill every dawn
+RULE | idle_most | 3
+RULE | idle_drill_xp | 3
+HELP | school | school | army jobs, teachers and classes
+HELP | books | books | the books you have, and where the lost ones lie
+HELP | search | search | look through the ruins here for a book (takes a watch)
+HELP | buybook | buybook <book> | buy a book from those who sell it
+HELP | engage | engage <teacher> | take a master into service, in their own room
+HELP | part | part <teacher> | end a master's service
+HELP | study | study <job> [2] | send a soldier to read the book, take lessons and sit the exam
+HELP | enrol | enrol | let the rule pick who studies what (an officer may do this)
+HELP | idle | idle study/drill/rest | what soldiers with no order do
+# HINT | fact | lt, gt or eq | number | advice
+HINT | books_unread | gt | 0 | No army cook, no doctor yet: 'search' the Lamp Hall for the Kettle Book, then 'engage oda' and 'study cook'.
+COST | search | 1

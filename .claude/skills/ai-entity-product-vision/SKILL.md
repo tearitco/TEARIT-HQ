@@ -21,3 +21,10 @@ description: Use BEFORE prioritising, scoring, designing or documenting anything
 
 ## The platform vision, in the owner's own words (2026-12-28)
 A voice-controlled game platform where players learn to manage AI agents by commanding monster armies: read `01-orientation/VISION-VOICE-CONTROLLED-GAME-PLATFORM-MONSTER-ARMIES-2026-12-28.md` in the HQ-IQ-BOOK.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does this by itself: machines from `_shared-lib/oc_machines.pdl`, then Haiku, same judge. `OC_JOB_FALLBACK=off` stops the Haiku step.)

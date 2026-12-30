@@ -1,0 +1,3 @@
+# Small foes a young army can meet. FOE | room | name | troops | formation | gold | dawns until they return (0 = never)
+FOE | fields | the Bog Raiders | 6 | loose | 20 | 1
+FOE | mine | the Delve Wights | 22 | wedge | 45 | 3

@@ -1,0 +1,10 @@
+# Behavior Bank entry, hand-written 2026-12-29 (Lord Greybeard). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.avantasy_chain
+KIND | spoke
+KEYWORDS | avantasy, chain, blockchain, scratch, test keys, signed, ledger, ed25519, tamper, title, payment, multiplayer
+SENTENCE | avantasy_chain: every player move is a signed row on a scratch chain (house sig_op and tear_chain_op); forged, unsigned-for and tampered rows are refused.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/avantasy_chain.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/avantasy_chain.pdl
+SOURCE | hand-authored 2026-12-29 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

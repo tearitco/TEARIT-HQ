@@ -1,0 +1,4 @@
+# every beaten foe is taken; food enough to feed them for days; will must be spent
+RULE | capture_pct | 100
+RULE | start_food | 400
+INCLUDE | world.pdl

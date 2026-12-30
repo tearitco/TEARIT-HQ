@@ -52,3 +52,10 @@ Search in this order, and write what you found (or "searched X, Y, Z: none") in 
 4. History: `git log --oneline -S'<word>' -- <path>` (a feature may have lost its key, not its code: the emoji view style kept its renderer code after its key was reassigned).
 5. The doc index of the book (`16.game/00-INDEX.md`, the AGENTS.md route table).
 Then REUSE the data format and the op; extend it (say what it cannot do, with a RAN probe) rather than build beside it. Only when nothing fits, build, and say which searches came back empty. Add what you learned to the feature index in the same commit.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does this by itself: machines from `_shared-lib/oc_machines.pdl`, then Haiku, same judge. `OC_JOB_FALLBACK=off` stops the Haiku step.)

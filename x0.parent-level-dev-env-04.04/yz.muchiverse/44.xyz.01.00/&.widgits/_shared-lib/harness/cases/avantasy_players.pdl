@@ -1,0 +1,254 @@
+# avantasy round 4, several players: every number worked by hand BEFORE the first run (classic start: 100 gold, 120 food; lampfolk 40 wardens, stonekin 30 anvils; wages 10 per 100 heads).
+RESULTS | ../results/avantasy_players.txt
+CASE    | avantasy_players
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/ops/arc.h | arc.h
+COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
+COPY | @.apps/avantasy/ops/castle.h | castle.h
+COPY | @.apps/avantasy/ops/families.h | families.h
+COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/arc.pdl | arc.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/peace.pdl | peace.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/war.pdl | war.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+# two players, one ledger, each their own army and purse
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | race | lampfolk
+EXPECT_OUT | troops=40 gold=100 | alice-her-own
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | race | stonekin
+EXPECT_OUT | troops=30 gold=100 | bob-his-own
+EXPECT_HAS | w.txt | @bob race stonekin | rows-carry-the-name
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | hire_out | bob | 5 | 20 | 1
+EXPECT_OUT | OFFERED c1 to bob | offered
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | accept | c1
+EXPECT_EXIT | 3 | NEGATIVE-not-your-own-offer
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | hire_out | carol | 5 | 20 | 1
+EXPECT_EXIT | 3 | NEGATIVE-no-such-player
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | accept | c1
+EXPECT_OUT | ACCEPTED c1 from alice | bound-only-when-accepted
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | status
+EXPECT_OUT | troops=35 | her-guards-are-away
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | claim | meadow
+EXPECT_EXIT | 0 | title-claimed
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | claim | meadow
+EXPECT_EXIT | 3 | NEGATIVE-one-holder-per-title
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | sell_title | bob | meadow | 30
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | accept | c2
+EXPECT_OUT | the title to the Low Meadow for 30 gold | title-sold
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | status
+EXPECT_OUT | gold=90 | seller-is-paid
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | lease | meadow
+EXPECT_EXIT | 3 | NEGATIVE-the-title-moved
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | barter | alice | grain | 10 | 5
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | accept | c3
+EXPECT_OUT | ACCEPTED c3 from bob | goods-traded
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | status
+EXPECT_OUT | gold=75 | bob-is-paid
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | rest
+EXPECT_OUT | TERM OVER c1: bob owes you 20 gold | term-over
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | pay | c1 | 25
+EXPECT_EXIT | 3 | NEGATIVE-no-overpaying
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | pay | c1 | 5
+EXPECT_EXIT | 3 | NEGATIVE-the-creditor-does-not-pay
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | pay | c1 | 12
+EXPECT_OUT | 12 gold to alice, 8 still owed | paid-in-part
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | status
+EXPECT_OUT | gold=93 | money-moved
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | forgive | c1
+EXPECT_OUT | FORGIVEN c1: 8 gold to bob | rest-forgiven
+# one world: the Warden hurt by one is hurt for both
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | go | north
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | clash
+EXPECT_OUT | theirs 52 | alice-strikes
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | w.txt | go | north
+EXPECT_OUT | the Brine Warden: 52 soldiers | bob-finds-him-hurt
+# a row the rules refuse is left out, and the world goes on
+APPEND | w.txt | @bob accept c9\n
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | who
+EXPECT_OUT | IGNORED 1 rows | bad-row-counted
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | rise
+EXPECT_EXIT | 3 | NEGATIVE-no-rising-while-standing
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | w.txt | restart
+EXPECT_EXIT | 3 | NEGATIVE-no-restart-in-a-shared-world
+# the dead end: in a shared world a fallen army is told to rise (restart is refused there)
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | go | north
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | form | loose
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+EXPECT_OUT | type rise to begin again | shared-defeat-says-rise
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+EXPECT_OUT | Type rise to begin again. | shared-refusal-says-rise
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | rise
+EXPECT_EXIT | 0 | and-rise-works
+# hired guards blunt the blow: with and without
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | g.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | g.txt | race | stonekin
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | g.txt | hire_out | bob | 5 | 10 | 3
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | g.txt | accept | c1
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | g.txt | go | north
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | g.txt | clash
+EXPECT_OUT | you lose 9. Yours 21 | guarded
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | n.txt | race | stonekin
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | n.txt | go | north
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | n.txt | clash
+EXPECT_OUT | you lose 10. Yours 20 | NEGATIVE-unguarded
+# a call between players, and broken faith is remembered
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | war.pdl | k.txt | race | stonekin
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | hire_out | bob | 5 | 20 | 2
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | war.pdl | k.txt | accept | c1
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | rest
+EXPECT_OUT | CALL TO DEFEND c1 | called
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | war.pdl | k.txt | forsake | c1
+EXPECT_OUT | bob will tell it | broke-faith
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | war.pdl | k.txt | who
+EXPECT_OUT | PLAYER alice: The Lampfolk | who-lists
+EXPECT_OUT | promises kept 0, broken 1 | the-record-shows
+# a debt fought over: the stronger army takes it
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | p.txt | race | stonekin
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | hire_out | bob | 5 | 20 | 1
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | p.txt | accept | c1
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | rest
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | p.txt | press | c1
+EXPECT_OUT | PRESSED c1: 20 gold taken from bob | the-strong-take
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | race | stonekin
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | x.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | hire_out | alice | 5 | 20 | 1
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | x.txt | accept | c1
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | rest
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | rest
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | rest
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | rest
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | peace.pdl | x.txt | press | c1
+EXPECT_OUT | BEATEN BACK c1 | the-weak-are-beaten
+ENV | AVANTASY_PLAYER |
+# forged rows (soldiers, shift 23): a newline in a name or a word must never write a row under another name
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | n.txt | race | lampfolk
+EXPECT_OUT | troops=40 | forge-setup
+ENV | AVANTASY_PLAYER |
+RUN | sh | -c | AVANTASY_PLAYER="$(printf 'mallory\n@brook')" ./a.bin peace.pdl n.txt race stonekin
+EXPECT_EXIT | 2 | name-with-newline-refused
+EXPECT_LACKS | n.txt | @brook | name-wrote-nothing
+ENV | AVANTASY_PLAYER | alice
+RUN | sh | -c | ./a.bin peace.pdl n.txt rest "$(printf 'x\n@brook race stonekin')"
+EXPECT_EXIT | 3 | word-with-newline-refused
+EXPECT_LACKS | n.txt | @brook | word-wrote-nothing
+ENV | AVANTASY_PLAYER |
+# the Windows build: GDI names must be free
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/gdi_names.h | gdi_names.h
+RUN | gcc | -std=gnu11 | -O2 | -include | gdi_names.h | -o | g.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-beside-windows-gdi-names
+CLEAN |

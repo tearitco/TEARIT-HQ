@@ -1,0 +1,3 @@
+# the start the older hand-worked checks were written against
+RULE | start_gold | 100
+RULE | start_food | 120

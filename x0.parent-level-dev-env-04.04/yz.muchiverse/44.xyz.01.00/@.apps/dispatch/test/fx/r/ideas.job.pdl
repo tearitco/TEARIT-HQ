@@ -1,0 +1,4 @@
+JOB | ideas | fake-free | 30 | r/task.txt | proposed.pdl
+INPUT | r/idea.txt
+JUDGE | grep -q TASK proposed.pdl
+WORKER | cp idea.txt {out}

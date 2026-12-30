@@ -109,3 +109,10 @@ The computer-use `screenshot` minimizes EVERY window not on its allowlist: LyfeD
 - In the game: `ab_op` runs it on the scenery+sprite layer every tick (`retro_pass()`, ~78 ms/tick total on Windows, via CreateProcess with CREATE_NO_WINDOW, never `system()` which can flash a console), then draws the UI (health/MP bars, pips: queued with `uirect`, flushed after the filter so they stay crisp), then magic and the chest counter. Hand shading for the filter to bite on: `blob3()` 3-tone tree canopies, rim-lit + dithered hills. Lower `--spread` on light biomes if snow looks dirty (14 now).
 - Default is retro; MENU row "art: retro/classic" flips `classic` in game.txt (`toggle style`). Classic = tag `autobattle-art-classic` (962f2ebfb) and the unfiltered code path, kept intact.
 - Build list in button.sh includes retro_pixel_op; install exe as both `.exe` and `.+x` in ops/+x.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does this by itself: machines from `_shared-lib/oc_machines.pdl`, then Haiku, same judge. `OC_JOB_FALLBACK=off` stops the Haiku step.)

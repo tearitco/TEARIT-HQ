@@ -48,3 +48,10 @@ Owner: "instead of asking or omitting always choose a hybrid path that allows th
 - Offload when the output is bounded and a script can judge it (sprites, data tables, doc drafts, a new op beside a harness case) and I would spend more reading than the brief costs.
 - Write it myself when the change is small and sits inside dense existing code I must read anyway (example 2026-12-23: the buildings slice in the 951-line `civ_op.c` was ~10 sed edits, cheaper than briefing a worker and reviewing a diff), or when a first free attempt failed twice.
 - Measure it: the JOBROW ledger (`@.apps/civ-planet/state/art_swarm/jobrows.txt`) gives accept rate per machine; if a task kind is under about 30 % accepted, the retries cost more than drawing it by a composer or by hand. Say in the commit which route was chosen and why.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does this by itself: machines from `_shared-lib/oc_machines.pdl`, then Haiku, same judge. `OC_JOB_FALLBACK=off` stops the Haiku step.)

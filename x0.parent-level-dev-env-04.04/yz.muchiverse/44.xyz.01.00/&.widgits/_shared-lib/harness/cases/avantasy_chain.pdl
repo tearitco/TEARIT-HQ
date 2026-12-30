@@ -1,0 +1,102 @@
+# avantasy round 4, the scratch chain: every move a signed row made by the house sig_op and checked by the house tear_chain_op. TEST keys made inside the scratch folder; no network.
+RESULTS | ../results/avantasy_chain.txt
+CASE    | avantasy_chain
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/avantasy_chain_op.c | c.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/ops/arc.h | arc.h
+COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
+COPY | @.apps/avantasy/ops/castle.h | castle.h
+COPY | @.apps/avantasy/ops/families.h | families.h
+COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
+COPY | &.widgits/_shared-lib/ops/sig_op.c | sig.c
+COPY | &.hq-apps/tear-offline/ops/tear_chain_op.c | chain.c
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/arc.pdl | arc.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.+x | a.c | -lm
+EXPECT_EXIT | 0 | game-builds-strict
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_chain_op.+x | c.c
+EXPECT_EXIT | 0 | chain-client-builds-strict
+RUN | gcc | -O2 | -w | -o | sig_op.+x | sig.c | -lcrypto
+RUN | gcc | -O2 | -w | -o | tear_chain_op.+x | chain.c | -lcrypto | -lm
+EXPECT_EXIT | 0 | house-chain-op-builds
+ENV | SIG_PASSPHRASE | test-only-passphrase
+RUN | ./avantasy_chain_op.+x | play | new | scratchworld1
+EXPECT_EXIT | 0 | new-chain
+RUN | ./avantasy_chain_op.+x | play | new | scratchworld2
+EXPECT_EXIT | 3 | NEGATIVE-never-overwrites-a-chain
+RUN | ./avantasy_chain_op.+x | play | join | alice
+EXPECT_OUT | JOINED alice | alice-has-a-key
+RUN | ./avantasy_chain_op.+x | play | join | bob
+EXPECT_EXIT | 0 | bob-joins
+RUN | ./avantasy_chain_op.+x | play | join | alice
+EXPECT_EXIT | 3 | NEGATIVE-name-taken
+RUN | ./avantasy_chain_op.+x | play | join | Bad Name
+EXPECT_EXIT | 3 | NEGATIVE-bad-name
+RUN | ./avantasy_chain_op.+x | play | move | alice | world.pdl | race | lampfolk
+EXPECT_OUT | SIGNED alice: race lampfolk | a-move-is-signed
+RUN | ./avantasy_chain_op.+x | play | move | bob | world.pdl | race | stonekin
+EXPECT_EXIT | 0 | bob-moves
+RUN | ./avantasy_chain_op.+x | play | move | carol | world.pdl | race | reedfolk
+EXPECT_EXIT | 3 | NEGATIVE-no-key-no-move
+RUN | ./avantasy_chain_op.+x | play | move | alice | world.pdl | claim | meadow
+EXPECT_OUT | SIGNED alice: claim meadow | title-on-chain
+RUN | ./avantasy_chain_op.+x | play | move | bob | world.pdl | claim | meadow
+EXPECT_EXIT | 3 | NEGATIVE-refused-moves-are-not-written
+RUN | ./avantasy_chain_op.+x | play | move | alice | world.pdl | status
+EXPECT_OUT | gold=60 | a-look-writes-nothing
+RUN | ./avantasy_chain_op.+x | play | move | alice | world.pdl | sell_title | bob | meadow | 30
+RUN | ./avantasy_chain_op.+x | play | move | bob | world.pdl | accept | c1
+EXPECT_OUT | SIGNED bob: accept c1 | contract-signed-by-the-other
+RUN | ./avantasy_chain_op.+x | play | move | bob | world.pdl | titles
+EXPECT_OUT | TITLE meadow: bob | title-moved
+RUN | ./avantasy_chain_op.+x | play | ledger
+EXPECT_OUT | @bob accept c1 | the-ledger-is-the-chain
+RUN | ./tear_chain_op.+x | verify | play/chain.txt
+EXPECT_OUT | OK height=8 | house-verifier-agrees
+# bob's key under alice's name: the house chain refuses the signature's owner
+RUN | cp | play/keys/alice.key | alice.keep
+RUN | cp | play/keys/bob.key | play/keys/alice.key
+RUN | ./avantasy_chain_op.+x | play | move | alice | world.pdl | rest
+EXPECT_EXIT | 3 | NEGATIVE-cannot-sign-for-another
+RUN | cp | alice.keep | play/keys/alice.key
+RUN | ./tear_chain_op.+x | verify | play/chain.txt
+EXPECT_OUT | OK height=8 | the-forgery-added-nothing
+# two moves at once lose neither
+SPAWN | one | ./avantasy_chain_op.+x | play | move | alice | world.pdl | rest
+SPAWN | two | ./avantasy_chain_op.+x | play | move | bob | world.pdl | rest
+SLEEP | 4000
+RUN | ./avantasy_chain_op.+x | play | ledger
+EXPECT_OUT | @alice rest | alice-rest-kept
+EXPECT_OUT | @bob rest | bob-rest-kept
+# one letter changed in an old row: the whole chain is refused
+RUN | sed | -i | s/claim meadow/claim quarry/ | play/chain.txt
+RUN | ./avantasy_chain_op.+x | play | ledger
+EXPECT_EXIT | 4 | NEGATIVE-tampered-chain
+EXPECT_OUT | CHAIN REFUSED BAD | it-says-why
+RUN | ./avantasy_chain_op.+x | play | move | bob | world.pdl | rest
+EXPECT_EXIT | 4 | NEGATIVE-no-move-on-a-bad-chain
+ENV | SIG_PASSPHRASE |
+CLEAN |

@@ -67,7 +67,7 @@ static int kingdom_act(const char *cmd, const char *arg, int say) {
         else { if (have_good(g) < units) return no(say, "not enough to sell"); add_good(g, -units); S.gold += lots * atoi(W[g].d); if (say) printf("SOLD %d %s for %d gold\n", units, a, lots * atoi(W[g].d)); }
         return 0; }
     if (!strcmp(cmd, "hire") || !strcmp(cmd, "buyfolk") || !strcmp(cmd, "take") || !strcmp(cmd, "free")) {
-        Row *s = find("SITE", a); int n = *b ? atoi(b) : 1; if (!s) return no(say, "no such site"); if (n < 1 || n > 100) return no(say, "one to a hundred"); int i = (int)(s - W);
+        Row *s = find("SITE", a); int n = *b ? atoi(b) : 1; if (!s) return no(say, "no such site"); if (n < 1 || n > 100) return no(say, "one to a hundred"); int i = (int)(s - W); if (strcmp(cmd, "free") && find("UNLOCK", a) && locked(a, say)) return 3;
         if (!strcmp(cmd, "free")) { if (S.folk[i][BOUND] < n) return no(say, "not so many are bound there"); S.folk[i][BOUND] -= n; S.folk[i][FREED] += n; S.unrest -= n * rule("free_calm"); clamp_unrest(); if (say) printf("FREED %d at %s; they stay for pay, unrest %d\n", n, a, S.unrest);
         return 0; }
         if (at_site(i) + n > atoi(s->e)) return no(say, "there is no room for so many there");
@@ -79,9 +79,9 @@ static int kingdom_act(const char *cmd, const char *arg, int say) {
         return 0; }
     if (!strcmp(cmd, "answer")) return petition_answer(a, say);
     if (!strcmp(cmd, "enlist")) { int n = *a ? atoi(a) : 1; if (n < 1 || n > folk_total(FREED)) return no(say, "not so many freed folk");
-        Row *u = find("UNIT", "freedfolk"); if (!u) return no(say, "no levy"); leave_folk(FREED, n); S.n[u - W] += n; count(); if (say) printf("ENLISTED %d freed folk in the %s\n", n, u->c);
+        Row *u = find("UNIT", "freedfolk"); if (!u) return no(say, "no levy"); if (S.troops + coming() + n > command_cap()) return no(say, "the King cannot command so many yet"); leave_folk(FREED, n); S.n[u - W] += n; count(); if (say) printf("ENLISTED %d freed folk in the %s\n", n, u->c);
         return 0; }
-    if (!strcmp(cmd, "appoint")) { Row *p = find("POST", a); if (!p) return no(say, "no such post"); int k = post_no(p); if (S.officer[k]) return no(say, "that post is held: dismiss first");
+    if (!strcmp(cmd, "appoint")) { Row *p = find("POST", a); if (!p) return no(say, "no such post"); if (locked("posts", say)) return 3; int k = post_no(p); if (S.officer[k]) return no(say, "that post is held: dismiss first");
         Row *u = unit(b); if (!u || S.n[u - W] <= 0) return no(say, "no such officer stands in your army"); Row *o = find("OFFICE", u->d); if (!o) return no(say, "that rank holds no post");
         for (int j = 0; j < 8; j++) if (S.officer[j] == (int)(u - W) + 1) return no(say, "that officer already holds a post");
         S.officer[k] = (int)(u - W) + 1; S.budget[k] = atoi(o->b); if (say) printf("APPOINTED %s, %s. Budget %d gold and %s acts a day\n", u->c, p->b, S.budget[k], o->c);

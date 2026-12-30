@@ -4,3 +4,6 @@ FILE | state/ledger.txt | LEDGER | avantasy_op | -
 FILE | state/book/ | PROJECTION | avantasy_map_op | avantasy_map_op data/world.pdl data/map.pdl state/ledger.txt book state/book
 FILE | state/orders/*.pal | CONFIG | the King (copied once from data/orders/) | -
 FILE | state/*.pick | PREFERENCE | the King | -
+# FILE rows for the map book rpg-edit opens: written by the generator from data/book_start.ledger (committed); written from your own ledger when you ask
+FILE | avantasy-pchq/pieces/system/maps/avantasy/ | PROJECTION | avantasy_map_op | avantasy_map_op data/world.pdl data/map.pdl data/book_start.ledger book avantasy-pchq/pieces/system/maps/avantasy
+FILE | data/book_start.ledger | CONFIG | the house | -

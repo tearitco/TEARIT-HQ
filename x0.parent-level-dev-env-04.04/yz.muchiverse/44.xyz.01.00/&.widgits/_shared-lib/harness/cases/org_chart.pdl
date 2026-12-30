@@ -101,3 +101,17 @@ RUN | $T/org_op | --house | $T/h | hire | zurg | Plain | job3 | luna | emma
 RUN | $T/org_op | --house | $T/h | tree
 EXPECT_OUT | label=Plain | unpinned-it-can-change-again
 
+# NO HAND MARKING: a desk with a BUSYFILE row is judged by its marker only, so a flag left in the ledger cannot keep it lit
+RUN | mkdir | -p | $T/mk/busy
+MKDIR | h/@.apps/org-chart
+COPY | @.apps/org-chart/org.pdl | h/@.apps/org-chart/org.pdl
+RUN | env | ORG_DATA=$T/mk | $T/org_op | --house | $T/h | hire | ava | AVA | sec | - | secretary
+RUN | env | ORG_DATA=$T/mk | $T/org_op | --house | $T/h | busy | ava
+RUN | sh | -c | ORG_DATA="$2" "$1" --house "$3" tree > "$3/tree.txt"; grep "^NODE ava " "$3/tree.txt" | sh | $T/org_op | $T/mk | $T/h
+EXPECT_OUT | style=secretary busy=0 | a-ledger-flag-with-no-marker-is-not-working
+RUN | touch | $T/mk/busy/ava
+RUN | sh | -c | ORG_DATA="$2" "$1" --house "$3" tree > "$3/tree.txt"; grep "^NODE ava " "$3/tree.txt" | sh | $T/org_op | $T/mk | $T/h
+EXPECT_OUT | style=secretary busy=1 | a-fresh-marker-is-working
+RUN | touch | -d | 2000-01-01 | $T/mk/busy/ava
+RUN | sh | -c | ORG_DATA="$2" "$1" --house "$3" tree > "$3/tree.txt"; grep "^NODE ava " "$3/tree.txt" | sh | $T/org_op | $T/mk | $T/h
+EXPECT_OUT | style=secretary busy=0 | a-stale-marker-is-not-working

@@ -1,0 +1,53 @@
+# CONTRACTS, LAND AND DEBTS. Every number is a GAME CONVENTION (balance), not a fact.
+# HIRER | faction | never pays % | pays part % | pays late %   (the rest pays in full; each 2 points of standing take 1 off "never")
+HIRER | barley | 5 | 15 | 20
+HIRER | delve | 10 | 20 | 15
+HIRER | salt | 30 | 20 | 20
+# JOB | id | hirer | kind | soldiers | days | gold at the end | what is guarded | % chance a day of a call to defend
+JOB | granary | barley | guard | 5 | 2 | 30 | the barley granary | 30
+JOB | adit | delve | guard | 8 | 3 | 60 | the Delve adit | 40
+JOB | toll | salt | guard | 6 | 2 | 55 | the Salt Court tollhouse | 50
+# LAND | id | name | price of the title | tenant | days | rent at the end | % chance a day of a call to defend
+LAND | meadow | the Low Meadow | 40 | barley | 3 | 35 | 20
+LAND | quarry | the Grey Quarry | 70 | delve | 4 | 70 | 30
+RULE | dice_seed | 7
+RULE | late_days | 2
+RULE | part_paid_pct | 50
+RULE | defend_loss_pct | 20
+RULE | land_defend_troops | 5
+RULE | land_defend_blow | 2
+RULE | answer_favour | 8
+RULE | broke_favour | -25
+RULE | forgive_favour | 10
+RULE | collect_chance | 40
+RULE | press_strength_pct | 40
+RULE | press_favour | -30
+RULE | press_loss_pct | 25
+HELP | jobs | jobs | contracts on offer, land, what you have out and what you are owed
+HELP | rent | rent <job> | send soldiers as guards for pay over days
+HELP | claim | claim <land> | buy the title to a piece of land
+HELP | lease | lease <land> | let your land to its tenant for pay over days
+HELP | forsake | forsake <contract> | refuse the call; no pay and lost favour
+HELP | collect | collect <contract> | send for a debt, once a day
+HELP | forgive | forgive <contract> | let a debt go and gain favour
+HELP | press | press <contract> | take the debt with your army
+# between players
+RULE | player_call_pct | 30
+RULE | player_guard_pct | 10
+RULE | player_guard_cap | 20
+HELP | who | who | the players of this world
+HELP | offers | offers | what is offered, running and owed between players
+HELP | hire_out | hire_out <player> <soldiers> <gold> <days> | offer your soldiers as their guards
+HELP | lease_to | lease_to <player> <land> <gold> <days> | offer your land to them
+HELP | sell_title | sell_title <player> <land> <gold> | offer to sell a land title
+HELP | barter | barter <player> <good> <how many> <gold> | offer goods for gold
+HELP | accept | accept <contract> | take an offer made to you
+HELP | decline | decline <contract> | turn an offer down, or withdraw yours
+HELP | pay | pay <contract> <gold> | pay what you owe another player
+HELP | rise | rise | in a shared world, begin again after your army is gone
+HELP | titles | titles | who holds each land
+# AN OATH. Guards asked to fight hungry or unpaid do not stir; the King judges. VERDICT | id | gold to you | experience of that unit | unrest | hirer's favour | words
+VERDICT | dock | 5 | 0 | 5 | 0 | Their pay is docked
+VERDICT | demote | 0 | -40 | 3 | 0 | They lose standing in the ranks
+VERDICT | mercy | 0 | 0 | -5 | -3 | Mercy is shown, and your hirer thinks you lax
+HELP | judge | judge <contract> dock/demote/mercy | try guards who broke their oath

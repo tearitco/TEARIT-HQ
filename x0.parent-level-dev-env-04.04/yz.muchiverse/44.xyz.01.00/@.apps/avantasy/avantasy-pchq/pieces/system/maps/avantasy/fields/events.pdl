@@ -1,0 +1,3 @@
+# the Bog Raiders, 6 strong
+EVENT | x=12 y=5 glyph=X | trigger=player-touch cmds=note
+EVENT | x=0 y=5 glyph=D | trigger=player-touch cmds=go west

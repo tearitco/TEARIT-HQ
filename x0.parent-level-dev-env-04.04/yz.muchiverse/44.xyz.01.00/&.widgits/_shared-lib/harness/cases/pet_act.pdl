@@ -1,0 +1,26 @@
+# pet_act: the motivator picks a goal, wins teach the choice, three wins in a row is a mini adventure, a report never repeats. Can fail: each check names its number.
+RESULTS | ../results/pet_act.txt
+CASE    | moves
+SCRATCH |
+COPY | @.apps/org-chart/ops/pet_act_op.c | o.c
+COPY | @.apps/org-chart/jobs/act_test.pdl | a.pdl
+COPY | @.apps/org-chart/jobs/act_hungry.status | h.st
+COPY | @.apps/org-chart/jobs/act_calm.status | c.st
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | op | o.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | $T/op | a.pdl | H | step | nil | 5 | h.st
+EXPECT_OUT | food eat win 1 | hunger-makes-the-goal-food
+RUN | sh | -c | i=1; while test $i -le 24; do ./op a.pdl L step ignis $i c.st >/dev/null; ./op a.pdl M step ignis $i c.st >/dev/null; i=$((i+1)); done; cmp L M && echo same
+EXPECT_OUT | same | the-same-input-gives-the-same-log
+RUN | sh | -c | test $(grep -c good.win L) -ge 16 && echo learned
+EXPECT_OUT | learned | the-winning-move-is-chosen-more
+RUN | sh | -c | grep -c bad.win L; true
+EXPECT_OUT | 0 | a-zero-percent-move-never-lands
+RUN | $T/op | a.pdl | L | report | cur
+EXPECT_OUT | ignis: 24 moves | report-counts-them
+EXPECT_OUT | MINI ADVENTURE (combo of 3) | a-combo-is-named
+RUN | $T/op | a.pdl | L | report | cur
+EXPECT_OUT | nothing new | a-second-report-repeats-nothing
+RUN | $T/op | a.pdl | L | step | BAD | 1 | c.st
+EXPECT_EXIT | 2 | a-bad-name-is-refused
+CLEAN |

@@ -1,0 +1,6 @@
+# pet actions op (moves, learned choice, combos), by the free-worker ladder
+JOB | petact | opencode/hy4-flash-free,opencode/iceman-free,opencode/deepseek-v4.1-flash-free | 480 | @.apps/org-chart/jobs/act.task.txt | pet_act_op.c
+INPUT | @.apps/org-chart/jobs/act_test.pdl
+INPUT | @.apps/org-chart/jobs/act_hungry.status
+INPUT | @.apps/org-chart/jobs/act_calm.status
+JUDGE | gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o op pet_act_op.c && ./op act_test.pdl H step nil 5 act_hungry.status | grep -q "food eat win 1" && i=1 && while test $i -le 24; do ./op act_test.pdl L step ignis $i act_calm.status >>out || exit 1; ./op act_test.pdl M step ignis $i act_calm.status >>out2; i=$((i+1)); done && cmp L M && test $(wc -l < L) = 24 && test $(grep -c "|good|win|" L) -ge 16 && test $(grep -c "|bad|win|" L) = 0 && test $(grep -c "|bad|fail|0" L) -ge 1 && ./op act_test.pdl L report C > r && grep -q "ignis: 24 moves" r && grep -q "MINI ADVENTURE (combo of 3)" r && grep -q "(missed)" r && ./op act_test.pdl L report C | grep -qx "nothing new" && ! ./op act_test.pdl L step BAD 1 act_calm.status

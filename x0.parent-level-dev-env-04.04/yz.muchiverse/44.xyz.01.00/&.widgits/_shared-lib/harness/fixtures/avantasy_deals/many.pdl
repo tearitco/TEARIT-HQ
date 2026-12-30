@@ -1,0 +1,4 @@
+# every beaten foe is taken, so the sums are easy to check
+RULE | capture_pct | 100
+RULE | convert_needs_will | 0
+INCLUDE | world.pdl

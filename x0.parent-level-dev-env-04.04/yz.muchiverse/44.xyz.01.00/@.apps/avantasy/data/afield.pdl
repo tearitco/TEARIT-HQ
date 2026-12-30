@@ -1,0 +1,24 @@
+# Errands, favours, lands and taxes (ops/afield.h). Remove a row to turn that thing off.
+# errand_days: dawns an officer is away. errand_escort: soldiers that go with them. errand_loss_pct: of a foe they rout, this share of its number falls from the escort.
+RULE | errand_days | 2
+RULE | errand_escort | 4
+RULE | errand_loss_pct | 25
+# FAVOUR | faction | standing needed | food, kit, book or pass | percent off (pass: the room whose way it opens) | words
+FAVOUR | barley | 20 | food | 20 | the Freeholders sell you rations cheaper
+FAVOUR | delve | 20 | kit | 20 | the Delvers mend and fit your kit cheaper
+FAVOUR | salt | 20 | book | 25 | the salt folk part with books for less
+FAVOUR | salt | 40 | pass | saltstair | the salt folk show you a way past what guards the stair
+# CONQUEST | id | name | room it is reached from | who holds it | garrison | their formation | gold a day | rations a day
+CONQUEST | eelmarsh | Eelmarsh Hamlet | fields | a bog reeve | 30 | wedge | 4 | 20
+CONQUEST | cinder | Cinder Hill | mine | a hill captain | 60 | wall | 10 | 10
+CONQUEST | gullrock | Gullrock Haven | saltstair | a wrecker lord | 120 | loose | 24 | 30
+# TAXRATE | level | percent of the yield you take | anger a day | words
+TAXRATE | light | 60 | -5 | they keep more, and forgive
+TAXRATE | fair | 100 | 0 | the old rate
+TAXRATE | heavy | 160 | 12 | more now; push it long enough and they rise
+RULE | land_revolt | 100
+HELP | send | send <officer> <deed> | an officer and escort do a deed and come back
+HELP | lands | lands | what others hold, and what you have taken
+HELP | assault | assault <land> | one clash against a land's garrison, from the room beside it
+HELP | tax | tax <land> light/fair/heavy | what you take from a land each day
+HELP | view | view | one framed screen of your kingdom

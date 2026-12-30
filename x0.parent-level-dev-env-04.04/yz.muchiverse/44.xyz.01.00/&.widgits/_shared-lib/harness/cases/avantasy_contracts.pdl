@@ -1,0 +1,253 @@
+# avantasy round 4, contracts: every number worked by hand from the fixtures BEFORE the first run (classic start: 40 wardens, 100 gold, 120 food; 4 watches a day; wages 10 per 100 heads).
+RESULTS | ../results/avantasy_contracts.txt
+CASE    | avantasy_contracts
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/ops/arc.h | arc.h
+COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
+COPY | @.apps/avantasy/ops/castle.h | castle.h
+COPY | @.apps/avantasy/ops/families.h | families.h
+COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/arc.pdl | arc.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/full.pdl | full.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/never.pdl | never.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/hard.pdl | hard.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/part.pdl | part.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/late.pdl | late.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/call.pdl | call.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+# paid in full, guards home, land returns
+RUN | ./a.bin | full.pdl | f.txt | race | lampfolk
+RUN | ./a.bin | full.pdl | f.txt | lease | meadow
+EXPECT_EXIT | 3 | NEGATIVE-no-lease-without-title
+RUN | ./a.bin | full.pdl | f.txt | rent | nothing
+EXPECT_EXIT | 3 | NEGATIVE-unknown-job
+RUN | ./a.bin | full.pdl | f.txt | rent | granary
+EXPECT_OUT | RENTED c1: 5 Lamp Wardens | guards-leave
+RUN | ./a.bin | full.pdl | f.txt | status
+EXPECT_OUT | troops=35 | they-are-not-at-home
+RUN | ./a.bin | full.pdl | f.txt | rent | granary
+EXPECT_EXIT | 3 | NEGATIVE-one-guard-per-job
+RUN | ./a.bin | full.pdl | f.txt | answer | c1
+EXPECT_EXIT | 3 | NEGATIVE-no-call-to-answer
+RUN | ./a.bin | full.pdl | f.txt | claim | meadow
+EXPECT_OUT | TITLE the Low Meadow is yours | title
+RUN | ./a.bin | full.pdl | f.txt | claim | meadow
+EXPECT_EXIT | 3 | NEGATIVE-title-once
+RUN | ./a.bin | full.pdl | f.txt | claim | quarry
+EXPECT_EXIT | 3 | NEGATIVE-cannot-afford
+RUN | ./a.bin | full.pdl | f.txt | lease | meadow
+EXPECT_OUT | LEASED c2 | land-leased
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+EXPECT_OUT | PAID IN FULL c1: the Barley Freeholders pay 30 gold | guard-pay-on-day-3
+RUN | ./a.bin | full.pdl | f.txt | status
+EXPECT_OUT | troops=40 gold=82 | guards-home-and-paid
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+RUN | ./a.bin | full.pdl | f.txt | rest
+EXPECT_OUT | PAID IN FULL c2 | rent-on-day-4
+RUN | ./a.bin | full.pdl | f.txt | status
+EXPECT_OUT | gold=113 | rent-received
+# never pays: a debt, then collect
+RUN | ./a.bin | never.pdl | n.txt | race | lampfolk
+RUN | ./a.bin | never.pdl | n.txt | rent | granary
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+RUN | ./a.bin | never.pdl | n.txt | rest
+EXPECT_OUT | UNPAID c1: the Barley Freeholders will not pay 30 gold | they-default
+RUN | ./a.bin | never.pdl | n.txt | collect | c1
+EXPECT_OUT | COLLECTED c1: 30 gold | the-collector-returns
+RUN | ./a.bin | never.pdl | n.txt | status
+EXPECT_OUT | gold=122 | debt-recovered
+RUN | ./a.bin | never.pdl | n.txt | collect | c1
+EXPECT_EXIT | 3 | NEGATIVE-no-debt-twice
+# forgive gains favour
+RUN | ./a.bin | never.pdl | g.txt | race | lampfolk
+RUN | ./a.bin | never.pdl | g.txt | rent | granary
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | rest
+RUN | ./a.bin | never.pdl | g.txt | forgive | c1
+EXPECT_OUT | Standing with the Barley Freeholders 10 | mercy-is-remembered
+# press with a strong army
+RUN | ./a.bin | never.pdl | p.txt | race | lampfolk
+RUN | ./a.bin | never.pdl | p.txt | rent | granary
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | rest
+RUN | ./a.bin | never.pdl | p.txt | press | c1
+EXPECT_OUT | PRESSED c1: they see 40 soldiers and pay 30 gold. Standing -30 | the-strong-collect
+# a weak press and a failed collector
+RUN | ./a.bin | hard.pdl | h.txt | race | lampfolk
+RUN | ./a.bin | hard.pdl | h.txt | rent | granary
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | rest
+RUN | ./a.bin | hard.pdl | h.txt | collect | c1
+EXPECT_OUT | NOTHING c1 | collector-fails
+RUN | ./a.bin | hard.pdl | h.txt | collect | c1
+EXPECT_EXIT | 3 | NEGATIVE-once-a-day
+RUN | ./a.bin | hard.pdl | h.txt | press | c1
+EXPECT_OUT | BEATEN BACK c1: you needed 100 soldiers; 10 fall | the-weak-bleed
+RUN | ./a.bin | hard.pdl | h.txt | status
+EXPECT_OUT | troops=30 | losses-stay
+# part and late
+RUN | ./a.bin | part.pdl | q.txt | race | lampfolk
+RUN | ./a.bin | part.pdl | q.txt | rent | granary
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+RUN | ./a.bin | part.pdl | q.txt | rest
+EXPECT_OUT | PART PAID c1: the Barley Freeholders pay 15 and owe 15 | half-now
+RUN | ./a.bin | late.pdl | t.txt | race | lampfolk
+RUN | ./a.bin | late.pdl | t.txt | rent | granary
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+EXPECT_OUT | LATE c1 | they-ask-for-time
+RUN | ./a.bin | late.pdl | t.txt | collect | c1
+EXPECT_EXIT | 3 | NEGATIVE-wait-them-out
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+RUN | ./a.bin | late.pdl | t.txt | rest
+EXPECT_OUT | PAID LATE c1: the Barley Freeholders pay the 30 gold | late-but-paid
+RUN | ./a.bin | late.pdl | t.txt | status
+EXPECT_OUT | gold=114 | late-money-arrives
+# called to defend: answer, then forsake
+RUN | ./a.bin | call.pdl | d.txt | race | lampfolk
+RUN | ./a.bin | call.pdl | d.txt | rent | granary
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+EXPECT_OUT | CALL TO DEFEND c1 | the-call
+RUN | ./a.bin | call.pdl | d.txt | answer | c1
+EXPECT_OUT | 1 of them fall. Standing with the Barley Freeholders 8 | answered
+RUN | ./a.bin | call.pdl | d.txt | answer | c1
+EXPECT_EXIT | 3 | NEGATIVE-answered-once
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+RUN | ./a.bin | call.pdl | d.txt | rest
+EXPECT_OUT | CALL TO DEFEND c1 | called-again
+RUN | ./a.bin | call.pdl | d.txt | forsake | c1
+EXPECT_OUT | BROKE FAITH c1 | refused-the-call
+EXPECT_OUT | standing -17 | favour-lost
+RUN | ./a.bin | call.pdl | d.txt | status
+EXPECT_OUT | troops=39 | survivors-come-home
+# silence breaks faith too
+RUN | ./a.bin | call.pdl | s.txt | race | lampfolk
+RUN | ./a.bin | call.pdl | s.txt | rent | granary
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+RUN | ./a.bin | call.pdl | s.txt | rest
+EXPECT_OUT | BROKE FAITH c1 | silence-is-refusal
+EXPECT_OUT | standing -25 | silence-costs
+# an order carries an oath: hungry guards do not stir until judged (start food 0, so the first dawn is hungry)
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/oath.pdl | oath.pdl
+RUN | ./a.bin | oath.pdl | dock.txt | race | lampfolk
+RUN | ./a.bin | oath.pdl | dock.txt | rent | granary
+RUN | ./a.bin | oath.pdl | dock.txt | rest
+RUN | ./a.bin | oath.pdl | dock.txt | rest
+RUN | ./a.bin | oath.pdl | dock.txt | rest
+RUN | ./a.bin | oath.pdl | dock.txt | rest
+RUN | ./a.bin | oath.pdl | dock.txt | answer | c1
+EXPECT_OUT | DISOBEYED c1: your guards swore to stand, and do not stir (they are hungry) | dock-they-refuse
+RUN | ./a.bin | oath.pdl | dock.txt | answer | c1
+EXPECT_EXIT | 3 | NEGATIVE-dock-judge-them-first
+RUN | ./a.bin | oath.pdl | dock.txt | judge | c1 | hang
+EXPECT_EXIT | 3 | NEGATIVE-dock-unknown-verdict
+RUN | ./a.bin | oath.pdl | mercy.txt | race | lampfolk
+RUN | ./a.bin | oath.pdl | mercy.txt | rent | granary
+RUN | ./a.bin | oath.pdl | mercy.txt | rest
+RUN | ./a.bin | oath.pdl | mercy.txt | rest
+RUN | ./a.bin | oath.pdl | mercy.txt | rest
+RUN | ./a.bin | oath.pdl | mercy.txt | rest
+RUN | ./a.bin | oath.pdl | mercy.txt | answer | c1
+EXPECT_OUT | DISOBEYED c1: your guards swore to stand, and do not stir (they are hungry) | mercy-they-refuse
+RUN | ./a.bin | oath.pdl | mercy.txt | answer | c1
+EXPECT_EXIT | 3 | NEGATIVE-mercy-judge-them-first
+RUN | ./a.bin | oath.pdl | mercy.txt | judge | c1 | hang
+EXPECT_EXIT | 3 | NEGATIVE-mercy-unknown-verdict
+RUN | ./a.bin | oath.pdl | dock.txt | judge | c1 | dock
+EXPECT_OUT | Their pay is docked | docked
+RUN | ./a.bin | oath.pdl | dock.txt | status
+EXPECT_OUT | gold=101 | dock-pays-the-crown
+RUN | ./a.bin | oath.pdl | dock.txt | answer | c1
+EXPECT_OUT | ANSWERED c1 | the-judged-stand
+RUN | ./a.bin | oath.pdl | mercy.txt | judge | c1 | mercy
+EXPECT_OUT | Mercy is shown | mercy
+RUN | ./a.bin | oath.pdl | mercy.txt | factions
+EXPECT_OUT | the Barley Freeholders, standing -3 | mercy-costs-favour
+CLEAN |

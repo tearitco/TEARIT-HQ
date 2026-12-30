@@ -1,0 +1,127 @@
+# THE YOUNG KING'S ARC (ops/arc.h). Every number is a GAME CONVENTION (balance), not a fact. No rows: the arc is off.
+RULE | arc_on | 1
+# 1. LOYALTY
+RULE | loyalty_leave | 20
+RULE | loyalty_warn | 35
+RULE | loyalty_trust | 40
+RULE | gift_gold | 5
+RULE | gift_loyalty | 10
+# FOLLOWER | id | name | room | gold | loyalty | helps | percent | why they stay
+FOLLOWER | mara | Mara the reaper | fields | 5 | 60 | harvest | 25 | She stays while nobody goes hungry.
+FOLLOWER | tobin | Tobin the reckoner | lamphall | 8 | 55 | profit | 25 | He stays while the purse is not bare and trade goes on.
+FOLLOWER | hesk | Hesk the old sergeant | lamphall | 10 | 50 | guard | 10 | He stays for a paid army and a king who wins.
+FOLLOWER | orla | Orla the mason | mine | 10 | 55 | build | 50 | She stays while there is coin and stone to lay.
+# CARE | follower | fact | lt gt eq | number | gained | lost | word when so | word when not
+CARE | mara | unfed | eq | 0 | 2 | 10 | the people are fed | the army went hungry
+CARE | tobin | gold | gt | 14 | 2 | 6 | the purse is sound | the purse is nearly bare
+CARE | hesk | pay_short | lt | 1 | 2 | 10 | the army can be paid | the army cannot be paid
+CARE | hesk | days_since_win | lt | 6 | 4 | 1 | a victory is remembered | no victory lately
+CARE | orla | gold | gt | 9 | 2 | 5 | there is coin to build | there is no coin for stone
+# the next step, in the order of the story: NEXT | fact | lt gt eq | number | words   (the first that is true is shown)
+NEXT | breached | eq | 1 | Their walls are broken: siege again to finish them, or take their tribute (peace tribute).
+NEXT | war | eq | 1 | At war: recruit warden in Lamp Hall, rest until they arrive, form wall, then siege. Or peace buy.
+NEXT | causes | gt | 0 | Cause for war (type war): wait until you outnumber them. For the Reeve: 25 gold, recruit warden, declare reeve.
+NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
+NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
+NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
+NEXT | sown | lt | 1 | Sow your land: plant meadow turnip (type farms to see what each season allows).
+NEXT | families | lt | 1 | Bring families to your land: settle 2. They work it, buy from your shops and will pay tax.
+NEXT | shops | lt | 1 | Start a trade: in the Lamp Hall type: found alehouse (type shops to see them all).
+NEXT | followers | lt | 2 | Win a second follower: in the Lamp Hall type: win tobin (he lifts your trade). followers shows all four.
+NEXT | discontent | gt | 29 | Your families are restless: feed them, guard them (castle or soldiers), or they flee (type people).
+NEXT | gold | lt | 10 | The treasury is nearly empty: sell grain (sell grain 1), open a trade, or raise the tax (tax families heavy).
+NEXT | building | eq | 1 | The castle is being built: keep hands hired (labour 10) and rest until it stands (castle shows the work).
+NEXT | stage | lt | 1 | Raise a palisade: buy timber 2, then build, then labour 10.
+HELP | followers | followers | who serves you, why they stay, and their loyalty
+HELP | win | win <follower> | take someone into your service, in the room where they are
+HELP | gift | gift <follower> | gold to raise a follower's loyalty, once a day
+HELP | next | next | the next step of your reign
+# 2. LAND AND FARMS. A year is 12 days (RULE days_per_year); four seasons of three.
+RULE | rot_days | 4
+# SEASON | id | name | days
+SEASON | spring | spring | 3
+SEASON | summer | summer | 3
+SEASON | autumn | autumn | 3
+SEASON | winter | winter | 3
+# PLOT | id | name | room where sold | price | houses for families
+PLOT | meadow | the Water Meadow | fields | 10 | 4
+PLOT | strip | the Long Strip | fields | 35 | 6
+PLOT | terrace | the Hill Terrace | mine | 30 | 3
+# CROP | id | name | seed (rations) | days | rations reaped | sown in | stands through winter
+CROP | turnip | Turnips | 5 | 2 | 60 | spring,summer,autumn | yes
+CROP | barley | Barley | 10 | 3 | 130 | spring,summer | no
+CROP | rye | Winter rye | 8 | 4 | 90 | autumn,winter | yes
+HELP | farms | farms | your land, the crops, and the season
+HELP | buyland | buyland <plot> | buy a piece of land, in the room where it is sold
+HELP | plant | plant <plot> <crop> | sow a plot; the seed is paid in rations
+HELP | harvest | harvest | reap everything that is ripe
+# 3. BUSINESSES. takings = base + per family (not above takings_cap), then +profit help of a trusted follower
+RULE | takings_cap | 30
+# SHOP | id | name | room | price | crown or folk | keeper | wage | stock | takings base | takings a family
+SHOP | alehouse | the alehouse | lamphall | 15 | crown | Bett | 2 | 2 | 6 | 1
+SHOP | mill | the mill | fields | 40 | crown | Dunn the miller | 3 | 1 | 2 | 2
+SHOP | loom | the weaving shed | lamphall | 15 | folk | the Ashby weavers | 0 | 0 | 4 | 1
+CARE | tobin | shops | gt | 0 | 3 | 1 | trade goes on | there is no trade
+HELP | shops | shops | the trades you can found, their keepers and their profit
+HELP | found | found <shop> | open a trade, in the room where it stands
+HELP | shut | shut <shop> | close a trade
+# 4. CASTLES. Materials are goods (buy timber 2 is two lots of 10).
+# GOOD | id | name | buy price a lot | sell price a lot | units in a lot
+GOOD | timber | Timber | 8 | 4 | 10
+GOOD | stone | Stone | 10 | 5 | 10
+RULE | labour_pay_per_10 | 5
+RULE | crew_most | 20
+# STAGE | n | name | timber | stone | iron | work-days | percent of a raid turned aside | houses
+STAGE | 1 | Palisade | 20 | 0 | 0 | 20 | 15 | 2
+STAGE | 2 | Stone Keep | 10 | 30 | 5 | 40 | 30 | 6
+STAGE | 3 | Great Walls | 0 | 60 | 10 | 80 | 50 | 12
+CARE | orla | building | eq | 1 | 4 | 1 | there are walls to raise | nothing is being built
+HELP | castle | castle | the castle, and what its next stage takes
+HELP | build | build | begin the next stage; the materials are used at once
+HELP | labour | labour <hands> | hire hands to build; they are paid each dawn
+# 5. FAMILIES
+RULE | family_ration | 2
+RULE | settle_cost | 2
+RULE | grow_after | 3
+RULE | flee_at | 50
+RULE | flee_pct | 25
+RULE | safe_soldiers | 2
+RULE | hungry_discontent | 25
+RULE | unsafe_discontent | 10
+RULE | calm_discontent | 5
+RULE | harvest_pct_family | 5
+RULE | harvest_pct_most | 50
+CARE | mara | discontent | lt | 30 | 1 | 5 | the households are at peace | the households are restless
+HELP | settle | settle <number> | bring families to live on your land
+HELP | people | people | your families, their houses and their temper
+# 6. TAXES. LEVY | id | gold a day from ten fed families | discontent a day | percent due from a family trade | words
+LEVY | fair | 10 | 0 | 25 | the old rate; they grumble and stay
+LEVY | none | 0 | -5 | 0 | they bless your name, and your purse gets nothing
+LEVY | heavy | 20 | 12 | 40 | more now; restless within the week
+LEVY | cruel | 35 | 25 | 60 | much now; they will run or riot
+RULE | riot_at | 80
+HELP | tax | tax families <rate> | what you take from your families: none, fair, heavy or cruel
+# the last step: when nothing above is wanting
+NEXT | gold | gt | -1 | Your realm stands. Grow it: more land, families and trades, a greater castle (farms, shops, castle).
+# 7. WARS
+RULE | cause_patience | 4
+RULE | raid_every | 3
+RULE | raid_pct | 20
+RULE | raid_food | 30
+RULE | unjust_discontent | 25
+RULE | unjust_loyalty | 10
+RULE | callup_men | 2
+# ENEMY | id | name | cause fact | lt gt eq | number | room of their castle | garrison | walls | formation | tribute
+ENEMY | reeve | the Bog Reeve | families | gt | 2 | fields | 14 | 10 | wedge | 30
+ENEMY | varn | Lord Varn of the Cut | stage | gt | 0 | mine | 60 | 60 | wall | 120
+CAUSE | reeve | his riders drive off your families' cattle
+CAUSE | varn | he calls your new walls a threat and has closed the road
+# PEACE | id | any or breached | days of war at least | gold you pay | percent of their tribute you get | discontent change | words
+PEACE | buy | any | 0 | 30 | 0 | -5 | you pay them to go home
+PEACE | truce | any | 3 | 0 | 0 | -10 | both sides stand down
+PEACE | tribute | breached | 0 | 0 | 100 | -10 | they pay tribute to keep what is left
+HELP | war | war | your neighbours, their castles, causes and terms
+HELP | declare | declare <enemy> | go to war
+HELP | callup | callup <families> | take men from your families into the army until peace
+HELP | siege | siege | one clash at their castle: walls first, then the garrison
+HELP | peace | peace <terms> | end the war on terms

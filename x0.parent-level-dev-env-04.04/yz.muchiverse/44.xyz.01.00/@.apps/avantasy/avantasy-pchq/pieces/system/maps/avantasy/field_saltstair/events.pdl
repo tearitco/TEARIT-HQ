@@ -1,0 +1,30 @@
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=4 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=6 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 12 of 12 stand
+EVENT | x=8 y=17 glyph=F | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=12 y=10 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=11 y=9 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=12 y=9 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=13 y=9 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=10 y=8 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=11 y=8 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=12 y=8 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=13 y=8 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=14 y=8 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=9 y=7 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=10 y=7 glyph=X | trigger=player-touch cmds=note
+# the Brine Warden: 60 of 60 stand
+EVENT | x=11 y=7 glyph=X | trigger=player-touch cmds=note

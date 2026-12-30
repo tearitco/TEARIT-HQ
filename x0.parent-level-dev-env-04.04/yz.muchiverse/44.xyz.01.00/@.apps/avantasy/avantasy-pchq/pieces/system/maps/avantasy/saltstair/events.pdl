@@ -1,0 +1,4 @@
+# the Brine Warden, 60 strong
+EVENT | x=7 y=2 glyph=X | trigger=player-touch cmds=note
+EVENT | x=7 y=9 glyph=D | trigger=player-touch cmds=go south
+EVENT | x=7 y=0 glyph=D | trigger=player-touch cmds=go north

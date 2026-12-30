@@ -1,0 +1,123 @@
+# avantasy round 4, prisoners: worked by hand BEFORE the first run (classic start: 40 wardens, 100 gold; Bog Raiders 6 troops, 20 gold; join 60 per 100 less half the mean faction standing of -3, so 59).
+RESULTS | ../results/avantasy_captives.txt
+CASE    | avantasy_captives
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/ops/school.h | school.h
+COPY | @.apps/avantasy/ops/arc.h | arc.h
+COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
+COPY | @.apps/avantasy/ops/castle.h | castle.h
+COPY | @.apps/avantasy/ops/families.h | families.h
+COPY | @.apps/avantasy/ops/taxes.h | taxes.h
+COPY | @.apps/avantasy/ops/war.h | war.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | @.apps/avantasy/data/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/school.pdl | school.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/arc.pdl | arc.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/many.pdl | many.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/starve.pdl | starve.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+RUN | ./a.bin | many.pdl | a.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | a.txt | go | east
+RUN | ./a.bin | many.pdl | a.txt | clash
+EXPECT_OUT | PRISONERS 6 of Bog Raiders | the-beaten-are-taken
+RUN | ./a.bin | many.pdl | a.txt | convert | nobody
+EXPECT_EXIT | 3 | NEGATIVE-no-such-prisoners
+RUN | ./a.bin | many.pdl | a.txt | convert | raiders
+EXPECT_OUT | 4 join as Turned Blades, 2 still refuse | some-join-some-refuse
+RUN | ./a.bin | many.pdl | a.txt | status
+EXPECT_OUT | troops=43 | they-stand-in-your-army
+RUN | ./a.bin | many.pdl | a.txt | convert | raiders
+EXPECT_EXIT | 3 | NEGATIVE-asked-once-a-day
+RUN | ./a.bin | many.pdl | a.txt | recruit | turned
+EXPECT_EXIT | 3 | NEGATIVE-not-to-be-hired
+RUN | ./a.bin | many.pdl | a.txt | captives
+EXPECT_OUT | HELD raiders: 2 of Bog Raiders, will 40, ransom 12 gold | the-rest-are-held
+RUN | ./a.bin | many.pdl | a.txt | ransom | raiders
+EXPECT_OUT | for 12 gold | ransomed
+RUN | ./a.bin | many.pdl | a.txt | status
+EXPECT_OUT | gold=132 | ransom-paid
+RUN | ./a.bin | many.pdl | a.txt | captives
+EXPECT_OUT | No prisoners are held | none-left
+# release is spoken well of
+RUN | ./a.bin | many.pdl | b.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | b.txt | go | east
+RUN | ./a.bin | many.pdl | b.txt | clash
+RUN | ./a.bin | many.pdl | b.txt | release | raiders
+EXPECT_EXIT | 0 | released
+RUN | ./a.bin | many.pdl | b.txt | factions
+EXPECT_OUT | the Barley Freeholders, standing 5 | favour-rises
+# execution: a yes is required, and it costs
+RUN | ./a.bin | many.pdl | c.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | c.txt | go | east
+RUN | ./a.bin | many.pdl | c.txt | clash
+RUN | ./a.bin | many.pdl | c.txt | execute | raiders
+EXPECT_EXIT | 3 | NEGATIVE-no-execution-without-yes
+RUN | ./a.bin | many.pdl | c.txt | execute | raiders | yes
+EXPECT_OUT | No quarter will be given to you | the-grave-act
+RUN | ./a.bin | many.pdl | c.txt | factions
+EXPECT_OUT | the Barley Freeholders, standing -20 | favour-falls
+RUN | ./a.bin | many.pdl | c.txt | realm
+EXPECT_OUT | unrest=20 | unrest-rises
+RUN | ./a.bin | many.pdl | c.txt | go | west
+RUN | ./a.bin | many.pdl | c.txt | go | north
+RUN | ./a.bin | many.pdl | c.txt | clash
+EXPECT_OUT | you lose 22. Yours 17 | no-quarter-is-given
+RUN | ./a.bin | many.pdl | d.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | d.txt | go | east
+RUN | ./a.bin | many.pdl | d.txt | clash
+RUN | ./a.bin | many.pdl | d.txt | ransom | raiders
+RUN | ./a.bin | many.pdl | d.txt | go | west
+RUN | ./a.bin | many.pdl | d.txt | go | north
+RUN | ./a.bin | many.pdl | d.txt | clash
+EXPECT_OUT | you lose 18. Yours 21 | NEGATIVE-quarter-for-the-merciful
+# revenge: they return in greater number
+RUN | ./a.bin | many.pdl | e.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | e.txt | go | east
+RUN | ./a.bin | many.pdl | e.txt | clash
+RUN | ./a.bin | many.pdl | e.txt | execute | raiders | yes
+RUN | ./a.bin | many.pdl | e.txt | rest
+RUN | ./a.bin | many.pdl | e.txt | rest
+RUN | ./a.bin | many.pdl | e.txt | rest
+RUN | ./a.bin | many.pdl | e.txt | rest
+RUN | ./a.bin | many.pdl | e.txt | look
+EXPECT_OUT | the Bog Raiders: 7 soldiers | revenge
+RUN | ./a.bin | many.pdl | f.txt | race | lampfolk
+RUN | ./a.bin | many.pdl | f.txt | go | east
+RUN | ./a.bin | many.pdl | f.txt | clash
+RUN | ./a.bin | many.pdl | f.txt | release | raiders
+RUN | ./a.bin | many.pdl | f.txt | rest
+RUN | ./a.bin | many.pdl | f.txt | rest
+RUN | ./a.bin | many.pdl | f.txt | rest
+RUN | ./a.bin | many.pdl | f.txt | rest
+RUN | ./a.bin | many.pdl | f.txt | look
+EXPECT_OUT | the Bog Raiders: 6 soldiers | NEGATIVE-no-revenge-for-mercy
+# hungry prisoners join less and some betray
+RUN | ./a.bin | starve.pdl | h.txt | race | lampfolk
+RUN | ./a.bin | starve.pdl | h.txt | go | east
+RUN | ./a.bin | starve.pdl | h.txt | clash
+RUN | ./a.bin | starve.pdl | h.txt | rest
+RUN | ./a.bin | starve.pdl | h.txt | rest
+EXPECT_OUT | HUNGRY the prisoners | they-go-hungry
+RUN | ./a.bin | starve.pdl | h.txt | convert | raiders
+EXPECT_OUT | 2 join as Turned Blades, 3 still refuse, 1 betray you and flee with 3 gold | hunger-and-betrayal
+CLEAN |

@@ -106,6 +106,7 @@ static int wait_turn(const char *dd) {
     for (int i = 0; i < 300 && calm < need; i++) { if (someone_talks(dd)) { calm = 0; talked = 1; } else calm++; if (calm < need) usleep(100000); }
     return talked;
 }
+static char g_file[600];      /* --file PATH: added to the chat row so a click on the line opens it; not spoken */
 /* --answers EPOCH (2026-12-28, owner: "it should drop the old idea when you speak again"): the line answers what was heard up to EPOCH (the time in the newest heard.txt row the speaker had read). If a person has said something newer, or starts to talk while the voice waits for its turn, the line is dropped: no sound, no row in the chat, exit 7, and the speaker answers the newer words instead.
  * The chat row is written at the moment of speaking, not before, so the window never shows a line that was not said. */
 static long g_answers; static const char *g_as;
@@ -122,7 +123,7 @@ static void print_newer(const char *dd) {      /* the dropped line's reason, for
 static void say_row(const char *dd, const char *text) {      /* --as opus: one row for the chat history, in the file the ear writes */
     if (!g_as) return;
     char hp[PL], lk[PL]; snprintf(hp, sizeof hp, "%.4000s/heard.txt", dd); snprintf(lk, sizeof lk, "%.4000s/heard.lock", dd); int hl = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (hl >= 0) flock(hl, LOCK_EX);
-    FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.1100s\n", (long)time(NULL), g_as, text); fclose(hf); }
+    FILE *hf = fopen(hp, "a"); if (hf) { fprintf(hf, "%ld|said-%.20s|%.1000s%s%.300s\n", (long)time(NULL), g_as, text, g_file[0] ? "  " : "", g_file); fclose(hf); }
     if (hl >= 0) close(hl);
 }
 static void chime(const char *dd, const char *player, const char *name) { char p[PL]; p[0] = 0; if (g_as) { snprintf(p, sizeof p, "%.4000s/cue_%s_%.20s.wav", dd, name, g_as); if (access(p, R_OK) != 0) p[0] = 0; }   /* a speaker may have its own cue (JB: zurg, a robot beep) */
@@ -150,18 +151,19 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); snprintf(led, sizeof led, "%.4000s/ledger.txt", dd);
     lfd = open(lock, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); for (i = 0; lfd >= 0 && flock(lfd, LOCK_EX | LOCK_NB) != 0 && i < 900; i++) usleep(100000);
-    int mine = lfd >= 0 && i < 900; long ms = 0;
+    int mine = lfd >= 0 && i < 900, shown = 0, rang = 0; long ms = 0;
     for (i = 0; i < n; i++) {
         int st = 1; pid_t got = kid[i] < 0 ? -1 : waitpid(kid[i], &st, WNOHANG);
         if (got == 0) { if (mine && i) unlink(mark); got = waitpid(kid[i], &st, 0); }   /* silent while the next sentence is still being made: do not say "talking" */
         if (got <= 0 || st != 0) { bad++; unlink(w[i]); continue; }
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
-        if (mine && !i) {
+        if (mine && !shown) {      /* the first piece that really plays, not piece 0: a failed first piece was heard without a chat row (JB 2026-12-29) */
+            shown = 1;
             int talked = wait_turn(dd);
             if (g_answers && (talked || newer_speech(dd))) { for (int j = 0; j < n; j++) { if (j > i) waitpid(kid[j], &st, 0); unlink(w[j]); } FILE *f = fopen(led, "a"); if (f) { fprintf(f, "DROP | %ld | newer speech\n", (long)time(NULL)); fclose(f); } print_newer(dd); return 7; }
             say_row(dd, text);
         }
-        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!i) chime(dd, player, "before"); char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
+        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!rang) { rang = 1; chime(dd, player, "before"); } char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
         unlink(w[i]);
     }
     if (mine) { chime(dd, player, "your_turn"); unlink(mark); }
@@ -209,6 +211,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--local")) no_remote = 1;
         else if (!strcmp(argv[i], "--volume") && i + 1 < argc) { vol = atoi(argv[++i]); vol_given = 1; }
         else if (!strcmp(argv[i], "--as") && i + 1 < argc) as = argv[++i];
+        else if (!strcmp(argv[i], "--file") && i + 1 < argc) snprintf(g_file, sizeof g_file, "%s", argv[++i]);      /* shown in the chat row (clickable), never spoken (JB 2026-12-30) */
         else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
         else if (!strcmp(argv[i], "--answers") && i + 1 < argc) g_answers = atol(argv[++i]);
         else if (!strcmp(argv[i], "--soft")) setenv("VOICE_SOFT", "1", 1);      /* a little slower and less sharp (owner, for Sonnet, 2026-12-28); the copies of --fast inherit it */

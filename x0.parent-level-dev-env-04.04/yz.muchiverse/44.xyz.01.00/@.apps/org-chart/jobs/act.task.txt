@@ -1,0 +1,16 @@
+Write ONE file, pet_act_op.c (C, gnu11, gcc -std=gnu11 -Wall -Wextra -Werror -O2, no own headers, under 220 lines). Do not edit any other file.
+usage:  pet_act_op <actions.pdl> <ledger> step <pet> <epoch> <statusfile>
+        pet_act_op <actions.pdl> <ledger> report <cursorfile>
+actions.pdl rows: "ACTION | id | goal | base | phrase" ('#' and other lines ignored); goal is food, tidy, play or train.
+Ledger rows: "epoch|pet|goal|id|win-or-fail|chain". Append only, never rewrite. Everything learned is recomputed from the ledger each run; keep no other state.
+step:
+ 1 MOTIVATOR (a small state machine): statusfile has lines key=value. hunger>=50 -> goal food; else waste>=20 -> tidy; else if the pet has an odd number of ledger rows -> play, else train. A missing status file means hunger=0 waste=0. If the goal has no action, use all actions.
+ 2 CHOICE (reinforcement): for each action of the goal, score = (wins+1.0)/(tries+2.0) for this pet, plus, if this pet's previous row was a win, (pairwins+1.0)/(pairtries+2.0) where the pair is (previous action id, this action). Every 4th step of a pet (row count % 4 == 3) instead take the least tried action (explore). Ties: file order.
+ 3 OUTCOME: p = base + 5*(this pet's wins with this action), but p must not exceed max(base,95). roll = FNV-1a 32-bit hash of the string "epoch|pet|rowcount" % 100. win if roll < p.
+ 4 chain = previous chain of this pet + 1 if win, else 0. Append the row, print "pet goal id win|fail chain".
+ pet: 1..24 chars of a-z 0-9 - else exit 2; epoch digits else exit 2. No ACTION rows or unreadable table exit 3. Bad usage exit 2.
+report: cursorfile holds the ledger bytes already reported (missing = 0, larger than the ledger = 0). For each pet with new rows, in order of first appearance:
+   "pet: N moves, W landed"
+   then one line per new row "  phrase" or "  phrase (missed)"
+   and, for every new row whose chain reaches exactly 3: "  MINI ADVENTURE (combo of 3): id > id > id" (that pet's last three actions, which may include rows before the cursor).
+ Then save the new offset (temp file + rename). No new rows: print "nothing new".

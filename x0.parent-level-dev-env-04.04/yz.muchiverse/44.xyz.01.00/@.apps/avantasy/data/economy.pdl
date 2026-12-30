@@ -35,7 +35,7 @@ RULE | revolt_after | 25
 POST | fields | Steward of the Fields | ,hire,free,when, | ,buyfolk,take,
 POST | metals | Master of Metals and Trade | ,buy,sell,hire,free,when, | ,buyfolk,
 POST | folk | Keeper of the Workers | ,hire,free,enlist,buy,when, | ,buyfolk,take,
-POST | army | Marshal | ,recruit,equip,form,provision,when, | ,clash,rest,go,
+POST | army | Marshal | ,recruit,equip,form,provision,when,study,enrol,search,buybook,engage,idle, | ,clash,rest,go,
 # OFFICE | rank | most gold an officer of that rank may spend in a day | most acts in a day    (a rank with no row holds no post)
 OFFICE | lieutenant | 40 | 3
 OFFICE | general | 100 | 6
@@ -78,5 +78,5 @@ PETITION | widow | A widow of the salt stair | My roof is gone and the winter is
 PETITION | miller | The miller | Lend me twenty rations and I will pay you eight gold. | 8,-20,0 | 0,0,0
 PETITION | smith | A smith from the delve road | Pay me fifteen gold and my family's food shall be yours this year. | -15,40,0 | 0,0,0
 PETITION | elder | An elder of the workers | Give the fields a feast day. It costs food, and it is remembered. | 0,-30,-20 | 0,0,10
-HELP | answer | answer yes | answer the petitioner who waits (yes or no)
+HELP | answer | answer yes | answer the petitioner (yes or no), or a call to defend (answer c1)
 HELP | petition | petition | hear the petitioner again

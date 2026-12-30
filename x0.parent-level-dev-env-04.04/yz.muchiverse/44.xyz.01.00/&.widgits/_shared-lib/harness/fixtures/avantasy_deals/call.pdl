@@ -1,0 +1,4 @@
+# pays in full, calls every day
+HIRER | barley | 0 | 0 | 0
+JOB | granary | barley | guard | 5 | 3 | 30 | the barley granary | 100
+INCLUDE | world.pdl

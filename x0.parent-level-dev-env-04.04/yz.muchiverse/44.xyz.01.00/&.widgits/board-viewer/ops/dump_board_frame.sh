@@ -9,9 +9,9 @@
 ROOT="${1:-}"
 [ -n "$ROOT" ] && [ -d "$ROOT" ] || { echo "dump_board_frame: need the board project root" >&2; exit 1; }
 
-# Owner 2026-12-28: "does pressing ' dump a png of the screen to my p desktop folder yet". After every successful dump keep a TIMESTAMPED copy in ~/Desktop/p (override: BOARD_DUMP_DIR). The folder is the owner's: it is used only when it already exists, never created here. /tmp/entity-menu-frame.png stays the latest-dump path other tools read.
+# Owner 2026-12-28: "does pressing ' dump a png of the screen to my p desktop folder yet". After every successful dump keep a TIMESTAMPED copy in ~/Documents/temp (override: BOARD_DUMP_DIR). The folder is the owner's: it is used only when it already exists, never created here. /tmp/entity-menu-frame.png stays the latest-dump path other tools read.
 keep_copy() {
-    D="${BOARD_DUMP_DIR:-$HOME/Desktop/p}"
+    D="${BOARD_DUMP_DIR:-$HOME/Documents/temp}"
     [ -d "$D" ] && [ -f /tmp/entity-menu-frame.png ] || return 0
     [ -n "$(find "$D" -maxdepth 1 -name 'board-*.png' -mmin -0.025 2>/dev/null | head -n 1)" ] && return 0   # the renderer already kept this same press (khtpm_core_render.c dump_keep_copy): ONE file per press
     cp /tmp/entity-menu-frame.png "$D/board-$(date +%Y%m%d-%H%M%S).png" 2>/dev/null && echo "kept: $D/board-$(date +%Y%m%d-%H%M%S).png" >> /tmp/entity-menu-frame.log

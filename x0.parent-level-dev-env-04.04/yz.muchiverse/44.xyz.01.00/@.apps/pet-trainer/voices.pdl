@@ -110,3 +110,15 @@ ACCENT | irish | aɪ | ɔɪ | "time" -> "toime"
 ACCENT | irish | ʌ  | ʊ  | "come" -> "coom"
 FX | greybeard-voice | say | pitch=-2 formant=-1.5 warm=3
 FX | greybeard-voice |  | accent=irish
+KMAP | greybeard-german | bm_george | en-gb
+# German turns on a British man, to try (JB 2026-12-29)
+ACCENT | german | w | v | "watch" -> "vatch"
+ACCENT | german | θ | s | "think" -> "sink"
+ACCENT | german | ð | z | "the" -> "ze"
+FX | greybeard-german | say | pitch=-2 formant=-1.5 warm=3
+FX | greybeard-german |  | accent=german
+# 2026-12-29 (JB): the Boss is Lucky's voice pitched down 8 semitones (Lucky is +1, so -7)
+KMAP | boss-voice | am_puck | en-us
+FX | boss-voice | say | formant=0.5 pitch=-7
+# 2026-12-30 (JB): Cube speaks English with a Spanish-speaking (Mexican/Hispanic) lilt: the Kokoro Spanish voice reading English
+KMAP | cube-voice | em_alex | en-us

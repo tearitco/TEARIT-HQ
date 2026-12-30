@@ -1,0 +1,2 @@
+MODELS | fake-free | local | 30
+WORKER | printf "# done\nI wrote the list you asked for in this folder, three items, checked against nothing.\n\n## NOT DONE\nI could not run or test anything from here at all.\n" > {out}; true

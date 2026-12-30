@@ -1,0 +1,57 @@
+SECTION      | KEY                | VALUE
+----------------------------------------------------------------------
+ITEM         | id                 | 1
+ITEM         | name               | The Kettle Book
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | It begins: boiling water kills most germs that cause disease; wash your hands before you touch food.
+ITEM         | id                 | 2
+ITEM         | name               | The Long Larder
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Keep dry stores off a damp floor and covered, and use the oldest first.
+ITEM         | id                 | 3
+ITEM         | name               | The Clean Hands Primer
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Press firmly on a bleeding wound with a clean cloth; wash your hands before tending it.
+ITEM         | id                 | 4
+ITEM         | name               | The Bonesetter's Daybook
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Cool a burn under cool running water for twenty minutes; do not put grease on it.
+ITEM         | id                 | 5
+ITEM         | name               | Notes of the Delve Forge
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: the Delve smiths read the heat by the colour of the iron.
+ITEM         | id                 | 6
+ITEM         | name               | The Clan Tempering Rolls
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: the clans temper a blade three times and name it on the third.
+ITEM         | id                 | 7
+ITEM         | name               | The Reed Walker's Marks
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: a bent reed, knot to the north, means a watcher ahead.
+ITEM         | id                 | 8
+ITEM         | name               | The Tide Tables
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: the salt folk's hours for when the low roads can be walked.
+ITEM         | id                 | 9
+ITEM         | name               | The Tally Sticks
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: one notch a sack, a cross when it is eaten.
+ITEM         | id                 | 10
+ITEM         | name               | The Granary Ledger
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Grain keeps longest dry and cool; damp grain moulds and must not be eaten.
+ITEM         | id                 | 11
+ITEM         | name               | The Slate and Chalk
+ITEM         | itype              | Key Item
+ITEM         | consumable         | no
+ITEM         | description        | Invented lore: a teacher first asks what the learner already knows.

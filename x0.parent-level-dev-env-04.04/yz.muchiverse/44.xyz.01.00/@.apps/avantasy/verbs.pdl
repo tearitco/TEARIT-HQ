@@ -9,6 +9,10 @@ VERB | form | yes | ui | form.pick | set the formation
 VERB | provision | yes | ui | - | buy rations
 VERB | rest | yes | ui | - | let a watch pass
 VERB | clash | yes | ui | - | fight the foe in this room
+VERB | open | yes | ui | open.pick | open a chest
+VERB | deed | yes | ui | deed.pick | claim a deed you have done
+VERB | offer | yes | ui | offer.pick | offer terms to a faction
+VERB | restart | yes | ui | restart.pick | set this story aside and begin again
 VERB | buy | yes | ui | buy.pick | buy lots of a good
 VERB | sell | yes | ui | sell.pick | sell lots of a good
 VERB | hire | yes | ui | hire.pick | hire workers for a site
@@ -24,3 +28,25 @@ VERB | forbid | yes | ui | forbid.pick | narrow a post
 VERB | as | yes | ui | as.pick | an officer acts
 VERB | orders | yes | ui | - | officers act on their standing orders
 VERB | answer | yes | ui | answer.pick | answer the petitioner
+VERB | rent | yes | ui | rent.pick | send soldiers as guards for pay
+VERB | claim | yes | ui | claim.pick | buy the title to a land
+VERB | lease | yes | ui | lease.pick | let your land for pay
+VERB | forsake | yes | ui | forsake.pick | refuse a call to defend
+VERB | collect | yes | ui | collect.pick | send for a debt
+VERB | forgive | yes | ui | forgive.pick | let a debt go
+VERB | press | yes | ui | press.pick | take a debt by force of arms
+VERB | hire_out | yes | ui | hire_out.pick | offer your soldiers as their guards
+VERB | lease_to | yes | ui | lease_to.pick | offer your land to them
+VERB | sell_title | yes | ui | sell_title.pick | offer to sell a land title
+VERB | barter | yes | ui | barter.pick | offer goods for gold
+VERB | accept | yes | ui | accept.pick | take an offer made to you
+VERB | decline | yes | ui | decline.pick | turn an offer down, or withdraw yours
+VERB | pay | yes | ui | pay.pick | pay what you owe another player
+VERB | rise | yes | ui | rise.pick | in a shared world, begin again after your army is gone
+VERB | ransom | yes | ui | ransom.pick | let them be bought back
+VERB | release | yes | ui | release.pick | let them go, and be spoken well of
+VERB | execute | yes | ui | execute.pick | a grave act: favour, unrest, revenge, and no quarter for you
+VERB | convert | yes | ui | convert.pick | ask them to join your banner (once a day)
+VERB | approach | yes | ui | approach.pick | work on a prisoner's will, once a day
+VERB | train | yes | ui | train.pick | teach your own soldiers, once a day each
+VERB | judge | yes | ui | judge.pick | try guards who broke their oath

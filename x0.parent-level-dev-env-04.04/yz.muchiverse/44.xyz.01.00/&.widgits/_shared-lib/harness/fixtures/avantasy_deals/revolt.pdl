@@ -1,0 +1,4 @@
+# unrest rises to revolt at once
+RULE | capture_pct | 100
+RULE | revolt_unrest | 10
+INCLUDE | world.pdl

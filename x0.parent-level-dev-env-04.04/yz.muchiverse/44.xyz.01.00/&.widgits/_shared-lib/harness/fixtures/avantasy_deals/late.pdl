@@ -1,0 +1,5 @@
+# pays two days late
+HIRER | barley | 0 | 0 | 100
+JOB | granary | barley | guard | 5 | 2 | 30 | the barley granary | 0
+LAND | meadow | the Low Meadow | 40 | barley | 3 | 35 | 0
+INCLUDE | world.pdl

@@ -18,6 +18,12 @@ WRITE | md.txt | # Title\nHere is **bold** text and `code` and a link https://ex
 WRITE | fence.txt | ```\nrm -rf /\n```\n
 ENV | SAIDFILE | $T/said.txt
 ENV | PLAYEDFILE | $T/played.wav
+# --file: the path goes into the chat row (a click opens it) and is never spoken
+RUN | sh | -c | SAIDFILE=$T/said_f.txt PLAYEDFILE=$T/played_f.wav $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --as boss --file /home/x/report.html --text "Here it is."
+RUN | sh | -c | grep -c "Here it is.  /home/x/report.html" $T/data/heard.txt
+EXPECT_OUT | 1 | the-chat-row-names-the-file
+RUN | sh | -c | grep -c report.html $T/said_f.txt \p\p true
+EXPECT_OUT | 0 | the-path-is-not-spoken
 RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt
 EXPECT_EXIT | 0 | the-markdown-sample-is-spoken
 EXPECT_FILE | said.txt | Title Here is bold text and code and a link ok. Second sentence! Third one? | HAND-the-voice-got-exactly-the-cleaned-text-(no-heading-mark-no-stars-no-backticks-no-URL-no-code-block)

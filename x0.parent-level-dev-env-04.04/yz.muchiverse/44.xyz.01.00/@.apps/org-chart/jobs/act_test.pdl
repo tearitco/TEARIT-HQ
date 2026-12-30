@@ -1,0 +1,3 @@
+ACTION | good | train | 100 | does the good move
+ACTION | bad | train | 0 | does the bad move
+ACTION | eat | food | 100 | eats
