@@ -205,12 +205,16 @@ static void org_derive(Org *o, const char *house, const char *data) {
     if (d) closedir(d);
     qsort(live, (size_t)nlive, sizeof live[0], org_by_num);
     for (int i = 0; i < nlive; i++) org_legacy(&all, house, &live[i], 1, taken);
-    /* a marker file that is fresh means busy, whatever else says */
+    /* A desk with BUSYFILE rows is judged by its marker files ONLY (JB 2026-12-29: no hand marking): fresh means working, stale or missing means not, whatever the ledger says.
+     * A desk with no row keeps its ledger flag. */
+    unsigned char marked[ORG_MAX] = { 0 };
     org_conf_path(p, sizeof p, house); f = data ? fopen(p, "r") : NULL;
     while (f && fgets(l, sizeof l, f)) {
         char *c[5]; if (org_split(l, c, 5) < 4 || strcmp(c[0], "BUSYFILE")) continue;
         OrgNode *a = org_find(&all, c[1]); char m[ORG_PATH]; struct stat st; snprintf(m, sizeof m, "%s/%s", data, c[2]);
-        if (a && !stat(m, &st) && time(NULL) - st.st_mtime < atoi(c[3])) a->busy = 1;
+        if (!a) continue;
+        if (!marked[a - all.n]) { marked[a - all.n] = 1; a->busy = 0; }
+        if (!stat(m, &st) && time(NULL) - st.st_mtime < atoi(c[3])) a->busy = 1;
     }
     if (f) fclose(f);
     memset(o, 0, sizeof *o);
