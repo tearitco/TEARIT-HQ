@@ -11,6 +11,7 @@ COPY | @.apps/org-chart/pets/care.pdl         | h/@.apps/org-chart/pets/care.pdl
 COPY | @.apps/0_the_title_screen/terumon.pdl  | h/@.apps/0_the_title_screen/terumon.pdl
 COPYDIR | &.widgits/palettes/sprites/mypal/terumon | h/&.widgits/palettes/sprites/mypal/terumon
 COPYDIR | &.widgits/palettes/sprites/org/dog | h/&.widgits/palettes/sprites/org/dog
+COPYDIR | &.widgits/palettes/sprites/org/cursword | h/&.widgits/palettes/sprites/org/cursword
 RUN | sh | -c | cd h/@.apps/org-chart/ops && mkdir +x && for o in terra_map_op pet_battle_op terumon_care_op; do gcc -std=gnu11 -Wall -Wextra -Werror -Wno-format-truncation -O2 -o +x/$o.+x $o.c \p\p exit 1; done
 EXPECT_EXIT | 0 | builds-strict
 WRITE | go.sh | O="h/@.apps/org-chart/ops/+x"; P=h/@.apps/org-chart/pets\n
@@ -31,7 +32,8 @@ EXPECT_OUT | IDENTICAL | replay-gives-identical-bytes
 RUN | sh | -c | awk -F'[\p]' '$8==4 {print $3, $5-2, $6-1, $7}' d/moves.ledger > want; awk '{sub("tm_","",$6); print $6, $1, $2, $13}' k1/arena/events.txt > got; test -s want && diff want got && echo FRO''M-LEDGER
 EXPECT_OUT | FROM-LEDGER | the-book-positions-are-the-ledger-positions
 RUN | sh | -c | grep -c ' tm_[a-z-]* ' k1/terrarium/events.txt
-EXPECT_OUT | 9 | all-nine-are-on-the-map
+# HAND: eight care pets, eden-seed and cursword (2026-12-30) = 10 PET rows in terra.pdl
+EXPECT_OUT | 10 | all-ten-are-on-the-map
 RUN | sh | -c | . ./go.sh; cp -r k1 keep; sed -i 's/ [0-9]*$/ 9/' k1/arena/events.txt; cmp -s k1/arena/events.txt keep/arena/events.txt \p\p echo TAM''PERED; book d k1 1000000 4; diff -r k1 keep && echo RES''TORED
 EXPECT_OUT | TAMPERED | the-hand-edit-really-changed-it
 EXPECT_OUT | RESTORED | a-hand-edited-map-is-overwritten
