@@ -28,9 +28,9 @@
 #include <unistd.h>
 
 #define NT 3000
-typedef struct { char id[48], desk[48], mach[24], recipe[300], use[300]; int tries, ok, run, rpid, rev; long started; } Task;
-static Task T[NT]; static int nt, max_run = 3, day_cap = 40, tries_max = 3, bench = 3, low = 1, ncap, today;
-static struct { char m[24]; int n; } cap[16]; static char suggest_id[48], house[700], dir[900];
+typedef struct { char id[48], desk[48], mach[24], recipe[300], use[300]; int tries, ok, run, rpid, rev; long started, ended; } Task;
+static Task T[NT]; static int nt, max_run = 3, day_cap = 40, tries_max = 3, bench = 3, low = 1, ncap, today, again = 1800;
+static struct { char m[24]; int n; } cap[16]; static char swarm[200] = " ", suggest_id[48], house[700], dir[900];
 typedef struct { char m[120]; int streak; } Model; static Model M[64]; static int nm;
 
 static int cut(char *l, char **f, int n) { int k = 0; l[strcspn(l, "\r\n")] = 0; for (char *c = l; k < n; ) { f[k++] = c; char *b = strchr(c, '|'); if (!b) break; *b = 0; c = b + 1; }
@@ -45,7 +45,7 @@ static void load(void) {
     char l[1200], *f[8]; FILE *p = in_dir("rules.pdl", "r"); int k;
     while (p && fgets(l, sizeof l, p)) { if (*l == '#' || (k = cut(l, f, 4)) < 2) continue;
         if (!strcmp(f[0], "MAX")) max_run = atoi(f[1]); else if (!strcmp(f[0], "DAY_CAP")) day_cap = atoi(f[1]); else if (!strcmp(f[0], "TRIES")) tries_max = atoi(f[1]);
-        else if (!strcmp(f[0], "BENCH")) bench = atoi(f[1]); else if (!strcmp(f[0], "LOW")) low = atoi(f[1]); else if (!strcmp(f[0], "SUGGEST")) snprintf(suggest_id, sizeof suggest_id, "%.47s", f[1]);
+        else if (!strcmp(f[0], "BENCH")) bench = atoi(f[1]); else if (!strcmp(f[0], "AGAIN")) again = atoi(f[1]); else if (!strcmp(f[0], "SWARM")) snprintf(swarm + strlen(swarm), sizeof swarm - strlen(swarm), "%.40s ", f[1]); else if (!strcmp(f[0], "LOW")) low = atoi(f[1]); else if (!strcmp(f[0], "SUGGEST")) snprintf(suggest_id, sizeof suggest_id, "%.47s", f[1]);
         else if (!strcmp(f[0], "CAP") && k >= 3 && ncap < 16) { snprintf(cap[ncap].m, 24, "%.23s", f[1]); cap[ncap++].n = atoi(f[2]); } }
     if (p) fclose(p);
     p = in_dir("queue.pdl", "r");
@@ -58,12 +58,14 @@ static void load(void) {
         if (!strcmp(f[1], "MODEL") && k >= 4) { Model *m = model(f[2]); if (m) m->streak = strcmp(f[3], "ok") ? m->streak + 1 : 0; continue; }
         if (!strcmp(f[1], "START")) { if (at / 86400 == day) today++; if (t) { t->run = 1; t->started = at; t->rpid = k >= 4 ? atoi(f[3]) : 0; } }
         else if (t && !strcmp(f[1], "PID") && k >= 4) t->rpid = atoi(f[3]);
-        else if (t && !strcmp(f[1], "OK")) { t->ok = 1; t->run = 0; }
-        else if (t && (!strcmp(f[1], "FAIL") || !strcmp(f[1], "REAP"))) { t->tries++; t->run = 0; }
+        else if (t && !strcmp(f[1], "OK")) { t->ok = 1; t->run = 0; t->ended = at; }
+        else if (t && (!strcmp(f[1], "FAIL") || !strcmp(f[1], "REAP"))) { t->tries++; t->run = 0; t->ended = at; }
         else if (t && !strcmp(f[1], "SKIP")) t->run = 0;
         else if (t && !strcmp(f[1], "ACCEPT")) t->rev = 1;
         else if (t && !strcmp(f[1], "REJECT")) { t->rev = -1; t->ok = 0; t->tries++; } }
     if (p) fclose(p);
+    /* NEVER STOP (JB 2026-12-29): a task named loop-... comes round again AGAIN seconds after it ended, passed or given up */
+    for (int i = 0; i < nt; i++) if (!strncmp(T[i].id, "loop-", 5) && !T[i].run && (T[i].ok || T[i].tries >= tries_max) && (long)time(NULL) - T[i].ended >= again) { T[i].ok = 0; T[i].tries = 0; }
 }
 
 /* the recipe's JOB row: models and timeout. 1 = found */
@@ -115,7 +117,8 @@ static int run(const char *id) {
             if (!strncmp(l, "ACCEPTED ", 9) && sscanf(l, "ACCEPTED %1199s model=%119s", accepted, good) == 2) note("MODEL|%s|ok", good);
             snprintf(tail[nl++ % 8], 200, "%s", l); }
         fclose(in); }
-    if (rc == 0 && accepted[0]) { char keep[1100]; snprintf(keep, sizeof keep, "%s/done", dir); mkdir(keep, 0755); snprintf(p, sizeof p, "%s/%s.%s", keep, id, strrchr(accepted, '/') ? strrchr(accepted, '/') + 1 : "out");
+    if (rc == 0 && accepted[0]) { char keep[1100]; snprintf(keep, sizeof keep, "%s/done", dir); mkdir(keep, 0755); const char *base = strrchr(accepted, '/') ? strrchr(accepted, '/') + 1 : "out";
+        if (!strncmp(id, "loop-", 5)) snprintf(p, sizeof p, "%s/%s.%ld.%s", keep, id, (long)time(NULL), base); else snprintf(p, sizeof p, "%s/%s.%s", keep, id, base);
         FILE *a = fopen(accepted, "r"), *z = fopen(p, "w"); size_t n; while (a && z && (n = fread(l, 1, sizeof l, a)) > 0) fwrite(l, 1, n, z);
         if (a) fclose(a);
         if (z) fclose(z);
@@ -184,6 +187,7 @@ static void tick(const char *self) {
     for (int i = 0; i < nt && running < max_run && today < day_cap; i++) { Task *t = &T[i]; if (t->ok || t->run || t->tries >= tries_max || !strcmp(t->id, suggest_id)) continue;
         int desk_busy = 0, on_mach = 0, lim = max_run; for (int j = 0; j < nt; j++) if (T[j].run) { desk_busy |= !strcmp(T[j].desk, t->desk); on_mach += !strcmp(T[j].mach, t->mach); }
         for (int c = 0; c < ncap; c++) if (!strcmp(cap[c].m, t->mach)) lim = cap[c].n;
+        char sw[52]; snprintf(sw, sizeof sw, " %s ", t->desk); if (strstr(swarm, sw)) desk_busy = 0;       /* a swarm desk fills the machine's slots */
         if (desk_busy || on_mach >= lim || !reachable(t->mach)) continue;                      /* an unreachable machine costs the task nothing */
         note("START|%s", t->id); t->run = 1; running++; today++;
         pid_t c = fork(); if (!c) { char sh[900]; snprintf(sh, sizeof sh, "%s/&.widgits/_shared-lib/kh_spawn.sh", house);

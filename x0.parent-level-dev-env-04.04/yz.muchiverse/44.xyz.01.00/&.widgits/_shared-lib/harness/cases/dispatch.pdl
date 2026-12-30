@@ -51,3 +51,11 @@ EXPECT_HAS | h/d/ledger.txt | REFUSED | a-private-order-never-leaves
 EXPECT_LACKS | h/d/queue.pdl | old nag | history-is-not-replayed
 RUN | $T/dispatch_op | $T/h | $T/h/d | status
 EXPECT_OUT | \pDELIVERED\p | delivered-is-not-yet-accepted
+# NEVER STOP: a loop- task comes round again and every round's output is kept
+APPENDFILE | @.apps/dispatch/test/fx/loop.rules | h/d/rules.pdl
+APPENDFILE | @.apps/dispatch/test/fx/loop.queue | h/d/queue.pdl
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | sleep | 2
+RUN | env | DISPATCH_DIRECT=1 | DISPATCH_RUNNER=$HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | ORG_DATA=$T | $T/dispatch_op | $T/h | $T/h/d | tick
+RUN | grep | -c | OK.loop-again | $T/h/d/ledger.txt
+EXPECT_OUT | 2 | a-loop-task-runs-again
