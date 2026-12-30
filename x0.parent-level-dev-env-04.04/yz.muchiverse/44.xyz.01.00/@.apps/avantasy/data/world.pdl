@@ -1,0 +1,22 @@
+# Avantasy, watch 1. Every number and name is a row here; the op holds none.
+RULE | start_troops | 40
+RULE | start_gold | 100
+RULE | recruit_troops | 10
+RULE | recruit_cost | 25
+RULE | strike_pct | 20
+RULE | advantage_pct | 150
+# FORM | name | the formation it beats
+FORM | wall | wedge
+FORM | wedge | loose
+FORM | loose | wall
+# ROOM | id | title | text | recruit yes/no   (first ROOM is the start)
+ROOM | lamphall | The Lamp Hall | One lamp burns over an old muster roll. | yes
+ROOM | saltstair | The Salt Stair | Wet steps go down. A bell tolls under the water. | no
+ROOM | bellvault | The Bell Vault | The drowned bell hangs silent over an open chest. | no
+# EXIT | from | dir | to
+EXIT | lamphall | north | saltstair
+EXIT | saltstair | south | lamphall
+EXIT | saltstair | north | bellvault
+EXIT | bellvault | south | saltstair
+# FOE | room | name | troops | formation | gold   (an unbeaten foe bars every exit but the way back south)
+FOE | saltstair | the Brine Warden | 60 | wedge | 50

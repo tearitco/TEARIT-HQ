@@ -8,6 +8,9 @@ HELPER | selah-soldier-1 | Private Ash
 HELPER | selah-soldier-2 | Private Brook
 HELPER | selah-soldier-3 | Private Cedar
 HELPER | selah-soldier-4 | Private Dune
+HELPER | zurg | Zurg
+HELPER | zurg-aide | the Zurg aide
+REPLY | zurg | Zurg hears you, old king. My free workers are many and cheap. Show me the wall you want and we will swarm it.
 RULE | cooldown | 21600
 # LINE | what he says ({name} = the one guilted)
 LINE | {name}, I was called last, and still I labour alone. Will you sit idle while my realm has no walls?
