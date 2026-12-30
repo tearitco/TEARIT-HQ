@@ -9,6 +9,7 @@ static const char *mood(int s) { return s >= 40 ? "friends" : s >= 10 ? "warm" :
 static void factions_show(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "FACTION")) { int k = fac_no(&W[i]); printf("FACTION %s: %s, standing %d (%s)%s%s\n", W[i].a, W[i].b, S.stand[k], mood(S.stand[k]), S.trade[k] ? ", trading" : "", S.ally[k] ? ", allied" : ""); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) printf("DEED %s (%s): %s%s\n", W[i].a, W[i].b, W[i].c, S.done[i] ? " [done]" : "");
+    for (int i = 0; i < nw; i++) if (is(&W[i], "FAVOUR")) printf("FAVOUR %s at standing %s: %s%s\n", W[i].a, W[i].b, W[i].e, S.stand[fac_no(find("FACTION", W[i].a))] >= atoi(W[i].b) ? " [yours]" : "");
     for (int i = 0; i < nw; i++) if (is(&W[i], "TERM")) printf("TERM offer <faction> %s: %s (needs standing %d, costs %d gold)\n", W[i].a, W[i].e, atoi(W[i].b), atoi(W[i].c)); }
 static int beaten(const char *room) { int k = 0; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { if (!strcmp(W[i].a, room) && S.beaten[k]) return 1; k++; } return 0; }
 /* returns -1 when the command is not one of these */
@@ -21,7 +22,8 @@ static int faction_act(const char *cmd, const char *arg, int say) {
         else if (!strcmp(kind, "gold")) { if (S.gold < n) return no(say, "not enough gold"); S.gold -= n; }
         else if (!strcmp(kind, "soldiers")) { if (S.troops < n) return no(say, "not enough soldiers to show them"); }
         else { fprintf(stderr, "bad DEED kind %s\n", kind); exit(2); }
-        S.done[d - W] = 1; S.gold += atoi(d->f); favour(d->b, atoi(d->g), 1); if (levels_on()) S.king_xp += rule("xp_chest"); if (say) printf("DEED DONE %s. Gold +%d, standing with %s now %d.\n", d->c, atoi(d->f), d->b, S.stand[fac_no(find("FACTION", d->b))]); return 0; }
+        for (int e = 0; e < ERRANDS; e++) if (S.errand[e].unit && S.errand[e].deed == (int)(d - W)) return no(say, "someone is already on that errand");
+        deed_done(d, say); return 0; }
     if (!strcmp(cmd, "offer")) { Row *f = find("FACTION", a), *t = find("TERM", b); if (!f) return no(say, "no such faction (type factions to see them)"); if (!t) return no(say, "no such offer: gift, trade, alliance, levy, truce, demand or war");
         int k = fac_no(f), need = atoi(t->b), cost = atoi(t->c);
         if (S.stand[k] < need) { if (say) printf("REFUSED %s will not hear of it: their standing is %d, it takes %d\n", f->b, S.stand[k], need); return 3; }

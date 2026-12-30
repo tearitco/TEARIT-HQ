@@ -1,0 +1,122 @@
+# avantasy_afield: errands, favours, lands taken and taxed, the framed view. Hand numbers in the comments.
+RESULTS | ../results/avantasy_afield.txt
+CASE    | avantasy_afield
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/ops/afield.h | afield.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/start.pdl | start.pdl
+COPY | @.apps/avantasy/data/level.pdl | level.pdl
+COPY | @.apps/avantasy/data/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | @.apps/avantasy/data/afield.pdl | afield.pdl
+COPY | &.widgits/db-hq/data/classes.pdl | classes.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+# 100 wardens, one Wick Lieutenant, no levels
+WRITE | t.pdl | RULE \p start_gold \p 500\nRULE \p start_food \p 400\nRULE \p levels_on \p 0\nBEGIN \p warden \p 100\nBEGIN \p wick \p 1\nCONQUEST \p eelmarsh \p Eelmarsh Hamlet \p fields \p a bog reeve \p 50 \p wedge \p 4 \p 20\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | t.pdl | a.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | a.txt | lands
+EXPECT_OUT | Eelmarsh Hamlet, a bog reeve, from The Barley Fields. Garrison 50 in wedge | the-lands-are-listed
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh
+EXPECT_EXIT | 3 | NEGATIVE-not-beside-it
+RUN | ./a.bin | t.pdl | a.txt | go | east
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh
+EXPECT_OUT | the Bog Raiders bars the way | NEGATIVE-a-foe-first
+RUN | ./a.bin | t.pdl | a.txt | clash
+RUN | ./a.bin | t.pdl | a.txt | form | wall
+# 99 wardens at 20 with the Lieutenant: (1980*150% + 300)/100 = 32, wall beats wedge: 48. Garrison 50 strikes 10
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh
+EXPECT_OUT | you strike 48, you lose 10. Yours 90, theirs 2 | first-assault
+# night: 89 wardens: 29, wall 43, night 75% = 32; their 2 strike the least blow, 1
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh
+EXPECT_OUT | TAKEN Eelmarsh Hamlet is yours | taken
+EXPECT_OUT | RENT Eelmarsh Hamlet +4 gold, +20 rations (fair tax, anger 0) | rent-at-dawn
+RUN | ./a.bin | t.pdl | a.txt | assault | eelmarsh
+EXPECT_EXIT | 3 | NEGATIVE-already-yours
+RUN | ./a.bin | t.pdl | a.txt | tax | eelmarsh | ruinous
+EXPECT_EXIT | 3 | NEGATIVE-no-such-tax
+RUN | ./a.bin | t.pdl | a.txt | tax | cinder | heavy
+EXPECT_EXIT | 3 | NEGATIVE-not-your-land
+RUN | ./a.bin | t.pdl | a.txt | view
+EXPECT_OUT | yours, fair tax, anger 0 | the-view-shows-the-land
+# heavy: 4*160% = 6 gold, 32 rations, anger 12 a dawn
+RUN | ./a.bin | t.pdl | a.txt | tax | eelmarsh | heavy
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+RUN | ./a.bin | t.pdl | a.txt | rest
+EXPECT_OUT | RENT Eelmarsh Hamlet +6 gold, +32 rations (heavy tax, anger 12) | heavy-takes-more
+# the same land with a short fuse: the second heavy dawn loses it, half the garrison back (15)
+WRITE | r.pdl | RULE \p land_revolt \p 24\nINCLUDE \p t.pdl\n
+RUN | ./a.bin | r.pdl | a.txt | rest
+RUN | ./a.bin | r.pdl | a.txt | rest
+RUN | ./a.bin | r.pdl | a.txt | rest
+RUN | ./a.bin | r.pdl | a.txt | rest
+RUN | ./a.bin | r.pdl | a.txt | lands
+EXPECT_OUT | Eelmarsh Hamlet, a bog reeve, from The Barley Fields. Garrison 25 in wedge | heavy-tax-loses-it-and-half-the-garrison-is-back
+# a blow that would end the army asks first
+RUN | ./a.bin | t.pdl | b.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | b.txt | go | east
+RUN | ./a.bin | t.pdl | b.txt | clash
+WRITE | g.pdl | CONQUEST \p eelmarsh \p Eelmarsh Hamlet \p fields \p a bog reeve \p 900 \p wedge \p 4 \p 20\nINCLUDE \p t.pdl\n
+RUN | ./a.bin | g.pdl | b.txt | assault | eelmarsh
+EXPECT_OUT | would destroy your 100 soldiers | NEGATIVE-asks-before-ruin
+# errands: rations are paid on leaving; the deed is done on return, two dawns later
+RUN | ./a.bin | t.pdl | c.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | c.txt | send | warden | seedcorn
+EXPECT_EXIT | 3 | NEGATIVE-send-an-officer
+RUN | ./a.bin | t.pdl | c.txt | send | wick | seedcorn
+EXPECT_OUT | SENT Wick Lieutenant with 4 Lamp Wardens | sent
+RUN | ./a.bin | t.pdl | c.txt | status
+EXPECT_OUT | troops=96 gold=500 | they-are-gone
+RUN | ./a.bin | t.pdl | c.txt | deed | seedcorn
+EXPECT_EXIT | 3 | NEGATIVE-already-on-the-road
+RUN | ./a.bin | t.pdl | c.txt | recruit | wick
+EXPECT_OUT | away on an errand | NEGATIVE-no-second-wick
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+RUN | ./a.bin | t.pdl | c.txt | rest
+EXPECT_OUT | DEED DONE Send the freeholders 30 rations of seed corn | done-on-return
+RUN | ./a.bin | t.pdl | c.txt | status
+EXPECT_OUT | troops=101 | home-again
+# a rout errand: (4*20 + 300)/100 = 3, two days = 6, against 6 raiders; a quarter of 6, rounded up, = 2 fall
+RUN | ./a.bin | t.pdl | d.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | d.txt | send | wick | raiders
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+RUN | ./a.bin | t.pdl | d.txt | rest
+EXPECT_OUT | 2 of the escort fell | losses
+EXPECT_OUT | DEED DONE Drive the Bog Raiders out of the fields | routed-by-errand
+# favours: rations 10 gold -> 8, and a way past a foe
+WRITE | f.pdl | FAVOUR \p barley \p 0 \p food \p 20 \p cheaper bread\nFAVOUR \p salt \p -100 \p pass \p fields \p a way through\nINCLUDE \p t.pdl\n
+RUN | ./a.bin | f.pdl | e.txt | race | lampfolk
+RUN | ./a.bin | f.pdl | e.txt | provision
+EXPECT_OUT | gold=492 | cheaper-rations
+RUN | ./a.bin | t.pdl | h.txt | race | lampfolk
+RUN | ./a.bin | t.pdl | h.txt | provision
+EXPECT_OUT | gold=490 | NEGATIVE-full-price-without-favour
+RUN | ./a.bin | f.pdl | e.txt | factions
+EXPECT_OUT | FAVOUR barley at standing 0: cheaper bread [yours] | favours-are-shown
+CLEAN |

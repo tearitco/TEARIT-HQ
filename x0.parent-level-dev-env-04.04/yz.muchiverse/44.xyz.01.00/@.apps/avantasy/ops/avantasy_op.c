@@ -11,12 +11,14 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <sys/stat.h>
-typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
+typedef struct { char k[16], a[64], b[200], c[200], d[200], e[96], f[32], g[32], h[32], i[32], j[32]; } Row;
 #define MAXR 600
 static Row W[MAXR]; static int nw;
 #define FOES 8
 #define DEALS 32
 #define MAXP 4
+#define ERRANDS 4
+#define CONQUESTS 8
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;
@@ -24,7 +26,7 @@ typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, 
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
 static int cur, shared_world;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge, worked[FOES], taught[MAXR]; } S;
+    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge, worked[FOES], taught[MAXR]; struct { int unit, from, escort, deed, days; } errand[ERRANDS]; int held[CONQUESTS], land_hurt[CONQUESTS], tax[CONQUESTS], anger[CONQUESTS]; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -92,12 +94,21 @@ static void arrive(int say) {
         S.n[i] += S.pend[i]; if (say) printf("ARRIVED %s x%d\n", W[i].c, S.pend[i]); S.pend[i] = 0; }
     count();
 }
+static int opt(const char *k, int d);
+static int boon(const char *kind);
+static int errand_of(int unit_at);
+static int errand_away(void);
+static void errand_dawn(int say);
+static void lands_dawn(int say);
+static void deed_done(const Row *d, int say);
+static void blows(int enemy, const char *form, int *mine, int *his);
+static int nch;
 /* UNIFORMS. KIT: a=tier b=name c=gold per 10 heads paid as d=strike % e=% of a blow taken. UNIFORM: a=race b=rank c=colour d=hex e,f,g=what tiers 0,1,2 wear. */
 static Row *kit_row(int tier) { char t[16]; snprintf(t, sizeof t, "%d", tier); return find("KIT", t); }
 static Row *uniform_of(const Row *u) { for (int i = 0; i < nw; i++) if (is(&W[i], "UNIFORM") && !strcmp(W[i].a, u->a) && !strcmp(W[i].b, u->d)) return &W[i]; return NULL; }
 static int taken_of(const Row *u) { int t = atoi(u->f) * atoi(kit_row(S.kit[u - W])->e) / 100; return t < 1 ? 1 : t; }
 /* the price of one tier for n heads of a unit */
-static int kit_price(const Row *u, int tier, int n) { int paid = n * weight(u), least = rule("kit_min_heads"); if (paid < least) paid = least; return (paid * atoi(kit_row(tier)->c) + 9) / 10; }
+static int kit_price(const Row *u, int tier, int n) { int paid = n * weight(u), least = rule("kit_min_heads"); if (paid < least) paid = least; return (paid * atoi(kit_row(tier)->c) * (100 - boon("kit")) + 999) / 1000; }
 static const char *kit_worn(const Row *u) { const Row *r = uniform_of(u); int t = S.kit[u - W]; return t == 0 ? r->e : t == 1 ? r->f : r->g; }
 static void parade(int ansi) {
     for (int i = 0; i < nw; i++) if (standing(&W[i])) { const Row *u = &W[i], *r = uniform_of(u), *k = kit_row(S.kit[i]); unsigned c = (unsigned)strtoul(r->d + 1, NULL, 16);
@@ -126,7 +137,7 @@ static void titles_show(void);
 static void captives_show(void);
 static void deals_dawn(int say);
 static int away(void);
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); captives_dawn(say); }
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); captives_dawn(say); errand_dawn(say); lands_dawn(say); }
 /* a roaming foe comes back: FOE column 6 is how many dawns it stays away */
 static void respawn(int say) { int k = 0, day = S.t / watches() + 1; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { if (k < FOES && atoi(W[i].f) > 0 && S.down_at[k] && day - S.down_at[k] >= atoi(W[i].f)) { S.foe[i] = atoi(W[i].c) * (100 + (S.revenge ? rule("revenge_pct") * S.revenge : 0)) / 100; S.down_at[k] = 0; S.clashes[k] = 0; S.foe_fell[k] = 0; memset(S.fell[k], 0, sizeof S.fell[k]); if (say) printf("RETURNED %s are back in the %s\n", W[i].b, W[i].a); } k++; } }
 static void faction_dawn(int say);
@@ -199,10 +210,31 @@ static void captive_choices(void);
 static void will_choices(void);
 #include "deals.h"
 #include "trade.h"
+#include "afield.h"
 #include "captives.h"
 static int fact(const char *k, int *out);
 static int holds(const char *k, const char *how, int n);
 /* one accepted command. say=0 while replaying. */
+/* one clash of blows: what your army strikes, and what an enemy of this size and formation strikes back */
+static void blows(int enemy, const char *form, int *mine_out, int *his_out) {
+        int rank_file = 0, others = 0, guard = ability("guard"), his = enemy * rule("foe_strike_pct") / 100;
+        for (int i = 0; i < nw; i++) if (standing(&W[i])) {
+            int power = S.n[i] * atoi(W[i].e) * atoi(kit_row(S.kit[i])->d) / 100 + companions(&W[i], 0); power = power * (100 + strike_bonus(i)) / 100; guard += companions(&W[i], 1);
+            if (atoi(rank_of(&W[i])->c) == 1) rank_file += power; else others += power; }
+        int mine = (rank_file * (100 + ability("lead")) / 100 + others) / 100;
+        if (beats(S.form, form)) mine = mine * (rule("advantage_pct") + ability("banner")) / 100;
+        mine = mine * (100 + ally_bonus()) / 100;
+        if (beats(form, S.form)) his = his * rule("advantage_pct") / 100;
+        if (S.no_quarter) his = his * (100 + rule("no_quarter_pct")) / 100;
+        Row *ph = phase_now(); mine = mine * atoi(ph->b) / 100; his = his * atoi(ph->c) / 100;
+        if (S.unfed) mine = mine * rule("hungry_strike_pct") / 100;
+        guard += guards_of_others();
+        if (guard > 90) guard = 90;
+        his = his * (100 - guard) / 100;
+        if (mine < 1) mine = 1;
+        if (his < 1) his = 1;
+    *mine_out = mine; *his_out = his;
+}
 static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "race")) {
         Row *r = find("RACE", arg);
@@ -217,7 +249,7 @@ static int act(const char *cmd, const char *arg, int say) {
     if (S.troops + coming() + away() <= 0) { if (say) puts("REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
     if (!strcmp(cmd, "go")) {
         for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, W[S.room].a) && !strcmp(W[i].b, arg)) {
-            if (foe_here() && (int)(find("ROOM", W[i].c) - W) != S.came) { if (say) printf("REFUSED %s bars the way\n", foe_here()->b); return 3; }
+            if (foe_here() && (int)(find("ROOM", W[i].c) - W) != S.came && !boon("pass")) { if (say) printf("REFUSED %s bars the way\n", foe_here()->b); return 3; }
             S.came = S.room; S.room = (int)(find("ROOM", W[i].c) - W); pass(cmd, say); if (say) { look(); clock_line(); } return 0;
         }
         if (say) puts("REFUSED no way there");
@@ -235,6 +267,7 @@ static int act(const char *cmd, const char *arg, int say) {
         int at = (int)(u - W);
         if (strcmp(W[S.room].d, "yes")) { if (say) { printf("REFUSED no muster here: recruiting is done in"); for (int i = 0; i < nw; i++) if (is(&W[i], "ROOM") && !strcmp(W[i].d, "yes")) printf(" %s", W[i].b); puts(""); } return 3; }
         if (S.n[at] + S.pend[at] >= atoi(u->j)) { if (say) printf("REFUSED %s is at its limit (most %s%s)\n", u->c, u->j, atoi(u->j) == 1 ? ": one named person" : ""); return 3; }
+        if (errand_of(at) >= 0) return no(say, "that officer is away on an errand");
         int got = atoi(u->h), room = atoi(u->j) - S.n[at] - S.pend[at], join = atoi(contract_of(u)->g); if (got > room) got = room;
         { int space = command_cap() - S.troops - coming() - away(); if (space <= 0) { if (say) printf("REFUSED the King can command %d soldiers at level %d: win battles to lead more\n", command_cap(), king_level()); return 3; } if (got > space) got = space; }
         int cost = atoi(u->i); for (int t = 1; t <= S.kit[at]; t++) cost += kit_price(u, t, got);   /* new heads are dressed like the rest */
@@ -261,27 +294,12 @@ static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "provision")) {
         if (strcmp(W[S.room].d, "yes")) { if (say) puts("REFUSED no stores here"); return 3; }
         if (S.gold < rule("food_price")) { if (say) puts("REFUSED not enough gold"); return 3; }
-        S.gold -= rule("food_price"); S.food += rule("food_lot"); pass(cmd, say); if (say) status(); return 0; }
+        S.gold -= rule("food_price") * (100 - boon("food")) / 100; S.food += rule("food_lot"); pass(cmd, say); if (say) status(); return 0; }
     if (!strcmp(cmd, "rest")) { pass(cmd, say); if (say) status(); return 0; }
     if (!strcmp(cmd, "clash")) {
         Row *f = foe_here(); if (!f) { if (say) puts("REFUSED nothing to fight"); return 3; }
         if (S.troops <= 0) { if (say) puts("REFUSED no soldiers have arrived"); return 3; }
-        int at = (int)(f - W), rank_file = 0, others = 0, guard = ability("guard"), his = S.foe[at] * rule("foe_strike_pct") / 100;
-        for (int i = 0; i < nw; i++) if (standing(&W[i])) {
-            int power = S.n[i] * atoi(W[i].e) * atoi(kit_row(S.kit[i])->d) / 100 + companions(&W[i], 0); power = power * (100 + strike_bonus(i)) / 100; guard += companions(&W[i], 1);
-            if (atoi(rank_of(&W[i])->c) == 1) rank_file += power; else others += power; }
-        int mine = (rank_file * (100 + ability("lead")) / 100 + others) / 100;
-        if (beats(S.form, f->d)) mine = mine * (rule("advantage_pct") + ability("banner")) / 100;
-        mine = mine * (100 + ally_bonus()) / 100;
-        if (beats(f->d, S.form)) his = his * rule("advantage_pct") / 100;
-        if (S.no_quarter) his = his * (100 + rule("no_quarter_pct")) / 100;
-        Row *ph = phase_now(); mine = mine * atoi(ph->b) / 100; his = his * atoi(ph->c) / 100;
-        if (S.unfed) mine = mine * rule("hungry_strike_pct") / 100;
-        guard += guards_of_others();
-        if (guard > 90) guard = 90;
-        his = his * (100 - guard) / 100;
-        if (mine < 1) mine = 1;
-        if (his < 1) his = 1;
+        int at = (int)(f - W), mine, his; blows(S.foe[at], f->d, &mine, &his);
         S.foe_fell[foe_no(f)] += S.foe[at] > mine ? mine : S.foe[at];
         { int felled = S.foe[at] > mine ? mine : S.foe[at], gain = felled * (levels_on() ? rule("xp_per_foe") : 0); if (S.foe[at] <= mine) gain += levels_on() ? rule("xp_victory") : 0; S.king_xp += gain; for (int i = 0; i < nw; i++) if (standing(&W[i])) S.xp[i] += gain; }
         S.foe[at] = S.foe[at] > mine ? S.foe[at] - mine : 0;
@@ -323,6 +341,7 @@ static int act(const char *cmd, const char *arg, int say) {
     { int rc = trade_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = captive_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = will_act(cmd, arg, say); if (rc >= 0) return rc; }
+    { int rc = afield_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = faction_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
@@ -346,6 +365,7 @@ static void choices(void) {
     deal_choices();
     captive_choices();
     will_choices();
+    afield_choices();
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) { snprintf(t, sizeof t, "Claim the deed: %.80s", W[i].c); offer("deed", W[i].a, t); }
     if (!strcmp(W[S.room].a, "lamphall")) for (int i = 0; i < nw; i++) if (is(&W[i], "FACTION")) for (int j = 0; j < nw; j++) if (is(&W[j], "TERM") && strcmp(W[j].a, "war") && strcmp(W[j].a, "demand")) { char x[80]; snprintf(x, sizeof x, "%.30s %.30s", W[i].a, W[j].a); snprintf(t, sizeof t, "Offer %.40s: %.60s", W[i].b, W[j].e); offer("offer", x, t); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, W[S.room].a)) { Row *to = find("ROOM", W[i].c); snprintf(t, sizeof t, "March %s to %s", W[i].b, to ? to->b : W[i].c); offer("go", W[i].b, t); }
@@ -488,6 +508,8 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (!strcmp(cmd, "menu")) { menu(); return 0; }
     if (!strcmp(cmd, "hint")) { hints(); return 0; }
     if (!strcmp(cmd, "map")) { show_map(self, world, ledger); return 0; }
+    if (S.race && !strcmp(cmd, "view")) { view(); return 0; }
+    if (S.race && !strcmp(cmd, "lands")) { lands_show(); return 0; }
     if (!strcmp(cmd, "run")) { int r = run_script(self, world, ledger, arg, 1); load_ledger(ledger); return r; }
     if (S.race && !strcmp(cmd, "jobs")) { deals_show(); return 0; }
     if (S.race && !strcmp(cmd, "factions")) { factions_show(); return 0; }
