@@ -1,0 +1,26 @@
+# FACTIONS, DEEDS AND PARLEY. Standing runs from -100 to 100 and is counted from the ledger; no file stores it.
+# FACTION | id | name | standing at the start | strength (soldiers they could bring)
+FACTION | barley | the Barley Freeholders | 0 | 20
+FACTION | delve | the Delve Clans | 0 | 35
+FACTION | salt | the Salt Court | -10 | 60
+# RIVAL | a gain with the first costs this percent of it with the second
+RIVAL | barley | delve | 40
+RIVAL | delve | barley | 40
+# DEED | id | faction | words | rout (a room whose foe you have beaten) or gold or rations or soldiers (to have) | what | gold reward | standing
+DEED | raiders | barley | Drive the Bog Raiders out of the fields | rout | fields | 25 | 25
+DEED | seedcorn | barley | Send the freeholders 30 rations of seed corn | rations | 30 | 0 | 15
+DEED | wights | delve | Clear the wights out of the Delve | rout | mine | 40 | 30
+DEED | warden | salt | Break the Brine Warden's hold on the stair | rout | saltstair | 60 | 35
+# TERM | word | least standing | gold it costs | standing it changes | what it does
+TERM | gift | -100 | 20 | 10 | a gift of gold
+TERM | trade | 10 | 0 | 0 | a trade pact: gold every dawn
+TERM | alliance | 40 | 0 | 0 | they fight beside you: your blows land harder
+TERM | levy | 30 | 0 | -10 | they lend you soldiers, once
+TERM | truce | -40 | 15 | 20 | peace after a quarrel
+TERM | demand | -100 | 0 | -25 | gold under threat: only the weaker pay
+TERM | war | -100 | 0 | -60 | break with them: their rival is pleased
+RULE | trade_gold | 4
+RULE | ally_strike_pct | 15
+RULE | levy_soldiers | 6
+RULE | demand_gold | 30
+RULE | war_rival_gain | 15

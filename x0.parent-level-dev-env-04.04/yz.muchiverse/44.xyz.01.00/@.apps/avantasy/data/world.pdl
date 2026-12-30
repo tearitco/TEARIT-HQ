@@ -112,3 +112,4 @@ INCLUDE | economy.pdl
 INCLUDE | start.pdl
 INCLUDE | level.pdl
 INCLUDE | roam.pdl
+INCLUDE | factions.pdl

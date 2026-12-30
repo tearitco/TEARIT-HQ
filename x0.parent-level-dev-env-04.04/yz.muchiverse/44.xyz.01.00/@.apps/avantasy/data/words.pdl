@@ -11,6 +11,9 @@ HELP | provision | provision | buy rations
 HELP | rest | rest | let one watch pass; a new dawn brings food, pay and arrivals
 HELP | clash | clash | fight the foe in this room
 HELP | open | open chest | open a chest once nothing guards it
+HELP | factions | factions | who favours you, the deeds they ask and what you may offer
+HELP | deed | deed <id> | claim a deed you have done
+HELP | offer | offer <faction> <term> | gift, trade, alliance, levy, truce, demand or war
 HELP | restart | restart | set this story aside and begin again (restart yes while your army stands)
 HELP | muster | muster | list your units and their prices
 HELP | status | status | your gold, food, wages and army
