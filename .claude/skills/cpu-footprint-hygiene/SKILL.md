@@ -42,3 +42,12 @@ Before starting any NEW window or engine run `&.widgits/_shared-lib/ops/+x/cpu_a
 - Before a launch: `launch_cost_op <costs> check <name>` (measure new programs once). Watch loops use `file_wait_op`. No animation that rewrites a picture.
 - A polling loop or an animated status dot can cost most of a core: measure with `house_cpu_op`.
 - Count the agents already on a machine before adding one.
+
+## Early warning and offload (JB 2026-12-30: "is there any way u can see that cpu and stop things before i say")
+On 2026-12-30 the laptop (8 cores) hit load 14 and `cpu_guard` closed the owner's Chrome. My part: a compile-and-test run started on top of the helper loops' compiles and a NAS copy.
+1. **Arm a watch at the start of a work session** (Monitor, re-armed when it expires): print one line when load1 goes above 6 (the guard acts much later). On a line: stop MY OWN jobs first (TaskStop, exact ids), then look at what is left. Never stop the owner's programs or a living loop without his word.
+2. **Never build or run a harness suite on the laptop** while helpers run. Send it to another machine:
+   - `jbro8@10.0.0.16` (the Windows box, "jbwin32"): `ssh ... 'wsl -d Ubuntu-24.04 -- bash -lc "..."'` = Linux, 12 cores, gcc and git. Clone into /tmp inside WSL; do not touch `Desktop\github` (a Windows agent works there).
+   - `jb@10.0.0.187` (4 cores, often busy with the king).
+   - `debil@10.0.0.16` is gone: that address is now the Windows box.
+3. A watch only works while a session is running. A guard that pauses OUR jobs at load 6, before closing the owner's apps, is **not built**.
