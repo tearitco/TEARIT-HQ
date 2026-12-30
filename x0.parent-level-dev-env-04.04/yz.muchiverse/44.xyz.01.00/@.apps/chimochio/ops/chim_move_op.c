@@ -35,6 +35,7 @@
  * Checks, in order (first failure wins; prints "REFUSE | <CODE>", exit 3):
  *   NOUNIT   unit not in ledger
  *   NOTURN   unit's seat != current seat (including: no TURN row at all)
+ *   MOVED    this unit already made its moves this turn: RULE | moves_per_unit | <n> (no row or 0 = no limit)
  *   TURNFULL the seat has no action left this turn (see TURN BUDGET)
  *   NORULE   no RULE | move_points | <unit sheet> | <n> row
  *   BOUNDS   target outside board
@@ -320,6 +321,7 @@ int main(int argc, char **argv)
     UnitLim *lims = NULL;
     size_t nlim = 0, limcap = 0;
     int act_limit = 0, have_act_limit = 0;   /* RULE | actions_per_turn */
+    int unit_limit = 0, my_moves = 0;        /* RULE | moves_per_unit ; this unit's MOVE rows since the last TURN */
     Fence *fences = NULL; size_t nfences = 0, fencecap = 0;
     LeverBind *levers = NULL; size_t nlevers = 0, levercap = 0;
     f = open_path(rules_path);
@@ -333,7 +335,12 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1 || strcmp(fields[0], "RULE") != 0)
             continue;
-        if (nf >= 2 && strcmp(fields[1], "actions_per_turn") == 0) {
+        if (nf >= 2 && strcmp(fields[1], "moves_per_unit") == 0) {
+            if (nf != 3 || !parse_int(fields[2], &unit_limit) || unit_limit < 0) {
+                fprintf(stderr, "%s:%ld: bad moves_per_unit row\n", rules_path, lineno);
+                return 2;
+            }
+        } else if (nf >= 2 && strcmp(fields[1], "actions_per_turn") == 0) {
             int v;
             if (nf != 3 || !parse_int(fields[2], &v) || v < 0) {
                 fprintf(stderr, "%s:%ld: bad actions_per_turn row\n",
@@ -489,6 +496,8 @@ int main(int argc, char **argv)
             units[idx].x = x1;
             units[idx].y = y1;
             units[idx].has_move = 1;
+            if (strcmp(fields[1], unit_name) == 0)
+                my_moves++;
         } else if (strcmp(fields[0], "TURN") == 0) {
             if (nf < 3) {
                 fprintf(stderr, "%s:%ld: bad TURN row\n", ledger_path, lineno);
@@ -497,6 +506,7 @@ int main(int argc, char **argv)
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             have_turn = 1;
             acts_used = 0;
+            my_moves = 0;
         } else if (strcmp(fields[0], "LEVER") == 0) {
             /* LEVER | <unit> | <x>,<y> | on|off; malformed = exit 2.
              * Last row per fence wins; well-formed LEVER at an unbound
@@ -541,6 +551,8 @@ int main(int argc, char **argv)
 
     if (act_limit > 0 && acts_used >= act_limit)
         return refuse("TURNFULL");
+    if (unit_limit > 0 && my_moves >= unit_limit)
+        return refuse("MOVED");
 
     int move_points = 0, have_rule = 0;
     for (size_t i = 0; i < nlim; i++)

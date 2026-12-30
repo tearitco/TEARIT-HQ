@@ -70,6 +70,22 @@ EXPECT_OUT | MOVED \p a -> 3,0 | no-row-means-no-limit-so-old-fixtures-are-uncha
 RUN | cp | start.pdl | F.pdl
 RUN | bin/chim_play_op.+x | bad | map | F.pdl | move | a | 1 | 0
 EXPECT_EXIT | 2 | a-bad-row-is-an-error-not-a-silent-no-limit
+# ---- G: one unit may not use both actions (RULE | moves_per_unit) ----
+MKDIR | per
+WRITE | per/rules.pdl | RULE | move_points | People1 | 3\nRULE | actions_per_turn | 2\nRULE | moves_per_unit | 1\n
+RUN | cp | start.pdl | G.pdl
+RUN | bin/chim_play_op.+x | per | map | G.pdl | move | a | 1 | 0
+EXPECT_OUT | MOVED \p a -> 1,0 | per-unit-first-move
+RUN | bin/chim_play_op.+x | per | map | G.pdl | move | a | 2 | 0
+EXPECT_OUT | REFUSE \p MOVED | the-same-unit-may-not-move-again
+RUN | bin/chim_play_op.+x | per | map | G.pdl | move | b | 1 | 1
+EXPECT_OUT | MOVED \p b -> 1,1 | a-second-unit-still-may
+RUN | bin/chim_play_op.+x | per | map | G.pdl | pass
+RUN | bin/chim_play_op.+x | per | map | G.pdl | pass
+RUN | bin/chim_play_op.+x | per | map | G.pdl | move | a | 2 | 0
+EXPECT_OUT | MOVED \p a -> 2,0 | free-again-next-turn
+RUN | grep | -c | ^RULE \p moves_per_unit \p 1$ | live_rules.pdl
+EXPECT_OUT | 1 | the-live-rules-file-carries-the-per-unit-row
 RUN | grep | -c | ^RULE \p actions_per_turn \p 2$ | live_rules.pdl
 EXPECT_OUT | 1 | the-live-rules-file-carries-the-row
 CLEAN |
