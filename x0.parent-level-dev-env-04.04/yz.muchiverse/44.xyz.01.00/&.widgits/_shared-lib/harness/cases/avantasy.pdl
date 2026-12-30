@@ -370,3 +370,45 @@ WRITE | play/equip.pick | anvil
 PLAY_PAGE | @.apps/avantasy/events/equip | ui
 EXPECT_HAS | play/ledger.txt | equip anvil | the-equip-page-dressed-the-guard
 CLEAN |
+# the map book is a projection of the ledger: same state, same bytes; never read back
+CASE    | map
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/avantasy_map_op.c | m.c
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/map.pdl | map.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | map.bin | m.c
+EXPECT_EXIT | 0 | map-op-builds-strict
+WRITE | ledger.txt | race lampfolk\n
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
+EXPECT_EXIT | 0 | the-book-is-written
+EXPECT_HAS | book/game.pdl | GAME         | n_desks            | 3 | one-desk-a-room
+EXPECT_HAS | book/lamphall/events.txt | 3 7 200 137 26 !F 0 2 1 | the-army-stands-in-the-hall-in-its-colour
+EXPECT_HAS | book/saltstair/events.txt | !X | the-foe-stands-on-the-stair
+EXPECT_HAS | book/lamphall/events.pdl | cmds=go north | the-door-is-an-event
+EXPECT_HAS | book/lamphall/map.txt | #..L........L..# | the-glyph-map-is-written
+SUMTREE | one | book
+RUN | rm | -rf | book
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
+SUMTREE | two | book
+EXPECT_EQ | $one | $two | deleted-and-written-again-identical-bytes
+WRITE | book/lamphall/events.txt | 1 1 0 0 0 !Z 0 2 1\n
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | status
+EXPECT_OUT | room=lamphall troops=40 | a-tampered-book-changes-nothing-in-the-game
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
+SUMTREE | three | book
+EXPECT_EQ | $one | $three | a-tampered-book-is-written-back
+RUN | ./avantasy_op.bin | world.pdl | ledger.txt | go | north
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
+SUMTREE | four | book
+EXPECT_NE | $one | $four | NEGATIVE-a-march-changes-the-book
+EXPECT_LACKS | book/lamphall/events.txt | !F | the-army-left-the-hall
+EXPECT_HAS | book/saltstair/events.txt | !F | and-stands-on-the-stair
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | ascii
+EXPECT_OUT | The Salt Stair (your army is here) | the-same-desk-as-text
+EXPECT_OUT | X  the Brine Warden, 60 strong | with-a-key
+WRITE | map.pdl | ROW | lamphall | ##?##\n
+RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | ascii | lamphall
+EXPECT_EXIT | 2 | NEGATIVE-an-unknown-glyph-is-refused
+CLEAN |

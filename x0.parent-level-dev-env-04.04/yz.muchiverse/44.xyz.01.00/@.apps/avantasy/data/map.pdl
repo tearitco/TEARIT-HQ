@@ -1,0 +1,59 @@
+# Avantasy's map book, as rows. Original art and names. The ledger stays the authority: avantasy_map_op PROJECTS these rows plus the ledger's state into a book.
+# LEGEND | glyph | height (extrude) | r | g | b | name | ascii
+LEGEND | . | 0 | 96 | 88 | 76 | floor | .
+LEGEND | # | 4 | 140 | 134 | 126 | wall | #
+LEGEND | ~ | -3 | 40 | 86 | 130 | water | ~
+LEGEND | s | -1 | 112 | 116 | 112 | wet step | -
+LEGEND | D | 1 | 150 | 104 | 52 | door | +
+LEGEND | L | 3 | 232 | 184 | 72 | lamp | *
+LEGEND | C | 2 | 168 | 120 | 40 | chest | =
+LEGEND | b | 3 | 92 | 112 | 104 | drowned bell | B
+LEGEND | , | 0 | 108 | 122 | 62 | earth | ,
+LEGEND | " | 1 | 176 | 160 | 66 | grain | "
+LEGEND | ^ | 3 | 104 | 98 | 110 | rock | ^
+LEGEND | o | 1 | 150 | 150 | 164 | ore | o
+# ROW | room id | one row of the room, west to east (rows in file order run north to south; every row of a room is the same width)
+ROW | lamphall | #######D########
+ROW | lamphall | #..............#
+ROW | lamphall | #..L........L..#
+ROW | lamphall | #..............#
+ROW | lamphall | #......L.......#
+ROW | lamphall | #..............#
+ROW | lamphall | #..............#
+ROW | lamphall | #..............#
+ROW | lamphall | #..............#
+ROW | lamphall | ################
+ROW | saltstair | ~~~~~##D##~~~~~~
+ROW | saltstair | ~~~~~#sss#~~~~~~
+ROW | saltstair | ~~~~~#...#~~~~~~
+ROW | saltstair | ~~~##sssss##~~~~
+ROW | saltstair | ~~~#.......#~~~~
+ROW | saltstair | ~~~#sssssss#~~~~
+ROW | saltstair | ~~~#.......#~~~~
+ROW | saltstair | ~~~##sssss##~~~~
+ROW | saltstair | ~~~~~#...#~~~~~~
+ROW | saltstair | ~~~~~##D##~~~~~~
+ROW | bellvault | ################
+ROW | bellvault | #~~~~~~~~~~~~~~#
+ROW | bellvault | #~~~~~~bb~~~~~~#
+ROW | bellvault | #~~~~~~bb~~~~~~#
+ROW | bellvault | #......C.......#
+ROW | bellvault | #..............#
+ROW | bellvault | #..............#
+ROW | bellvault | #..............#
+ROW | bellvault | #..............#
+ROW | bellvault | #######D########
+# SPOT | room | army or foe or stores | x | y   (markers stand here; several units stand in a line from the army spot)
+SPOT | lamphall | army | 3 | 7
+SPOT | lamphall | stores | 12 | 3
+SPOT | saltstair | army | 6 | 6
+SPOT | saltstair | foe | 7 | 2
+SPOT | bellvault | army | 3 | 7
+SPOT | bellvault | foe | 7 | 5
+# MARK | kind | r | g | b | letter | what the letter means   (army marks take the unit's uniform colour and the letter of its rank)
+MARK | foe | 190 | 60 | 60 | X | the foe
+MARK | stores | 90 | 150 | 90 | S | stores
+MARK | file | 0 | 0 | 0 | F | rank and file
+MARK | lieutenant | 0 | 0 | 0 | T | lieutenant
+MARK | general | 0 | 0 | 0 | G | general
+MARK | heir | 0 | 0 | 0 | H | heir

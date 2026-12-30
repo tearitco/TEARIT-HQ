@@ -145,6 +145,13 @@ static void races(void) {
         for (int u = 0; u < nw; u++) if (is(&W[u], "UNIT") && !strcmp(W[u].a, W[i].a)) printf("  %s: %s (%s), %d to start\n", W[u].b, W[u].c, rank_of(&W[u])->b, atoi(W[u].g));
     }
 }
+/* the state as rows, for projections (the map); printing it changes nothing */
+static void dump(void) {
+    for (int i = 0; i < nw; i++) if (is(&W[i], "ROOM")) printf("room|%s|%s|%d\n", W[i].a, W[i].b, i == S.room);
+    for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT")) printf("exit|%s|%s|%s\n", W[i].a, W[i].b, W[i].c);
+    for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) printf("foe|%s|%s|%d\n", W[i].a, W[i].b, S.foe[i]);
+    for (int i = 0; S.race && i < nw; i++) if (standing(&W[i])) printf("unit|%s|%s|%d|%s|%s\n", W[i].b, W[i].c, S.n[i], W[i].d, uniform_of(&W[i])->d);
+}
 /* one accepted command. say=0 while replaying. */
 static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "race")) {
@@ -246,6 +253,7 @@ int main(int argc, char **argv) {
     if ((!strcmp(cmd, "race") || !strcmp(cmd, "equip")) && !*arg) { FILE *p = fopen(*cmd == 'r' ? "race.pick" : "equip.pick", "r");
         if (p) { if (fscanf(p, "%63s", pick) != 1) *pick = 0; fclose(p); } arg = pick; }
     if (!strcmp(cmd, "races")) { races(); return 0; }
+    if (!strcmp(cmd, "dump")) { dump(); return 0; }
     if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }
     if (S.race && !strcmp(cmd, "muster")) { muster(); return 0; }
     if (S.race && !strcmp(cmd, "look")) { look(); return 0; }
