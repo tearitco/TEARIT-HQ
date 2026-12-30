@@ -76,7 +76,6 @@ BUSYFILE | ignis | busy/ignis | 200
 BUSYFILE | lux | busy/lux | 200
 BUSYFILE | glacine | busy/glacine | 200
 BUSYFILE | wanderer | busy/wanderer | 200
-BUSYFILE | cursword | busy/cursword | 200
 BUSYFILE | void | busy/void | 200
 BUSYFILE | nil | busy/nil | 200
 BUSYFILE | nebuli | busy/nebuli | 200
@@ -105,7 +104,9 @@ STYLE | terumon-void | ../mypal/terumon/teru_08_black/001 | - | plain | below | 
 STYLE | terumon-nil | ../mypal/terumon/teru_09_white/001 | - | plain | below | yes | ai
 STYLE | terumon-purple | ../mypal/terumon/teru_06_purple/001 | - | plain | below | yes | ai
 STYLE | eden-seed | ../mypal/terumon/teru_04_green/001 | - | green | roam | yes | ai
-# JB 2026-12-30: the cursword works here too, free like the dog and the seed (art: the house cursword, never a user folder)
+# JB 2026-12-30: the cursword is here too, on the free row (art: the house cursword, never a user folder)
+# special project (JB): no care, no pet rules, nobody assigned, never watched for busy
+NOWATCH | cursword
 STYLE | cursword | ../org/cursword | - | plain | roam | yes | ai
 STYLE | phone | @hazel | - | plain | below | yes | master
 STYLE | butler | @buckingham | - | plain | below | yes | master
