@@ -50,6 +50,7 @@ static void ofm_open(int i, int px, int py) {
             if (!strcmp(line, "TEXT")) n += snprintf(m + n, sizeof m - (size_t)n, "  <text class=\"ov-line\" label=\"%s\"/>\n", label);
             else if (cmd && !strpbrk(cmd, "\"'&<>$`\\;|")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"%s\" action=\"'${HOUSE}/@.apps/org-chart/ops/+x/pet_menu_op.+x' '${HOUSE}' '%s' %s %s\"/>\n", label, data, a->id, cmd);
         } } }
+    if (!strcmp(a->style, "cat")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Open last file's folder\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' reveal last\"/>\n");
     if (ofm_dir(a->id, folder, sizeof folder)) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Dir\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx dir %s\"/>\n", a->id);
     snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Close\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx close\"/>\n</page></window>\n");
     if (px > of_w - 240) px = of_w - 240;

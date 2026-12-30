@@ -28,7 +28,8 @@
         <text class="vs-head ov-title ov-line" label="CHAT"/>
         <item id="ct" class="ov-min vs-title" label="_" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
         <repeat count="${msgs_count}" bind="msg">
-          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}"/>
+          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" show="${msg.plain}"/>
+          <item id="k${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
       </row>
       <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->
@@ -40,7 +41,8 @@
       <item id="ct2" class="vs-title" label="_  CHAT" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c" show="${p_lc}"/>
       <scrolllist show="${p_lc}">
         <repeat count="${msgs_count}" bind="msg">
-          <text id="n${msg.#}" class="${msg.class}" label="${msg.text}"/>
+          <text id="n${msg.#}" class="${msg.class}" label="${msg.text}" show="${msg.plain}"/>
+          <item id="j${msg.#}" class="${msg.class}" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
       </scrolllist>
     </panel>

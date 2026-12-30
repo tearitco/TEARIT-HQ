@@ -61,6 +61,7 @@ static void of_calendar_click(const char *ui_dir) {
     double t = now(); int press = t - wrote >= 0.5; wrote = t;
     if (!press || of_h < 1 || w < 1) return;
     int px = (int)((long)x * of_w / w), py = (int)((long)y * of_h / h);
+    { char lp[PL + 32]; snprintf(lp, sizeof lp, "%s/cat-click.txt", g_data); FILE *lf = fopen(lp, "w"); if (lf) { fprintf(lf, "click %d %d button %d cat %d %d %d %d\n", px, py, button, of_cat_box.x, of_cat_box.y, of_cat_box.w, of_cat_box.h); fclose(lf); } }   /* last click only: why did Lloyd not answer */
     if (of_menu_click(px, py, button) || button != 1 || t - opened < 2) return;
     if (px >= of_cat_box.x && px < of_cat_box.x + of_cat_box.w && py >= of_cat_box.y && py < of_cat_box.y + of_cat_box.h) { opened = t; of_cat_open(); return; }
     if (py >= OC_H) return;

@@ -194,6 +194,24 @@ static int pick(long id) {
     fclose(f); if (rename(tmp, p)) { unlink(tmp); return 1; }
     return 0;
 }
+/* A file path named in a chat line (~/... or /home/...): the longest part that exists, so names with spaces work. Chat text may be heard speech, so a click
+ * carries only the row's time, never the text: `voice_ear reveal <epoch>` reads the row again. `reveal last` = the file Lloyd holds. 1 = found. */
+static int path_in(const char *s, char *out, size_t cap) {
+    const char *home = getenv("HOME"); const char *p = strstr(s, "~/"), *q = strstr(s, "/home/"); if (q && (!p || q < p)) p = q; if (!p || !home) return 0;
+    char full[PL]; if (*p == '~') snprintf(full, sizeof full, "%s%s", home, p + 1); else snprintf(full, sizeof full, "%s", p);
+    full[strcspn(full, "\r\n|")] = 0;
+    for (size_t n = strlen(full); n > strlen(home) + 1; n--) { if (full[n] && !strchr(" .,;:)!?\"'", full[n])) continue; char c = full[n]; full[n] = 0;
+        if (!access(full, F_OK)) { snprintf(out, cap, "%s", full); return 1; } full[n] = c; }
+    return 0;
+}
+static int reveal(const char *which) {
+    if (!strcmp(which, "last")) { of_cat_open(); return 0; }
+    char p[PL + 16], l[1200], file[PL]; snprintf(p, sizeof p, "%s/heard.txt", g_data); long at = atol(which); FILE *f = fopen(p, "r"); if (!f) return 1;
+    while (fgets(l, sizeof l, f)) { if (atol(l) != at || !path_in(l, file, sizeof file)) continue; fclose(f);
+        if (!access("/usr/bin/nautilus", X_OK)) of_view("nautilus", "--select", file); else { char *s = strrchr(file, '/'); if (s) *s = 0; of_calendar_open(file); }
+        return 0; }
+    fclose(f); return 1;
+}
 /* the side panel's list and the chosen session's last 60 rows, as key=value lines for the window; long lines are cut at a space into rows of their own */
 static void chat(int live) {
     static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[1200]; static char rows[MAXR][1200]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
@@ -218,15 +236,17 @@ static void chat(int live) {
         char r[700]; snprintf(r, sizeof r, "%s", rows[i]);
         char *a = strchr(r, '|'), *b = a ? strchr(a + 1, '|') : NULL, when[8]; time_t t = (time_t)atol(r); int first = 1; if (!b) continue;
         *b++ = 0; a++; b[strcspn(b, "\n")] = 0; strftime(when, sizeof when, "%H:%M", localtime(&t)); int said = !strncmp(a, "said-", 5); if (said) a += 5;
+        char found[PL]; int link = path_in(b, found, sizeof found);
         while (*b) {
             size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(said ? a : "JB") + 4 : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
             if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
             /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
+            fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
             fprintf(w, "msg_%d_class=%s\n", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); b += c; while (*b == ' ') b++; first = 0;
         }
     }
-    if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k); k++; }
-    else if (live && !ns) { fprintf(w, "msg_%d_text=>>>    ...\nmsg_%d_class=vc-live\n", k, k); k++; }
+    if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k, k, k); k++; }
+    else if (live && !ns) { fprintf(w, "msg_%d_text=>>>    ...\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, k, k, k); k++; }
     fprintf(w, "msgs_count=%d\n", k); fclose(w); if (rename(tmp, o)) unlink(tmp);
 }
 /* a short soft sound: `hear` when a voice starts, `heard` when it has ended (owner 2026-12-28: "a sound when you heard me speak and when you stop hearing me"). <data>/cue_<name>.wav; missing = silence. Not waited for. */
@@ -257,6 +277,7 @@ int main(int c, char **v) {
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
+    if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
     if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);
