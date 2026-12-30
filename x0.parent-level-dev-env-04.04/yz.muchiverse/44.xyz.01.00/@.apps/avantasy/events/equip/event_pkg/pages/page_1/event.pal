@@ -1,0 +1,3 @@
+# equip page. cwd = a play folder holding avantasy_op.bin, world.pdl, ledger.txt and equip.pick (one unit id)
+exec ./avantasy_op.bin world.pdl ledger.txt equip
+halt

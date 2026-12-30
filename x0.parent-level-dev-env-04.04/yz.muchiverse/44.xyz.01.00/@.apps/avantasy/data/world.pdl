@@ -55,6 +55,30 @@ UNIT | greyhouse | greybeard | Lord Greybeard | king | 0 | 0 | 0 | 0 | 0 | 0
 # COMPANION | unit id | name | strike added | guard % added   (while that unit stands)
 COMPANION | ember | Ignis | 200 | 0
 COMPANION | general | Lux | 0 | 10
+# uniforms. KIT | tier | name | gold per 10 heads paid as | strike % | % of a blow taken   (kit_min_heads: the smallest order a tailor takes)
+RULE | kit_min_heads | 10
+KIT | 0 | plain | 0 | 100 | 100
+KIT | 1 | good | 5 | 125 | 85
+KIT | 2 | fine | 12 | 150 | 70
+# UNIFORM | side | rank | colour | hex | plain | good | fine
+UNIFORM | lampfolk | file | lamp amber | #c8891a | wool tabard | oiled leather | brass scale
+UNIFORM | lampfolk | lieutenant | wick yellow | #e3b23c | wool coat | leather and hood | brass cuirass
+UNIFORM | lampfolk | general | beacon gold | #f2cc4d | sashed coat | half mail | gilded plate
+UNIFORM | lampfolk | king | white flame | #fff2c2 | mantle | lamp mail | lamp regalia
+UNIFORM | stonekin | file | slate grey | #5f6b73 | hide apron | ringed hide | quarry plate
+UNIFORM | stonekin | lieutenant | chisel blue | #4a6580 | work coat | mail shirt | slate plate
+UNIFORM | stonekin | general | quartz white | #b9c4cc | heavy coat | long mail | full plate
+UNIFORM | stonekin | king | deep basalt | #2e3338 | stone mantle | king mail | basalt regalia
+UNIFORM | reedfolk | file | reed green | #5b8a3c | reed cape | waxed jerkin | fishscale coat
+UNIFORM | reedfolk | lieutenant | ferry teal | #2f8f83 | oilskin | boiled leather | light scale
+UNIFORM | reedfolk | general | tide blue | #2a6f97 | sea cloak | sharkskin | pearl scale
+UNIFORM | reedfolk | king | river jade | #1f5f45 | reed crown cape | jade leather | jade regalia
+UNIFORM | greyhouse | file | ash grey | #8c8c8c | grey cloak | grey mail | grey plate
+UNIFORM | greyhouse | lieutenant | ember red | #b5432a | red scarf | red-laced mail | ember plate
+UNIFORM | greyhouse | general | lux silver | #d9dde3 | silver sash | bright mail | silver plate
+UNIFORM | greyhouse | heir | dusk violet | #6b4c8a | violet hood | violet mail | heir plate
+UNIFORM | greyhouse | king | iron black | #26262b | old mantle | old mail | the worn crown
+UNIFORM | sellsword | file | salt white | #cfc6b0 | patched coats | sailcloth armour | looted mail
 # pay. CONTRACT | id | gold per 100 heads a day | unpaid dawns borne | % gone each unpaid dawn after | turns coat | unfed dawns borne | dawns to join
 CONTRACT | sworn | 10 | 3 | 10 | no | 2 | 1
 CONTRACT | merc | 50 | 0 | 100 | yes | 1 | 0

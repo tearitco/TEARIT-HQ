@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | equip
+STATE        | source               | hand
+NODE         | id=1 type=avantasy_verb | verb=equip|arg=

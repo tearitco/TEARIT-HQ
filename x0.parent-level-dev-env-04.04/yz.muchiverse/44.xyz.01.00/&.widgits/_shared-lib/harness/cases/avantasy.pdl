@@ -292,10 +292,38 @@ EXPECT_OUT | DESERTED Ash x1 | then-the-sworn-begin-to-leave
 WRITE | y.txt | race lampfolk\nrecruit blade\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest
 RUN | ./avantasy_op.bin | world.pdl | y.txt | status
 EXPECT_OUT | troops=47 gold=34 | hungry-mercenaries-walk-while-the-sworn-stay
+# ---- uniforms (worked by hand): colours and kit per side and rank; better kit costs gold and changes a clash ----
+RUN | ./avantasy_op.bin | world.pdl | o.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | o.txt | equip | wick
+EXPECT_EXIT | 3 | NEGATIVE-cannot-dress-who-is-not-there
+RUN | ./avantasy_op.bin | world.pdl | o.txt | equip | warden
+EXPECT_OUT | EQUIPPED Lamp Wardens: oiled leather, 20 gold | good-kit-bought
+RUN | ./avantasy_op.bin | world.pdl | o.txt | recruit | warden
+EXPECT_OUT | gold=50 | new-heads-pay-for-their-kit
+RUN | ./avantasy_op.bin | world.pdl | o.txt | form | wall
+RUN | ./avantasy_op.bin | world.pdl | o.txt | go | north
+RUN | ./avantasy_op.bin | world.pdl | o.txt | equip | warden
+EXPECT_EXIT | 3 | NEGATIVE-no-armoury-on-the-stair
+RUN | ./avantasy_op.bin | world.pdl | o.txt | clash
+EXPECT_OUT | CLASH you strike 15, you lose 10. Yours 30, theirs 45 | good-kit-strikes-harder-and-takes-less
+WRITE | o2.txt | race lampfolk\nequip warden\nequip warden\nform wall\ngo north
+RUN | ./avantasy_op.bin | world.pdl | o2.txt | clash
+EXPECT_OUT | CLASH you strike 18, you lose 8. Yours 32, theirs 42 | fine-kit-more-again
+WRITE | o3.txt | race lampfolk\nequip warden\nequip warden
+RUN | ./avantasy_op.bin | world.pdl | o3.txt | equip | warden
+EXPECT_EXIT | 3 | NEGATIVE-nothing-finer-than-fine
+RUN | ./avantasy_op.bin | world.pdl | o3.txt | recruit | warden
+EXPECT_OUT | REFUSED not enough gold | a-dressed-recruit-costs-more
+RUN | ./avantasy_op.bin | world.pdl | o3.txt | parade
+EXPECT_OUT | PARADE Lamp Wardens x40: lamp amber #c8891a. fine kit: brass scale | the-parade-shows-colour-and-kit
+RUN | ./avantasy_op.bin | world.pdl | k.txt | parade
+EXPECT_OUT | ember red #b5432a | each-rank-wears-its-own-colour
+COPY | @.apps/avantasy/events/equip/event_pkg/pages/page_1/event.pal | equip.pal
 # bad data: a race that lacks a required rank is refused
-WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nROOM | r | R | r | no
+WRITE | norank.pdl | RULE | start_gold | 1\nRANK | file | Rank and file | 1 | yes | none | 0 | yes\nRANK | general | General | 3 | yes | guard | 30 | yes\nRACE | x | X | x\nUNIT | x | a | A | file | 1 | 1 | 1 | 1 | 1 | 1\nFORM | wall | wedge\nPHASE | noon | 100 | 100\nROOM | r | R | r | no
 RUN | ./avantasy_op.bin | norank.pdl | n.txt | races
 EXPECT_EXIT | 2 | NEGATIVE-a-race-with-no-general-is-refused
+EXPECT_OUT | race x has no general | refused-for-that-reason
 # the EVENT PAGES themselves run the rules: the house VM executes each event.pal in the scratch folder
 COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
 COPY | @.apps/avantasy/events/clash/event_pkg/pages/page_1/event.pal | event.pal
@@ -319,4 +347,8 @@ EXPECT_HAS | ledger.txt | rest | the-rest-page-recorded-the-rest
 WRITE | ledger.txt | race lampfolk
 RUN | ./prisc.bin | provision.pal
 EXPECT_HAS | ledger.txt | provision | the-provision-page-bought-food
+WRITE | ledger.txt | race stonekin
+WRITE | equip.pick | anvil
+RUN | ./prisc.bin | equip.pal
+EXPECT_HAS | ledger.txt | equip anvil | the-equip-page-dressed-the-guard
 CLEAN |
