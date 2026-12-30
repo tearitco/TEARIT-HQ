@@ -47,3 +47,5 @@ VERB | ransom | yes | ui | ransom.pick | let them be bought back
 VERB | release | yes | ui | release.pick | let them go, and be spoken well of
 VERB | execute | yes | ui | execute.pick | a grave act: favour, unrest, revenge, and no quarter for you
 VERB | convert | yes | ui | convert.pick | ask them to join your banner (once a day)
+VERB | approach | yes | ui | approach.pick | work on a prisoner's will, once a day
+VERB | train | yes | ui | train.pick | teach your own soldiers, once a day each

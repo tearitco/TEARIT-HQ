@@ -1,0 +1,4 @@
+# for the harsh path: no will needed to ask
+RULE | capture_pct | 100
+RULE | convert_needs_will | 0
+INCLUDE | world.pdl

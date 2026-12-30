@@ -17,6 +17,8 @@ PHASE | night | 75 | 130
 COST | go | 1
 COST | clash | 1
 COST | rest | 1
+COST | approach | 1
+COST | train | 1
 # RACE | id | name | one line   (chosen once, first move of a game)
 RACE | lampfolk | The Lampfolk | Keepers of the muster roll.
 RACE | stonekin | The Stonekin | Slow people out of the deep quarries.

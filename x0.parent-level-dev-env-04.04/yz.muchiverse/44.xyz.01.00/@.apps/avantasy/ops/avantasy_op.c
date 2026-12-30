@@ -24,7 +24,7 @@ typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, 
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
 static int cur, shared_world;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge; } S;
+    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge, worked[FOES], taught[MAXR]; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -196,6 +196,7 @@ static void dump(void) {
 #include "factions.h"
 static void offer(const char *cmd, const char *arg, const char *label);
 static void captive_choices(void);
+static void will_choices(void);
 #include "deals.h"
 #include "trade.h"
 #include "captives.h"
@@ -321,6 +322,7 @@ static int act(const char *cmd, const char *arg, int say) {
     { int rc = deal_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = trade_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = captive_act(cmd, arg, say); if (rc >= 0) return rc; }
+    { int rc = will_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = faction_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
@@ -343,6 +345,7 @@ static void choices(void) {
     offer("open", "chest", "Open the chest");
     deal_choices();
     captive_choices();
+    will_choices();
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) { snprintf(t, sizeof t, "Claim the deed: %.80s", W[i].c); offer("deed", W[i].a, t); }
     if (!strcmp(W[S.room].a, "lamphall")) for (int i = 0; i < nw; i++) if (is(&W[i], "FACTION")) for (int j = 0; j < nw; j++) if (is(&W[j], "TERM") && strcmp(W[j].a, "war") && strcmp(W[j].a, "demand")) { char x[80]; snprintf(x, sizeof x, "%.30s %.30s", W[i].a, W[j].a); snprintf(t, sizeof t, "Offer %.40s: %.60s", W[i].b, W[j].e); offer("offer", x, t); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, W[S.room].a)) { Row *to = find("ROOM", W[i].c); snprintf(t, sizeof t, "March %s to %s", W[i].b, to ? to->b : W[i].c); offer("go", W[i].b, t); }

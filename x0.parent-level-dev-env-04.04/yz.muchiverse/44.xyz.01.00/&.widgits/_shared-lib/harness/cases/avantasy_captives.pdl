@@ -30,19 +30,19 @@ EXPECT_OUT | PRISONERS 6 of Bog Raiders | the-beaten-are-taken
 RUN | ./a.bin | many.pdl | a.txt | convert | nobody
 EXPECT_EXIT | 3 | NEGATIVE-no-such-prisoners
 RUN | ./a.bin | many.pdl | a.txt | convert | raiders
-EXPECT_OUT | 3 join as Turned Blades, 3 still refuse | some-join-some-refuse
+EXPECT_OUT | 4 join as Turned Blades, 2 still refuse | some-join-some-refuse
 RUN | ./a.bin | many.pdl | a.txt | status
-EXPECT_OUT | troops=42 | they-stand-in-your-army
+EXPECT_OUT | troops=43 | they-stand-in-your-army
 RUN | ./a.bin | many.pdl | a.txt | convert | raiders
 EXPECT_EXIT | 3 | NEGATIVE-asked-once-a-day
 RUN | ./a.bin | many.pdl | a.txt | recruit | turned
 EXPECT_EXIT | 3 | NEGATIVE-not-to-be-hired
 RUN | ./a.bin | many.pdl | a.txt | captives
-EXPECT_OUT | HELD raiders: 3 of Bog Raiders, ransom 18 gold | the-rest-are-held
+EXPECT_OUT | HELD raiders: 2 of Bog Raiders, will 40, ransom 12 gold | the-rest-are-held
 RUN | ./a.bin | many.pdl | a.txt | ransom | raiders
-EXPECT_OUT | for 18 gold | ransomed
+EXPECT_OUT | for 12 gold | ransomed
 RUN | ./a.bin | many.pdl | a.txt | status
-EXPECT_OUT | gold=138 | ransom-paid
+EXPECT_OUT | gold=132 | ransom-paid
 RUN | ./a.bin | many.pdl | a.txt | captives
 EXPECT_OUT | No prisoners are held | none-left
 # release is spoken well of

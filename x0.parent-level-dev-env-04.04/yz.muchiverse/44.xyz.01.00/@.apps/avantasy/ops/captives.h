@@ -15,7 +15,7 @@ static void all_favour(int by) { for (int i = 0; i < nw; i++) if (is(&W[i], "FAC
 /* the chance in 100 that one of them will join: their people, the King's favour among the factions, and whether anyone here goes hungry */
 static int join_chance(const Row *c) { int v = atoi(c->f) + mean_standing() / rule("convert_standing_div") - (S.unfed || S.starved ? rule("convert_hunger_pen") : 0); return v < 0 ? 0 : v > 100 ? 100 : v; }
 static void captives_show(void) { if (!captives_total()) { puts("No prisoners are held."); return; }
-    for (int k = 0; k < FOES; k++) if (S.capn[k]) { Row *c = captive_of(k); printf("HELD %s: %d of %s, ransom %d gold%s\n", c->b, S.capn[k], c->c, S.capn[k] * atoi(c->e), S.starved ? ", hungry" : ""); } }
+    for (int k = 0; k < FOES; k++) if (S.capn[k]) { Row *c = captive_of(k); printf("HELD %s: %d of %s, will %d, ransom %d gold%s\n", c->b, S.capn[k], c->c, S.will[k], S.capn[k] * atoi(c->e), S.starved ? ", hungry" : ""); } }
 /* returns -1 when the command is not one of these */
 static int captive_act(const char *cmd, const char *arg, int say) {
     char a[64] = "", b[64] = ""; sscanf(arg, "%63s %63s", a, b);
@@ -28,9 +28,11 @@ static int captive_act(const char *cmd, const char *arg, int say) {
         if (say) printf("EXECUTED %d of %s. Favour %d with every faction, unrest %d. No quarter will be given to you, and they will come for revenge.\n", n, c->c, rule("execute_favour"), S.unrest);
         return 0; }
     /* convert */
+    if (rule("convert_needs_will") && S.will[k] > 0) { if (say) printf("REFUSED their will is not spent (%d): find what reaches them\n", S.will[k]); return 3; }
     if (S.parleyed[k] == S.t / watches() + 1) return no(say, "you have already asked them today");
-    int joined = n * join_chance(c) / 100, turned = (n - joined) * rule("betray_pct") / 100, space = command_cap() - S.troops - coming() - away();
-    Row *u = find("UNIT", S.harshed[k] ? "broken" : "turned"); if (!u) return no(say, "there is no place for them in your army");
+    int joined = (n * join_chance(c) + 50) / 100, turned = (n - joined) * rule("betray_pct") / 100, space = command_cap() - S.troops - coming() - away();
+    Row *u = NULL; for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].b, S.harshed[k] ? "broken" : "turned")) u = &W[i];
+    if (!u) return no(say, "there is no place for them in your army");
     if (joined > space) joined = space < 0 ? 0 : space;
     S.parleyed[k] = S.t / watches() + 1; S.n[u - W] += joined; S.capn[k] -= joined + turned; count();
     int stolen = turned * rule("betray_gold"); if (stolen > S.gold) stolen = S.gold; S.gold -= stolen;
@@ -41,3 +43,32 @@ static void captive_choices(void) { char t[200];
         snprintf(t, sizeof t, "Ask %.60s to join you", c->c); offer("convert", c->b, t);
         snprintf(t, sizeof t, "Ransom %.60s (%d gold)", c->c, S.capn[k] * atoi(c->e)); offer("ransom", c->b, t);
         snprintf(t, sizeof t, "Release %.60s", c->c); offer("release", c->b, t); } }
+/* WILL: the King chooses an approach; the temperament decides what it does. Harsh methods are one plain choice with a lasting cost. */
+static int temper_shift(const Row *t, const char *way) { const char *v = !strcmp(way, "teach") ? t->c : !strcmp(way, "feed") ? t->d : !strcmp(way, "entertain") ? t->e : !strcmp(way, "labour") ? t->f : t->g; return atoi(v); }
+static int will_act(const char *cmd, const char *arg, int say) {
+    char a[64] = "", b[64] = ""; sscanf(arg, "%63s %63s", a, b);
+    if (!strcmp(cmd, "train")) { Row *u = unit(a), *l = find("LESSON", b); if (!u || S.n[u - W] <= 0) return no(say, "no such unit of yours stands here"); if (!l) return no(say, "train <unit> drill or letters");
+        int at = (int)(u - W), day = S.t / watches() + 1; if (S.taught[at] == day) return no(say, "they have had their lesson today"); if (S.gold < atoi(l->c)) return no(say, "not enough gold");
+        S.gold -= atoi(l->c); S.xp[at] += atoi(l->d); S.taught[at] = day; if (say) printf("TRAINED %s: %s, experience %d, level %d\n", u->c, l->b, S.xp[at], level_at(u->d, S.xp[at]));
+        pass(cmd, say); return 0; }
+    if (strcmp(cmd, "approach")) return -1;
+    int k = captive_no(a); if (k < 0) return no(say, "you hold no such prisoners (type captives)"); Row *c = captive_of(k), *way = find("APPROACH", b), *t = find("TEMPER", c->d);
+    if (!way) return no(say, "approach <who> teach, feed, entertain, labour or harsh");
+    if (!t) { fprintf(stderr, "no TEMPER %s\n", c->d); exit(2); }
+    int day = S.t / watches() + 1, n = S.capn[k], gold = atoi(way->c), food = atoi(way->d) * n;
+    if (S.worked[k] == day) return no(say, "you have already worked on them today");
+    if (S.gold < gold) return no(say, "not enough gold");
+    if (S.food < food) return no(say, "not enough rations");
+    S.gold += atoi(way->e) * n - gold; S.food -= food; S.worked[k] = day;
+    int shift = temper_shift(t, way->a); S.will[k] += shift; if (S.will[k] < 0) S.will[k] = 0; if (S.will[k] > 100) S.will[k] = 100;
+    if (say) printf("%s (%s): %s. Will %d\n", way->b, c->c, shift < 0 ? "something gives" : shift > 0 ? "they harden" : "nothing stirs", S.will[k]);
+    if (say && shift < 0 && strcmp(way->a, "harsh")) printf("LEARNED %s: %s\n", c->c, t->b);
+    if (!strcmp(way->a, "harsh")) { S.harshed[k] = 1; all_favour(rule("harsh_favour")); S.unrest += rule("harsh_unrest"); clamp_unrest();
+        if (say) printf("It is not forgotten: favour %d with every faction, unrest %d. Whoever joins after this joins broken.\n", rule("harsh_favour"), S.unrest);
+        if (S.unrest >= rule("revolt_unrest")) { int gone = (S.capn[k] * rule("revolt_escape_pct") + 99) / 100; S.capn[k] -= gone; int before = S.troops; suffer((S.troops * rule("captive_revolt_troop_pct") + 99) / 100, 0); count();
+            if (say) printf("REVOLT %d prisoners break free and %d of your soldiers are lost\n", gone, before - S.troops); } }
+    pass(cmd, say);
+    return 0; }
+static void will_choices(void) { char t[200], x[120];
+    for (int k = 0; k < FOES; k++) if (S.capn[k]) { Row *c = captive_of(k); for (int i = 0; i < nw; i++) if (is(&W[i], "APPROACH")) { snprintf(t, sizeof t, "%.60s: %.60s", W[i].b, c->c); snprintf(x, sizeof x, "%.40s %.40s", c->b, W[i].a); offer("approach", x, t); } }
+    for (int i = 0; i < nw; i++) if (standing(&W[i]) && atoi(rank_of(&W[i])->c) == 1) { snprintf(t, sizeof t, "Drill %.60s", W[i].c); snprintf(x, sizeof x, "%.40s drill", W[i].b); offer("train", x, t); } }

@@ -1,0 +1,81 @@
+RESULTS | ../results/avantasy_will.txt
+CASE    | avantasy_will
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/ops/factions.h | factions.h
+COPY | @.apps/avantasy/ops/levels.h | levels.h
+COPY | @.apps/avantasy/ops/deals.h | deals.h
+COPY | @.apps/avantasy/ops/players.h | players.h
+COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
+COPY | @.apps/avantasy/data/roam.pdl | roam.pdl
+COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/will.pdl | will.pdl
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/harsh.pdl | harsh.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | a.bin | a.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_deals/revolt.pdl | revolt.pdl
+# will: only what reaches their temperament lowers it (Bog Raiders are greedy: labour +10, feed -20; will 40)
+RUN | ./a.bin | will.pdl | a.txt | race | lampfolk
+RUN | ./a.bin | will.pdl | a.txt | go | east
+RUN | ./a.bin | will.pdl | a.txt | clash
+RUN | ./a.bin | will.pdl | a.txt | convert | raiders
+EXPECT_EXIT | 3 | NEGATIVE-will-not-spent
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | sing
+EXPECT_EXIT | 3 | NEGATIVE-unknown-approach
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | labour
+EXPECT_OUT | they harden. Will 50 | the-wrong-way-hardens
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | feed
+EXPECT_EXIT | 3 | NEGATIVE-once-a-day
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | feed
+EXPECT_OUT | something gives. Will 30 | the-right-way
+EXPECT_OUT | LEARNED Bog Raiders: they weigh everything | the-temperament-is-discovered
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | feed
+EXPECT_OUT | Will 10 | day-three
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | rest
+RUN | ./a.bin | will.pdl | a.txt | approach | raiders | feed
+EXPECT_OUT | Will 0 | spent
+RUN | ./a.bin | will.pdl | a.txt | convert | raiders
+EXPECT_OUT | 4 join as Turned Blades, 2 still refuse | they-join
+RUN | ./a.bin | will.pdl | a.txt | status
+EXPECT_OUT | troops=43 | in-your-army
+# your own soldiers are taught
+RUN | ./a.bin | will.pdl | a.txt | train | warden | drill
+EXPECT_OUT | TRAINED Lamp Wardens: Drill in the yard, experience 40 | drilled
+RUN | ./a.bin | will.pdl | a.txt | train | warden | drill
+EXPECT_EXIT | 3 | NEGATIVE-one-lesson-a-day
+RUN | ./a.bin | will.pdl | a.txt | train | nobody | drill
+EXPECT_EXIT | 3 | NEGATIVE-no-such-unit
+# harsh methods: one plain choice, a lasting cost, and broken recruits
+RUN | ./a.bin | harsh.pdl | b.txt | race | lampfolk
+RUN | ./a.bin | harsh.pdl | b.txt | go | east
+RUN | ./a.bin | harsh.pdl | b.txt | clash
+RUN | ./a.bin | harsh.pdl | b.txt | approach | raiders | harsh
+EXPECT_OUT | favour -10 with every faction, unrest 10 | the-cost
+RUN | ./a.bin | harsh.pdl | b.txt | factions
+EXPECT_OUT | the Barley Freeholders, standing -10 | favour-lost
+RUN | ./a.bin | harsh.pdl | b.txt | convert | raiders
+EXPECT_OUT | 3 join as Broken Recruits | they-fight-badly
+# pushed too far, they rise
+RUN | ./a.bin | revolt.pdl | c.txt | race | lampfolk
+RUN | ./a.bin | revolt.pdl | c.txt | go | east
+RUN | ./a.bin | revolt.pdl | c.txt | clash
+RUN | ./a.bin | revolt.pdl | c.txt | approach | raiders | harsh
+EXPECT_OUT | REVOLT 3 prisoners break free and 4 of your soldiers are lost | revolt
+RUN | ./a.bin | revolt.pdl | c.txt | status
+EXPECT_OUT | troops=35 | the-loss-stays
+CLEAN |
