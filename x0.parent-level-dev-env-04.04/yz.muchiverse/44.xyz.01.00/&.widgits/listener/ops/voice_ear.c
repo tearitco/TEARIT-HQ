@@ -316,6 +316,7 @@ int main(int c, char **v) {
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
+    if (c > 1 && !strcmp(v[1], "mic")) { char p[PL + 16]; snprintf(p, sizeof p, "%s/mic.off", g_data); mkdir(g_data, 0700); if (unlink(p)) { FILE *f = fopen(p, "w"); if (f) fclose(f); } return 0; }      /* the listening strip: microphone off and on. The ear stays running (never drop the listener); while off, what it reads is thrown away unheard */
     if (c > 4 && !strcmp(v[1], "say")) return typed_line(v[c - 1]);                          /* the cli_io: `voice_ear say <package> <house> <text>` */
     if (c > 1 && !strcmp(v[1], "help")) return typed_line("/help");
     if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
@@ -362,6 +363,7 @@ int main(int c, char **v) {
         ssize_t r = read(fd[0], (char *)ch + have, sizeof ch - have);
         if (r <= 0) { if (talk) flush = 1; else break; } else { have += (size_t)r; if (have < sizeof ch) continue; have = 0; got = 1; }
         if (got) {
+            { char off[PL + 16]; snprintf(off, sizeof off, "%s/mic.off", g_data); if (!access(off, F_OK)) { talk = real = beeped = 0; n = np = above = quiet = 0; light("vl-off", "MICROPHONE OFF - CLICK TO TURN ON", 0); continue; } }
             if (playing()) { said = now(); mute = 1; } else if (mute && now() - said > 0.7) { mute = 0; np = 0; above = 0; }
             if (mute) { if (talk) flush = 1; light("vl-say", "HOUSE VOICE IS TALKING", 0); }
             else {

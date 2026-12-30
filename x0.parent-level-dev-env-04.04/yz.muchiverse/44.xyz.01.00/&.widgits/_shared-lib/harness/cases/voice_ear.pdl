@@ -33,6 +33,14 @@ EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
 EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
 CASE | names-and-pauses
 # HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
+# the microphone button (JB 2026-12-30): off = nothing is heard or sent, the ear keeps running; the command toggles both ways
+RUN | sh | -c | rm -f $T/calls.txt; touch $T/data/mic.off; $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh; rm $T/data/mic.off; echo calls=$(cat $T/calls.txt 2>/dev/null \p wc -l)
+EXPECT_OUT | calls=0 | NEGATIVE-with-the-microphone-off-nothing-reaches-the-hearing
+RUN | sh | -c | rm -f $T/calls.txt; $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh; echo calls=$(cat $T/calls.txt 2>/dev/null \p wc -l)
+EXPECT_OUT | calls=2 | CONTROL-with-it-on-the-same-sound-is-heard
+RUN | sh | -c | mkdir -p $T/h/.local/share/house-listener; M=$T/h/.local/share/house-listener/mic.off; HOME=$T/h $T/ear mic; test -e $M && echo WENT-OFF; HOME=$T/h $T/ear mic; test -e $M \p\p echo WENT-ON
+EXPECT_OUT | WENT-OFF | the-button-turns-it-off
+EXPECT_OUT | WENT-ON | and-on-again
 SCRATCH |
 MKDIR | data
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype

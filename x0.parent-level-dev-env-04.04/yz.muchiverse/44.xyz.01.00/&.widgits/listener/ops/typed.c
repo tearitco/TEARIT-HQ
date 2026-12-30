@@ -7,6 +7,13 @@ static void typed_log(const char *line, const char *result) {
     rows_append(p, row);
 }
 static void typed_chat(const char *who, const char *text) { char row[1200]; snprintf(row, sizeof row, "%ld|%s|%.1100s\n", (long)time(NULL), who, text); char p[PL + 16]; snprintf(p, sizeof p, "%s/heard.txt", g_data); rows_append(p, row); }
+/* letters apart (JB 2026-12-30: "it should respond even in misspelling"): inserts, drops and swaps of single letters */
+static int typed_apart(const char *a, const char *b) {
+    int m = (int)strlen(a), n = (int)strlen(b), row[40]; if (m > 31 || n > 31) return 99;
+    for (int j = 0; j <= n; j++) row[j] = j;
+    for (int i = 1; i <= m; i++) { int diag = row[0]; row[0] = i; for (int j = 1; j <= n; j++) { int up = row[j], v = diag + (a[i - 1] != b[j - 1]); if (row[j - 1] + 1 < v) v = row[j - 1] + 1; if (up + 1 < v) v = up + 1; diag = up; row[j] = v; } }
+    return row[n];
+}
 static const char *typed_run(const char *line, char *res, size_t cap) {
     char name[32] = "", arg[32] = "", p[PL + 80], l[300], does[16] = "", args[64] = ""; int help = 0;
     sscanf(line + 1, "%31s %31s", name, arg);
@@ -14,6 +21,11 @@ static const char *typed_run(const char *line, char *res, size_t cap) {
     if (!f) { snprintf(res, cap, "not run: commands.pdl is missing"); return res; }
     while (fgets(l, sizeof l, f)) { char n[32], d[16], a[64];
         if (sscanf(l, "CMD | %31s | %15s | %63[^|\n]", n, d, a) == 3 && !strcmp(n, name)) { snprintf(does, sizeof does, "%s", d); snprintf(args, sizeof args, "%s", a); break; } }
+    if (!does[0]) {      /* no exact name: the one close enough, if only one is */
+        int best = 99, ties = 0, lim = strlen(name) >= 4 ? 2 : 1; char bn[32] = ""; rewind(f);
+        while (fgets(l, sizeof l, f)) { char n[32], d[16], a[64]; if (sscanf(l, "CMD | %31s | %15s | %63[^|\n]", n, d, a) != 3) continue; int k = typed_apart(name, n); if (k < best) { best = k; ties = 0; snprintf(bn, sizeof bn, "%s", n); snprintf(does, sizeof does, "%s", d); snprintf(args, sizeof args, "%s", a); } else if (k == best) ties = 1; }
+        if (best > lim || ties) does[0] = 0; else { char t[120]; snprintf(t, sizeof t, "read /%.31s as /%.31s", name, bn); typed_chat("said-house", t); }
+    }
     if (!does[0]) { fclose(f); snprintf(res, cap, "unknown command /%.31s - type /help", name); typed_chat("said-jb", line); typed_chat("said-house", res); return res; }
     char dir[PL + 8]; snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (q) *q = 0; }
     snprintf(of_terra_flag, sizeof of_terra_flag, "%.4000s/terra_view.on", dir);

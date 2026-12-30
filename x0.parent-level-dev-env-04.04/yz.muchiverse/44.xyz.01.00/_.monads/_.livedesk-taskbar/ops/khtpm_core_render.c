@@ -4400,7 +4400,7 @@ static int click_focus_then_activate(Elem *hit) {
         return 1;
     }
     /* overlay chrome buttons (ov-min "_" / ov-close "x") act on ONE click, like a window's own chrome buttons */
-    if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close")) {
+    if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close") || elem_has_class(hit, "one-click")) {      /* one-click: opt-in, a button that presses on the first click, as a typing line arms on it */
         g_focus_nav = hit->nav_index;
         return 1;
     }
@@ -7374,7 +7374,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
         css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
         for (k = 0; k < ov->n_children; k++) {
             Elem *it = ov->children[k];
-            if (pin_i >= 0 && elem_has_class(it, "ov-foot") && (strcmp(it->tag, "text") == 0 || strcmp(it->tag, "cli_io") == 0)) { n_ft++; continue; }
+            if (pin_i >= 0 && elem_has_class(it, "ov-foot") && (strcmp(it->tag, "text") == 0 || strcmp(it->tag, "cli_io") == 0 || strcmp(it->tag, "item") == 0)) { n_ft++; continue; }
             if (strcmp(it->tag, "text") == 0) { if (elem_has_class(it, "ov-scrolltext")) n_st++; else n_tx++; continue; }      /* 2026-11-04: ov-scrolltext = a text row that scrolls with the bar (chat history), see the ov-scroll block below */
             if (strcmp(it->tag, "cli_io") == 0) { n_cl++; continue; }
             if (strcmp(it->tag, "item") == 0 && (elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;   /* placed by kh_ov_min_place */
@@ -7446,7 +7446,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             for (k = 0; k < ov->n_children; k++) {
                 Elem *it = ov->children[k];
                 int is_st = strcmp(it->tag, "text") == 0 && elem_has_class(it, "ov-scrolltext");
-                if (!is_st && (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;
+                if (!is_st && (strcmp(it->tag, "item") != 0 || elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close") || (pin_i >= 0 && elem_has_class(it, "ov-foot")))) continue;
                 if (scr && (idx < sc0 || idx >= sc0 + n_vis)) { it->x = x0 + pad4; it->y = -100000; it->w = 0; it->h = 0; it->nav_index = 0; idx++; continue; }
                 if (is_st) css_compute_style(&g_sheet, it->tag, it->id, it->classes, it->n_classes, 0, &it->style);
                 it->x = x0 + pad4; it->y = scr ? items_top + (idx - sc0) * per : yy; it->w = colw - 2 * pad4 - bar_w; it->h = is_st ? rowh : itemh;
@@ -7461,11 +7461,11 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
                 if (foot) { if (!n_ft) break; yy = y0 + hh - pad4 - n_ft * rowh; }
                 for (k = 0; k < ov->n_children; k++) {
                     Elem *t = ov->children[k];
-                    int is_cl = strcmp(t->tag, "cli_io") == 0, is_ft = pin_i >= 0 && elem_has_class(t, "ov-foot") && (is_cl || strcmp(t->tag, "text") == 0);
+                    int is_cl = strcmp(t->tag, "cli_io") == 0, is_ft = pin_i >= 0 && elem_has_class(t, "ov-foot") && (is_cl || strcmp(t->tag, "text") == 0 || strcmp(t->tag, "item") == 0);
                     if (foot ? !is_ft : (!is_cl || is_ft)) continue;
                     css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
                     t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh;
-                    if (is_cl) { t->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = t; } else t->nav_index = 0;
+                    if (is_cl || strcmp(t->tag, "item") == 0) { t->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = t; } else t->nav_index = 0;
                     yy += rowh;
                 }
             }

@@ -55,3 +55,4 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .pchq-menu-active { background-color: #2f5f8f; color: #ffffff; }
 .quiet { color: #888888; }
 .vl-say-line { background-color: #1d2027; color: #ffffff; }
+.vl-off { background-color: #4b1d1d; color: #ffb4b4; }

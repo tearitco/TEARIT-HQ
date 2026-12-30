@@ -31,20 +31,23 @@ EXPECT_NOFILE | &.hq-apps/voice-light/state/terra_view.on | HAND-/chart-goes-bac
 RUN | sh | $T/say.sh | /nope; touch $T/pwned
 EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-house\punknown command /nope; - type /help | NEGATIVE-unknown-is-a-visible-reason
 EXPECT_NOFILE | pwned | NEGATIVE-never-a-shell
+# a misspelled command still runs, and says how it was read (JB 2026-12-30)
+RUN | sh | $T/say.sh | /hlep
+EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-house\pread /hlep as /help | HAND-a-typo-is-understood-and-said
 RUN | sh | $T/say.sh | /help
 EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-house\p/view - view: y first | HAND-/help-lists-the-table
 EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-jb\p/help | HAND-the-command-line-is-JB's-own
 RUN | grep | -c | \psaid-jb\p/ | $T/.local/share/house-listener/heard.txt
-EXPECT_OUT_IS | 6 | HAND-six-command-lines
+EXPECT_OUT_IS | 7 | HAND-seven-command-lines-with-the-misspelled-one
 RUN | grep | -c | \pclaude\p/ | $T/.local/share/house-listener/heard.txt
 EXPECT_OUT_IS | 0 | NEGATIVE-no-command-is-addressed-to-the-Boss
 RUN | grep | -c | . | $T/.local/share/house-listener/typed.txt
-EXPECT_OUT_IS | 8 | HAND-every-typed-line-is-recorded-with-its-result
+EXPECT_OUT_IS | 9 | HAND-every-typed-line-is-recorded-with-its-result
 RUN | stat | -c | %a | $T/.local/share/house-listener/typed.txt
 EXPECT_OUT_IS | 600 | HAND-the-record-is-private
 RUN | sh | $T/say.sh |    
 RUN | grep | -c | . | $T/.local/share/house-listener/typed.txt
-EXPECT_OUT_IS | 8 | NEGATIVE-an-empty-line-is-nothing
+EXPECT_OUT_IS | 9 | NEGATIVE-an-empty-line-is-nothing
 # the window: the running ear writes the chat and the top bar
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1 | $T/quiet.wav
 RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
