@@ -4,6 +4,7 @@ CASE    | job
 SCRATCH |
 # the older steps test the free list alone
 ENV | OC_JOB_FALLBACK | off
+ENV | OC_JOB_SLOTS | 16
 MKDIR | h
 MKDIR | h/work
 WRITE | h/work/task.txt | make the file\n
@@ -37,4 +38,9 @@ ENV | OC_JOB_FALLBACK | sh -c 'echo NO > {dir}/{out}'
 RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | fb.pdl | run | $T/h
 EXPECT_EXIT | 1 | NEGATIVE-a-bad-fallback-is-still-judged
 ENV | OC_JOB_FALLBACK | off
+# ROTATE: two machines (stubs). model a runs on the first and fails, model b runs on the second and passes
+WRITE | rot.pdl | JOB \p demo \p a,b \p 20 \p work/task.txt \p result.txt\nJUDGE \p grep -q GOOD result.txt\nWORKER \p sh -c 'true'\nWORKER \p sh -c 'echo GOOD > {dir}/{out}'\n
+RUN | $HOUSE/&.widgits/_shared-lib/ops/+x/oc_job_op.+x | rot.pdl | run | $T/h
+EXPECT_EXIT | 0 | the-second-machine-is-tried
+EXPECT_OUT | model=b | with-the-second-model
 CLEAN |

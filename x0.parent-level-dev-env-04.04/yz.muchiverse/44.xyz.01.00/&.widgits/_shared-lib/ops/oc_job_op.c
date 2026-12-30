@@ -6,6 +6,8 @@
  *   INPUT  | path relative to the house (a copy lands in the scratch folder under its base name; never xyzfs/users, .git, '..' or an absolute path)
  *   JUDGE  | shell command run in the scratch folder (env HOUSE, SCRATCH, OUT); exit 0 = accept (a compile line, a harness case)
  *   WORKER | command template, default: timeout {timeout} nice -n 15 opencode run -m {model} --dir {dir} "Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory."   (placeholders {model} {dir} {out} {timeout}; a test uses a stub)
+ * ROTATE (JB 2026-12-30): several WORKER rows = several machines; attempt k runs model k on machine k (both wrap), at least every model once and every machine once. With no WORKER row, or only ssh ones, the machines of
+ *   &.widgits/_shared-lib/oc_machines.pdl are used too (MACHINE | name | command). A local or stub WORKER is left alone.
  * FALLBACK (JB 2026-12-30: "have a subagent haiku write them when one fails, always"): after the last listed model fails, one more try with Haiku (model name "haiku" in the output and JOBROW). It may only Read and Write in the
  *   scratch folder; the same JUDGE decides. Env OC_JOB_FALLBACK: a command template replaces the default ({dir} {out} {timeout}), "off" disables it (tests).
  * Output lines: PERCENT 25 task written | PERCENT 50 model <m> | PERCENT 75 output exists | PERCENT 100 judged ok | ACCEPTED <path> model=<m> | MODEL_FAILED <m> <why> | FAILED all models, scratch=<dir>.
@@ -22,6 +24,8 @@
 #include <sys/stat.h>
 #include <time.h>
 #define MI 24
+#define MW 6
+static char wk[MW][1200]; static int nwk;
 static char jname[80], models[900], taskf[300], outf[80], worker[1200], judge[1200], inp[MI][300]; static int tmo = 240, ninp;
 static void trim(char *s) { char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\n' || e[-1] == '\r')) *--e = 0; char *b = s; while (*b == ' ') b++; if (b != s) memmove(s, b, strlen(b) + 1); }
 static int load(const char *p) {
@@ -31,7 +35,7 @@ static int load(const char *p) {
         if (!strcmp(g[0], "JOB") && k >= 6) { snprintf(jname, sizeof jname, "%.79s", g[1]); snprintf(models, sizeof models, "%.299s", g[2]); tmo = atoi(g[3]); snprintf(taskf, sizeof taskf, "%.299s", g[4]); snprintf(outf, sizeof outf, "%.79s", g[5]); }
         else if (!strcmp(g[0], "INPUT") && k >= 2 && ninp < MI) snprintf(inp[ninp++], 300, "%.299s", g[1]);
         else if (!strcmp(g[0], "JUDGE") && k >= 2) { char *r = ln + (g[1] - ln); snprintf(judge, sizeof judge, "%.1199s", r); }
-        else if (!strcmp(g[0], "WORKER") && k >= 2) { char *r = ln + (g[1] - ln); snprintf(worker, sizeof worker, "%.1199s", r); } }
+        else if (!strcmp(g[0], "WORKER") && k >= 2) { char *r = ln + (g[1] - ln); snprintf(worker, sizeof worker, "%.1199s", r); if (nwk < MW) snprintf(wk[nwk++], 1200, "%.1199s", r); } }
     fclose(f); return jname[0] && taskf[0] && outf[0] && models[0] && tmo > 0; }
 static int safe_rel(const char *p) { return p[0] && p[0] != '/' && !strstr(p, "..") && !strchr(p, '\'') && !strstr(p, "xyzfs/users") && !strstr(p, ".git"); }
 static void subst(char *o, size_t n, const char *tpl, const char *model, const char *dir) {
@@ -60,6 +64,14 @@ int main(int argc, char **argv) {
     if (!load(argv[1])) { fprintf(stderr, "oc_job_op: bad recipe\n"); return 2; }
     const char *house = argv[3]; if (strchr(house, '\'') || strchr(jname, '\'') || strchr(models, '\'') || strchr(outf, '/') || strchr(outf, '\'')) { fprintf(stderr, "oc_job_op: unsafe name or path\n"); return 2; }
     if (!safe_rel(taskf)) { fprintf(stderr, "oc_job_op: unsafe task path\n"); return 2; } for (int i = 0; i < ninp; i++) if (!safe_rel(inp[i])) { fprintf(stderr, "oc_job_op: unsafe INPUT %s\n", inp[i]); return 2; }
+    { int remote_only = 1; for (int i = 0; i < nwk; i++) if (!strstr(wk[i], "ssh ")) remote_only = 0;
+      char mp[900], ln[2000]; snprintf(mp, sizeof mp, "%s/&.widgits/_shared-lib/oc_machines.pdl", house); FILE *mf = remote_only ? fopen(mp, "r") : NULL;
+      while (mf && fgets(ln, sizeof ln, mf)) { if (strncmp(ln, "MACHINE | ", 10)) continue; char *cmdp = strstr(ln + 10, " | "); if (!cmdp) continue; cmdp += 3; trim(cmdp);
+          const char *at = strchr(cmdp, '@'); char host[64] = ""; if (at) sscanf(at + 1, "%63[0-9A-Za-z._-]", host);
+          int have = 0; for (int i = 0; i < nwk; i++) if (host[0] && strstr(wk[i], host)) have = 1;
+          if (!have && nwk < MW) snprintf(wk[nwk++], 1200, "%.1199s", cmdp); }
+      if (mf) fclose(mf);
+      if (nwk) snprintf(worker, sizeof worker, "%s", wk[0]); }
     if (!worker[0]) snprintf(worker, sizeof worker, "timeout {timeout} nice -n 15 opencode run -m {model} --dir {dir} \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\"");
     if (!strcmp(argv[2], "plan")) { printf("job %s models %s timeout %d task %s out %s\n", jname, models, tmo, taskf, outf); for (int i = 0; i < ninp; i++) printf("input %s\n", inp[i]); printf("judge %s\n", judge[0] ? judge : "(none: output existence only)"); return 0; }
     if (strcmp(argv[2], "run")) { fprintf(stderr, "usage: oc_job_op <recipe.pdl> plan|run <house>\n"); return 2; }
@@ -76,8 +88,11 @@ int main(int argc, char **argv) {
     char ml[900]; snprintf(ml, sizeof ml, "%s", models); char outp[600]; snprintf(outp, sizeof outp, "%s/%s", sc, outf);
     const char *fb = getenv("OC_JOB_FALLBACK"); if (!fb || !fb[0]) fb = "timeout {timeout} nice -n 15 claude -p \"Read TASK.txt in the current directory and carry it out exactly. Create {out} in the current directory.\" --model haiku --setting-sources \"\" --strict-mcp-config --tools \"Read,Write\" --permission-mode acceptEdits </dev/null";
     if (strcmp(fb, "off")) { size_t l = strlen(ml); snprintf(ml + l, sizeof ml - l, ",haiku:fallback"); }
-    for (char *m = strtok(ml, ","); m; m = strtok(NULL, ",")) { char w[2600], cmd[3200]; trim(m); if (strchr(m, '\'')) continue;
-        const char *tpl = worker; if (!strcmp(m, "haiku:fallback")) { tpl = fb; m = "haiku"; }
+    char *lst[64]; int nl = 0, hk = 0; for (char *m = strtok(ml, ","); m && nl < 60; m = strtok(NULL, ",")) { trim(m); if (strchr(m, '\'')) continue; if (!strcmp(m, "haiku:fallback")) hk = 1; else lst[nl++] = m; }
+    int tries = nl > nwk ? nl : nwk; if (!nl) tries = 0;
+    for (int k = 0; k < tries + hk; k++) { char w[2600], cmd[3200]; const char *m = k < tries ? lst[k % nl] : "haiku"; const char *tpl = k < tries ? (nwk ? wk[k % nwk] : worker) : fb;
+        if (k < tries && nwk) snprintf(worker, sizeof worker, "%s", tpl);      /* the machine of THIS try, for the job row */
+        if (k >= tries) snprintf(worker, sizeof worker, "local haiku");
         printf("PERCENT 50 model %s\n", m); fflush(stdout); unlink(outp); subst(w, sizeof w, tpl, m, sc);
         snprintf(cmd, sizeof cmd, "cd '%s' && %s >worker_%d.log 2>&1", sc, w, ++attempt); struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0); int wr = system(cmd); (void)wr; clock_gettime(CLOCK_MONOTONIC, &t1); long sec = (long)(t1.tv_sec - t0.tv_sec); if (sec < 0) sec = 0;
         struct stat st; if (stat(outp, &st) || st.st_size == 0) { printf("MODEL_FAILED %s no output\n", m); jobrow(m, sec, "no_output"); continue; }

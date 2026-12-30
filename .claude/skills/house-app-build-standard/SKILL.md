@@ -58,4 +58,4 @@ Then REUSE the data format and the op; extend it (say what it cannot do, with a 
 2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
 3. Only if Haiku fails too: **you** write it yourself.
 The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
-(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)
+(`oc_job_op` does this by itself: machines from `_shared-lib/oc_machines.pdl`, then Haiku, same judge. `OC_JOB_FALLBACK=off` stops the Haiku step.)
