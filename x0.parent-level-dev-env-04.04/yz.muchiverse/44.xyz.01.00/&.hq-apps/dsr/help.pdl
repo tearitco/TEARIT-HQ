@@ -110,7 +110,9 @@ LINE | To buy back an option it sold, press Buy Call or
 LINE | Buy Put Options and pick it from the list.
 PAGE
 LINE | Merger: type the target's symbol, then pick or type the
-LINE | premium. A low one is voted down. Fees are paid either way.
+LINE | premium. A low one is voted down, and so is a buyer much
+LINE | smaller than its target. Fees are paid either way, and the
+LINE | buyer's stock most often falls afterwards.
 LINE | Antitrust may stop it, or ask the target to sell assets
 LINE | first: you then agree or call the merger off.
 PAGE

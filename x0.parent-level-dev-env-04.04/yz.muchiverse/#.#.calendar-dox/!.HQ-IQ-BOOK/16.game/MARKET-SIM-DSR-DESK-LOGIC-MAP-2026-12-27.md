@@ -217,6 +217,7 @@ Fixed on the way: control through companies you control did nothing when you hel
 Buy / Sell: pick a company you control, then the target, then Merger. The review shows fees, the yes vote at 10, 25, 50 and 100 percent premium, and what antitrust will do; then pick an offer.
 From the reference help: premium 5 to 100%; your stock votes for, rivals' against, the public by premium, other companies against under 20%; poor credit or a target near bankruptcy sinks it; antitrust can stop it; fees paid even on failure (40% lost vote, 60% antitrust); only a fair premium when you control the target; a failed try still uses a transaction.
 OURS: fees 1% of the target's market value, public yes 45% plus half the premium, "poor credit" price under 40% of net worth, "near bankruptcy" net worth under 1.00 a share, fair range 20 to 35%, industry sales limit 65/50/40% by the law setting.
+Since rule 8 (new games from 2026-12-30) these are the classic's own: fees (`dsr_mergefee`), votes against (`dsr_mergeno`), what the buyer's stock does afterwards (`dsr_mergeafter`), and the antitrust line (`dsr_trustlimit`, 55%, every company you control counts). The review and the question no longer tell the count of votes. Row 31 of the differences list has the figures.
 
 ## Executive stock options (2026-12-27)
 As chief executive, on the first month of a quarter you may be granted 2-year calls. List Options shows them. "Sell Call" and "Exercise Call" on that company act on them after a year (bought calls are used first).

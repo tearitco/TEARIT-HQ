@@ -1472,23 +1472,61 @@ static void dsr_green(Dsr *d, int a, int h) {
  * 45 percent plus half the premium, "very poor" is a price under 40 percent of net worth, "near bankruptcy" is net worth under 1.00 a share, the fair
  * range is 20 to 35, and the antitrust limit on combined industry sales is 65, 50 or 40 percent by the law setting. */
 static int dsr_share(const Dsr *d, int i);
-static long long dsr_mergefee(const Dsr *d, int b) { return d->co[b].price * d->co[b].shares / 100; }
+/* RULE 8 (new games since 2026-12-30): fees, votes and what is left afterwards as the reference works them out.
+ *   fees     0.6 percent of the target's market value, or 0.3 percent of both together when the buyer is the smaller one; at most about 100 M, which is
+ *            a dollar a share on its standard company, so a dollar on each of our standard number; less the part of the target the buyer holds already.
+ *   votes    dsr_mergeno: how many of the public vote against. A buyer much smaller than its target, one without a year of earnings behind it, a low
+ *            premium and a very poor credit rating all cost votes. A company nobody controls votes yes from a premium of 20 to 74 percent, each its own.
+ *   after    a merger ordered by a player leaves the buyer's stock at 0.80 to 1.05 of its price, by chance; between other companies it stays as it was.
+ * OURS: which chance falls when. Ours holds for a year, for one pair of companies, so asking again the next day is no new throw. */
+static unsigned long long dsr_mergedice(const Dsr *d, int a, int b, int what) { return dsr_mix((unsigned long long)d->seed * 6700417ULL + (unsigned long long)(d->month / 12) * 1000003ULL + (unsigned long long)a * 8191ULL + (unsigned long long)b * 131071ULL + (unsigned long long)what * 524287ULL); }
+static long long dsr_mergefee(const Dsr *d, int a, int b) {
+    const DsrCo *A = &d->co[a], *B = &d->co[b]; long long av = A->price * A->shares, bv = B->price * B->shares; if (d->rules < 8) return bv / 100;
+    long long fee = av < bv ? (av + bv) / 1000 * 3 : bv / 1000 * 6, top = d->shares * 100; if (fee > top) fee = top * (90 + (long long)(dsr_mergedice(d, a, b, 1) % 21)) / 100;
+    return B->shares ? fee / 100 * (100 - A->own[b] * 100 / B->shares) : fee; }
+static int dsr_weak(const DsrCo *c);
+static int dsr_mergeno(const Dsr *d, int a, int b, int prem) {
+    const DsrCo *A = &d->co[a], *B = &d->co[b]; long long av = A->price * A->shares, bv = B->price * B->shares; int no = 10 + (int)(dsr_mergedice(d, a, b, 2) % 30);
+    if (av < bv * 45 / 100) no += 55;
+    if (av < bv * 30 / 100) no += 10;
+    if (av < bv * 15 / 100) no += 15;
+    no = no * 8 / 10;      /* its figure for companies of the same country, at home */
+    if (no < 50 && A->born >= 0 && d->month - A->born < 12) no += 30;
+    if (prem < 5) no += 75; else if (prem < 25) no += 50 - prem + (int)(dsr_mergedice(d, a, b, 3) % 15); else if (prem <= 40) no += (45 - prem) / 2; else no += (int)(dsr_mergedice(d, a, b, 4) % 12);
+    if (no < 5) no = 1 + (int)(dsr_mergedice(d, a, b, 5) % 5);
+    if (dsr_control(d, B)) no = no * 6 / 10;
+    if (dsr_weak(A)) no = 90 + (int)(dsr_mergedice(d, a, b, 6) % 7);
+    return no > 99 ? 99 : no; }
+/* a player's merger is done: what the market makes of it */
+static void dsr_mergeafter(Dsr *d, int a, int b) { if (d->rules < 8) return; DsrCo *A = &d->co[a]; A->price = A->price * (800 + (long long)(dsr_mergedice(d, a, b, 7 + d->month % 12) % 251)) / 1000; if (A->price < 1) A->price = 1; }
 static long long dsr_mergenew(const Dsr *d, int a, int b, int prem) { return (d->co[b].shares - d->co[a].own[b]) * d->co[b].price * (100 + prem) / 100 / d->co[a].price; }
 /* percent of the target's shares voting for */
 static int dsr_mergevote(const Dsr *d, int a, int b, int prem) {
     const DsrCo *B = &d->co[b]; if (!B->shares) return 0;
-    long long pub = B->shares - B->held - dsr_botheld(B), yes = B->held; int pp = 45 + prem / 2; if (pp > 95) pp = 95;
-    for (int j = 0; j < d->n; j++) { long long q = d->co[j].own[b]; if (!q) continue; yes += j == a || dsr_control(d, &d->co[j]) ? q : prem >= 50 ? q : prem >= 20 ? q / 2 : 0; }
+    long long pub = B->shares - B->held - dsr_botheld(B), yes = B->held; int pp = 45 + prem / 2; if (pp > 95) pp = 95; if (d->rules >= 8) pp = 100 - dsr_mergeno(d, a, b, prem);
+    for (int j = 0; j < d->n; j++) { long long q = d->co[j].own[b]; if (!q) continue; yes += j == a || dsr_control(d, &d->co[j]) ? q : d->rules >= 8 ? (prem >= 20 + (int)(dsr_mergedice(d, j, b, 8) % 55) ? q : 0) : prem >= 50 ? q : prem >= 20 ? q / 2 : 0; }
     if (pub > 0) yes += pub * pp / 100;
     return (int)(yes * 100 / B->shares);
 }
 /* the two companies' share of their industry's sales together, 0 if they are in different industries */
+/* what all the companies of the one who controls the buyer have of the industry, without the target. Under rule 8 only */
+static long long dsr_mergemine(const Dsr *d, int a, int b) {
+    long long mine = 0; int ours = dsr_control(d, &d->co[a]);
+    for (int j = 0; j < d->n; j++) if (j != b && d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, d->co[b].ind) && (j == a || (ours && dsr_control(d, &d->co[j])))) mine += d->co[j].sales;
+    return mine; }
 static int dsr_mergeshare(const Dsr *d, int a, int b) {
     if (strcmp(d->co[a].ind, d->co[b].ind)) return 0;
     long long all = 0; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, d->co[a].ind)) all += d->co[j].sales;
-    return all ? (int)((d->co[a].sales + d->co[b].sales) * 100 / all) : 0;
+    return all ? (int)(((d->rules >= 8 ? dsr_mergemine(d, a, b) : d->co[a].sales) + d->co[b].sales) * 100 / all) : 0;
 }
-static int dsr_mergelimit(const Dsr *d) { return d->set[SET_LAW] == 0 ? 65 : d->set[SET_LAW] == 2 ? 40 : 50; }
+/* the most the government allows, in percent of the industry. Rule 8, as the reference does it: 55; just under 60 while the buyer's side has under a fifth
+ * without the target; and one time in eight a milder office: 68 to 72 while the buyer's side has under 38 to 43. The law firm in Settings has no part in it. */
+static int dsr_trustlimit(const Dsr *d, int a, int b, int m) {      /* m: percent of the industry held before; a: who buys, -1 is you */
+    if (d->rules >= 8) { if (dsr_mergedice(d, a, b, 9) % 8 == 2) return m < 38 + (int)(dsr_mergedice(d, a, b, 10) % 6) ? 67 + (int)(dsr_mergedice(d, a, b, 11) % 5) : 55; return m < 20 ? 59 : 55; }
+    return d->set[SET_LAW] == 0 ? 65 : d->set[SET_LAW] == 2 ? 40 : 50; }
+static int dsr_mergelimit(const Dsr *d, int a, int b) {
+    long long all = 0; if (d->rules >= 8) for (int j = 0; j < d->n; j++) if (d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, d->co[b].ind)) all += d->co[j].sales;
+    return dsr_trustlimit(d, a, b, all ? (int)(dsr_mergemine(d, a, b) * 100 / all) : 0); }
 /* why it cannot even be proposed: no fees */
 static const char *dsr_mergewhy(const Dsr *d, int a, int b, int prem) {
     if (a < 0) return "Select a company you control first, then the target.";
@@ -1498,16 +1536,16 @@ static const char *dsr_mergewhy(const Dsr *d, int a, int b, int prem) {
     if (A->corp && B->own[a]) return "They own stock in each other.";
     if (prem < 5 || prem > 100 || A->price <= 0) return "No such offer can be made.";
     if (dsr_control(d, B) && (prem < 20 || prem > 35)) return "You control the target: only a fair offer, near 25 or 30 percent.";
-    if (A->cash < dsr_mergefee(d, b)) return "The buying company cannot pay the merger fees.";
+    if (A->cash < dsr_mergefee(d, a, b)) return "The buying company cannot pay the merger fees.";
     return 0; }
 /* why a proposed merger fails, and what part of the fees is still paid */
 static const char *dsr_mergefail(const Dsr *d, int a, int b, int prem, int *part) {
     const DsrCo *A = &d->co[a], *B = &d->co[b]; *part = 40;
     if (B->book < 100) return "your shareholders block it: the target is near bankruptcy";
-    if (A->price * 100 < A->book * 40) return "the target's shareholders will not take stock of so poor a credit";
+    if (d->rules < 8 && A->price * 100 < A->book * 40) return "the target's shareholders will not take stock of so poor a credit";
     if (dsr_mergevote(d, a, b, prem) <= 50) return "the target's shareholders vote it down";
     *part = 60;
-    if (dsr_mergeshare(d, a, b) > dsr_mergelimit(d)) return "the government stops it for antitrust";
+    if (dsr_mergeshare(d, a, b) > dsr_mergelimit(d, a, b)) return "the government stops it for antitrust";
     *part = 100; return 0; }
 static void dsr_restcover(Dsr *d, int i, int b);
 static void dsr_merge(Dsr *d, int a, int b, int prem) {
@@ -1531,7 +1569,7 @@ static int dsr_bidder(const Dsr *d, int b, int prem, unsigned long long r) {
     const DsrCo *B = &d->co[b];
     for (int k = 0; k < d->n; k++) { int a = (int)((r + (unsigned long long)k) % (unsigned long long)d->n); const DsrCo *A = &d->co[a];
         if (a == b || !A->shares || A->kind == 3 || dsr_people(d, A) || A->price * A->shares < B->price * B->shares) continue;
-        if (dsr_mergewhy(d, a, b, prem) || dsr_mergeshare(d, a, b) > dsr_mergelimit(d)) continue;
+        if (dsr_mergewhy(d, a, b, prem) || dsr_mergeshare(d, a, b) > dsr_mergelimit(d, a, b)) continue;
         return a; }
     return -1; }
 static void dsr_bid_start1(Dsr *d) {
@@ -1562,7 +1600,7 @@ static void dsr_bid_vote1(Dsr *d) {
     int yes = dsr_bidtally(d, d->bid_vote) > 50;
     d->bid_co = 0; d->bid_next = d->month + 12; if (!strcmp(d->report, "bid")) d->report[0] = 0;
     if (!A->shares || !B->shares || dsr_control(d, A) || dsr_mergewhy(d, a, b, prem)) { snprintf(msg, sizeof(msg), "The bid for %s lapses. Trading resumes.", B->tick); dsr_say(d, msg); return; }
-    long long fee = dsr_mergefee(d, b) * (yes ? 100 : 40) / 100;
+    long long fee = dsr_mergefee(d, a, b) * (yes ? 100 : 40) / 100;
     dsr_cocash(A, -fee); A->book -= fee / A->shares; if (A->book < 1) A->book = 1;
     if (!yes) { snprintf(msg, sizeof(msg), "%s's bid for %s is voted down. Trading resumes.", A->tick, B->tick); dsr_say(d, msg); return; }
     long long had = A->held, got, since = B->since;      /* no sale, so no tax: cost and holding date carry over */
@@ -1908,10 +1946,10 @@ rows:
             else if (kind[0] == 'G' && !dsr_greenwhy(d, a, b)) { dsr_green(d, a, b); snprintf(d->last, sizeof(d->last), "%s buys back its stock from %s.", at, bt); }
             else if (kind[0] == 'M') { int prem = 30, part = 0; sscanf(ln, "MERGE|%*[^|]|%*[^|]|%d", &prem);      /* an old row has no premium: 30 */
                 if (dsr_mergewhy(d, a, b, prem)) continue;
-                const char *bad = dsr_mergefail(d, a, b, prem, &part); long long fee = dsr_mergefee(d, b) * part / 100;
+                const char *bad = dsr_mergefail(d, a, b, prem, &part); long long fee = dsr_mergefee(d, a, b) * part / 100;
                 dsr_cocash(&d->co[a], -fee); d->co[a].book -= fee / d->co[a].shares; if (d->co[a].book < 1) d->co[a].book = 1;
                 if (bad) snprintf(d->last, sizeof(d->last), "Merger fails: %s.", bad);
-                else { dsr_merge(d, a, b, prem); dsr_shorts(d); dsr_cover(d, &d->co[b], d->co[b].shorted); snprintf(d->last, sizeof(d->last), "%s merges with %s and owns all of it.", at, bt); }
+                else { dsr_merge(d, a, b, prem); dsr_mergeafter(d, a, b); dsr_shorts(d); dsr_cover(d, &d->co[b], d->co[b].shorted); snprintf(d->last, sizeof(d->last), "%s merges with %s and owns all of it.", at, bt); }
                 dsr_say(d, d->last); }
             continue; }
         if (sscanf(ln, "TFLIQ|%11[^|\r\n]", tick) == 1) { int i = dsr_find(d, tick), a = i < 0 ? -1 : dsr_parent(d, i); if (a >= 0) { dsr_taxfree(d, a, i); snprintf(d->last, sizeof(d->last), "%s is folded into %s, tax free.", tick, d->co[a].tick); } continue; }

@@ -85,8 +85,8 @@ static const char *dsr_trustbar(const Dsr *cd, int a, int b, long long q) {
     int had[DSR_MAX]; for (int i = 0; i < d->n; i++) { had[i] = dsr_control(d, &d->co[i]) && d->co[i].shares; }
     long long *own = a < 0 ? &B->held : &d->co[a].own[b]; const char *r = NULL; *own += q;
     for (int i = 0; i < d->n && !r; i++) { const DsrCo *c = &d->co[i]; if (had[i] || c->kind || !c->shares || !dsr_control(d, c)) continue;
-        long long all = 0, mine = 0; int before = 0; for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (!m->shares || m->kind || strcmp(m->ind, c->ind)) continue; all += m->sales; if (had[j]) before = 1; if (had[j] || dsr_control(d, m)) mine += m->sales; }
-        if (before && all > 0 && mine * 100 / all > dsr_mergelimit(d)) { snprintf(no, sizeof no, "Antitrust: control would give you %lld%% of the %s industry.", mine * 100 / all, c->ind); r = no; } }
+        long long all = 0, mine = 0, was = 0; int before = 0; for (int j = 0; j < d->n; j++) { const DsrCo *m = &d->co[j]; if (!m->shares || m->kind || strcmp(m->ind, c->ind)) continue; all += m->sales; if (had[j]) { before = 1; was += m->sales; } if (had[j] || dsr_control(d, m)) mine += m->sales; }
+        if (before && all > 0 && mine * 100 / all > dsr_trustlimit(d, a, i, (int)(was * 100 / all))) { snprintf(no, sizeof no, "Antitrust: control would give you %lld%% of the %s industry.", mine * 100 / all, c->ind); r = no; } }
     *own -= q; return r; }
 /* Exercise by hand: as dsr_exercise does at the end, but whatever the setting says, and for a part if you like. */
 static const char *tr_exwhy(const Dsr *d, int n, long long q) {

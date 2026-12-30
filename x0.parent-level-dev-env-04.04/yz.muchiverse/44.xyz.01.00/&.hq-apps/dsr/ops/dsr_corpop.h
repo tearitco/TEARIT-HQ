@@ -39,7 +39,7 @@ static int corp_verb(Dsr *d, const char *verb, const char *typed, char *row, siz
         ON(IS("kassy") ? "kassy" : "kassn"); int j = (int)v[0]; if (!corp_co(d, j)) NO("There is nothing to answer here."); IFNO(dsr_sellwhy(d, i, j));
         long long most = dsr_assetmax(d, j) / 100, a = IS("kassy") ? v[1] : verb[5] ? most * atoi(verb + 6) / 100 : dsr_typeddol(typed);
         if (a <= 0) NO("Type the cost of the assets you want, in dollars."); if (a > most) NO("%s will sell at most %lld.00 of assets.", d->co[j].tick, most); if (a * 95 > c->cash) NO("%s has only %lld.%02lld in cash.", c->tick, MNY(c->cash));
-        if (dsr_asharepct(d, i, j, a * 100) > dsr_mergelimit(d)) NO("The government would stop it: too much of one industry in one company.");
+        if (dsr_asharepct(d, i, j, a * 100) > dsr_trustlimit(d, i, j, dsr_share(d, i))) NO("The government would stop it: too much of one industry in one company.");
         if (IS("kassy")) ROW("ASSETB|%s|%s|%lld", c->tick, d->co[j].tick, a * 100); GO("kassyq%dq%lld", j, a); }
 
     /* closing a company */

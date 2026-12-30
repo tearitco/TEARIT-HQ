@@ -263,18 +263,18 @@ static void dsr_assetb(Dsr *d, int a, int s, long long cost) {
 /* ---- a merger allowed only if assets are sold. From the help: 80 percent of the fees are due when you refuse. OURS: it is asked for up to 15 points over the
  * merger limit (beyond that the merger is stopped), what is over the limit is sold at 95 percent of cost, and the largest other company of the industry gets its sales.
  * What assets must go, 0 = nothing is asked. */
-static long long dsr_divsales(const Dsr *d, int a, int b) { long long all = 0; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, d->co[a].ind)) all += d->co[j].sales; long long x = d->co[a].sales + d->co[b].sales - all * dsr_mergelimit(d) / 100; return x > 0 ? x : 0; }
+static long long dsr_divsales(const Dsr *d, int a, int b) { long long all = 0; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, d->co[a].ind)) all += d->co[j].sales; long long x = (d->rules >= 8 ? dsr_mergemine(d, a, b) : d->co[a].sales) + d->co[b].sales - all * dsr_mergelimit(d, a, b) / 100; return x > 0 ? x : 0; }
 static long long dsr_divneed(const Dsr *d, int a, int b, int prem) {
-    int part = 0, s = a < 0 || dsr_mergewhy(d, a, b, prem) ? 0 : dsr_mergeshare(d, a, b); if (s <= dsr_mergelimit(d) || s > dsr_mergelimit(d) + 15 || !dsr_mergefail(d, a, b, prem, &part) || part != 60) return 0;
+    int part = 0, s = a < 0 || dsr_mergewhy(d, a, b, prem) ? 0 : dsr_mergeshare(d, a, b); if (s <= dsr_mergelimit(d, a, b) || s > dsr_mergelimit(d, a, b) + 15 || !dsr_mergefail(d, a, b, prem, &part) || part != 60) return 0;
     long long x = dsr_divsales(d, a, b), sales = d->co[b].sales, op = dsr_opassets(d, b); if (sales <= 0 || x > sales) return 0;
     return (long long)((__int128)op * x / sales); }      /* the target sells them */
 static void dsr_divm(Dsr *d, int a, int b, int prem, int agree) {
-    long long cost = dsr_divneed(d, a, b, prem), x = dsr_divsales(d, a, b); if (!cost) return; DsrCo *A = &d->co[a], *B = &d->co[b]; long long fee = dsr_mergefee(d, b) * (agree ? 100 : 80) / 100;
+    long long cost = dsr_divneed(d, a, b, prem), x = dsr_divsales(d, a, b); if (!cost) return; DsrCo *A = &d->co[a], *B = &d->co[b]; long long fee = dsr_mergefee(d, a, b) * (agree ? 100 : 80) / 100;
     dsr_cocash(A, -fee); A->book -= fee / A->shares; if (A->book < 1) A->book = 1;
     if (!agree) snprintf(d->last, sizeof d->last, "No merger: %s will not sell assets as the government asks.", A->tick);
     else { int to = -1; for (int j = 0; j < d->n; j++) if (j != a && j != b && d->co[j].shares && !d->co[j].kind && !strcmp(d->co[j].ind, A->ind) && (to < 0 || d->co[j].sales > d->co[to].sales)) to = j;
         long long off = cost - cost * 95 / 100; dsr_cocash(B, cost - off); B->book -= off / B->shares; if (B->book < 1) B->book = 1; B->taxloss += off; B->sales -= x; if (to >= 0) d->co[to].sales += x;
-        dsr_merge(d, a, b, prem); dsr_shorts(d); dsr_cover(d, B, B->shorted); snprintf(d->last, sizeof d->last, "%s merges with %s, after selling assets for %lld.%02lld.", A->tick, B->tick, (cost - off) / 100, (cost - off) % 100); }
+        dsr_merge(d, a, b, prem); dsr_mergeafter(d, a, b); dsr_shorts(d); dsr_cover(d, B, B->shorted); snprintf(d->last, sizeof d->last, "%s merges with %s, after selling assets for %lld.%02lld.", A->tick, B->tick, (cost - off) / 100, (cost - off) % 100); }
     dsr_say(d, d->last); }
 
 /* ---- suits */
