@@ -34,3 +34,10 @@ The owner's pad is a PS2-style USB gamepad (`/dev/input/js0`, six axes, twelve b
 - **To learn what a pad sends:** run `harness/ops/joy_dump_op` as a `run_in_background` task whose command IS the dump (`exec nice -n 15 timeout 300 joy_dump_op > file`); a `&` inside the command ends the task's shell at once and the dump stops after the 18 init lines (two false "nothing caught" results, 2026-12-23). One control at a time with a pause; group events by a 1.5 s gap; read axes and distinct values per group. Point the daemon at no window while the owner tests (`echo 0 > #.desktop/joystick_focused_pid.txt`) so the pad does not act on the game.
 - **To test the daemon without a pad:** `harness/ops/joy_feed_op` writes synthetic `js_event` records, the daemon reads them as its device argument; harness case `joy_map` (37 rows, a negative control for R2 without L2).
 - Controls rows to add when you need them: pad buttons, the analog tilt (walk versus jog is readable: the value is analog, the daemon uses zones today; wishlist `pad_sticks_analog`), diagonal move (`diagonal_move`).
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)

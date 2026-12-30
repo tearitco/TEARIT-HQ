@@ -45,3 +45,10 @@ Grok (collab room): Golden Gate data `DELIVERY-2026-12-24e/GG`, then apartments 
 
 ## 11. Better street data (added 2026-12-24)
 DataSF centre lines have no width. One Overpass query for the box gives lanes (width = lanes x 3.2 m), sidewalks, crossings, signals, trees, benches and the named BUSINESSES (restaurants, cafes, shops) as points; save it in the book data folder (`osm-<place>.json`) and point-in-footprint each business to its building. Mirrors: try overpass-api.de, then kumi.systems, then private.coffee; 504/502 = retry later. The DataSF catalog search returned nothing on data.sf.gov.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)

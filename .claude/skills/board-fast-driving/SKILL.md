@@ -51,3 +51,10 @@ The house saves its book windows (`#.desktop/window_layout.pdl`). Restore them w
 
 ## 10. Opening a window on a NEW book (found 2026-12-21 while making cdda-planet and df-planet)
 Writing `last_book.txt` and running `button.sh run` is NOT enough for a book that is not already the window's persisted world: `open_board.sh` overwrites `last_book.txt` from the window's own `world_01/state.txt` (the first window opened on rmmc, the second on doom/title). What worked: after the window is up, append `CONFIRM_START_MAP:<book>` and then `CONFIRM_SET_DESK:<desk>` to THAT window's own `widget_cmds/inbox.txt` (the relay `open_board.sh` itself uses). A book needs no registry row: it is found by the folder layout `@.apps/<b>/<b>-pchq/pieces/system/maps/<b>/game.pdl`. Always restore `last_book.txt` (sha prefix 177f96c8eb3e) and open the PNG: the top bar says `book:<name>`.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)

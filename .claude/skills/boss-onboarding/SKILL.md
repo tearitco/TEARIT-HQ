@@ -30,3 +30,10 @@ description: Read FIRST if you take over the Boss / chief-engineer job for JB (a
 
 ## Never
 `git add -A`, reset, stash, force-push; anything under `xyzfs/users`; `pkill -f`; keys or passwords in files or speech; mp4 rendering on the laptop; private text to a free outside model.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)

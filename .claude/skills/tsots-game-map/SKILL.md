@@ -44,3 +44,10 @@ D13 house engine only (public wording "RPG Maker-style"); first game True Swords
 
 ## Round 3 and later owner answers 2026-11-05
 Elo start 1000 + provisional flag, one shared pool; Bible text KJV/WEB (verify the unlabelled file); JP+EN menus, English verses; capture rule = win a TSC duel + loyalty check (clone chips broken first; good join as allies, evil can be possessed); Bible level order Eden, Ark/Flood, Babel, Exodus, Jericho, Temple, Galilee/Nativity, Calvary/tomb, Patmos, New Jerusalem, then Chronos's Gate to the Eden trilogy (102) then Sol Pen; stairs rule A; **no MP**; courts = fines, service, soul debt **and prisons** (owner corrected "no prisons"); physical stock; vehicles by lore-era tech tiers, spaceship (SSOL) first, out of rated PvP at first; `002.zoo` seeds the zoo, vacuum range first, realistic physics is a mode; only signed receipts/hashes of training rows ship. **Chinese characters (hanzi) are a visual mode for every character** (proposal D23, glyph registry `glyphs.pdl`). Details: roadmap sections 10-11.
+
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)

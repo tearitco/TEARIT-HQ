@@ -130,5 +130,9 @@ Full working example: `@.apps/0_the_title_screen/jobs/presets.job.pdl` (first Ma
 - **Ledger:** `oc_job_op` now appends `JOBROW | utc | oc_job | job | machine | model | seconds | verdict | judge | na` to `#.desktop/jobrows.txt` (cap 2000 rows, keep 1500; case `oc_job_jobrow` 10/10). Tokens are `na`, not 0. Read accept rate per model from it before choosing the model list.
 - **2026-12-25 (late), a reviewer agent checked the drafts (Grok, sanitizers):** 2 of 4 findings were real (an off-by-one on a 1023-character line, a huge delta overflowing before the clamp), 2 came from calling my judges WITHOUT the `-F` separator the recipes pass. Rules: a judge sets its own field separator inside (`BEGIN { FS = ... }`) so it gives the same answer however it is called; a reviewer states the exact command it ran and reads the recipe's JUDGE row first; reproduce every finding by hand before accepting or rejecting it; and never run a tree-wide `sed -i` over `jobs/tm_*.judge.awk` (one stray pattern stripped the start of another judge; the case caught it).
 
-## WHEN A FREE WORKER FAILS (JB 2026-12-30)
-Order, always: **free workers, then a Haiku subagent, and only if both fail do you write it yourself.** `oc_job_op` does the first two by itself (Haiku fallback built in, same judge; `OC_JOB_FALLBACK=off` for tests). By hand: start an Agent with model haiku. Prefer a reusable tool over a one-off.
+## THE FAILURE LADDER (JB 2026-12-30: "it's important" - this is for every free-worker job)
+1. **Free workers**, and **rotate machines** before giving up: a model that fails on one machine (Mac, jb desktop, Windows box) is tried on another; model names differ per machine. Never the laptop for heavy work.
+2. Only when every free try on every machine has failed: **a Haiku subagent** writes it.
+3. Only if Haiku fails too: **you** write it yourself.
+The same script judge decides at every step. A failure is reported, never hidden. Prefer a reusable tool over a one-off.
+(`oc_job_op` does the Haiku step by itself; automatic machine rotation inside it is being built - until a commit says so, rotate by hand.)
