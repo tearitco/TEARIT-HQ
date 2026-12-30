@@ -211,6 +211,11 @@ instrumentation rather than the code under test:
 Corollary: read artifacts by identity (our own pid), never "newest on disk" —
 with two clones running that is another window's file.
 
+## GOLDEN RULE: never just trim, always compact (REQUIRED, owner 2026-12-29, for EVERYTHING)
+Owner: compact with "an agent, haiku or free or w/e, not trimmed, or we can't get AI data from it. Never just trim, always compact."
+A cap still applies to every runtime file, but what leaves the live file is **kept first** (an archive file), then **compacted**: a short digest by a cheap agent beside the raw data zipped. Deleting or overwriting old rows without keeping them is a bug, even when a cap demands a smaller live file.
+Private data (mic speech, chats, user desks) is compacted only by the house's own tier (Haiku, no tools) or a local model, never a third-party free service, and never goes into the repo. Worked example: `voice_ear.c` keeps rows in `heard-archive.txt` before shortening `heard.txt` (harness `voice_ear`). Existing trimmers that only delete are debt: fix one when you touch it.
+
 ## Runtime files must have an enforced cap (REQUIRED, since 2026-11-02)
 
 Anything the house writes while it runs (frames, logs, ledgers, relays, snapshots) needs a cap enforced on disk, an independent second guard, and a row in

@@ -45,6 +45,19 @@ RUN | $T/ear | run | --file | $T/three.wav | --data | $T/data | --ui | $T/ui.txt
 EXPECT_EXIT | 0 | the-ear-ends-with-the-file
 EXPECT_HAS | data/heard.txt | \pluna\pwhat is the status today | HAND-the-request-after-the-pause-keeps-the-name
 EXPECT_HAS | data/heard.txt | \pluna\pLuna please ask Emma about it | HAND-the-name-said-first-wins
+CASE | old-rows-are-kept-before-the-file-is-shortened
+# golden rule (JB 2026-12-29): never just trim. 199 rows are there; the next words shorten the file and row 1 must be in the archive.
+SCRATCH |
+MKDIR | data
+RUN | gcc | -std=gnu11 | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+WRITE | fill.sh | seq -f "1\p-\poldrow%g end" 1 199 > $T/data/heard.txt; ffmpeg -v error -y -f lavfi -i anoisesrc=r=16000:a=0.002:d=1.5 -f lavfi -i sine=f=300:r=16000:d=1 -f lavfi -i anoisesrc=r=16000:a=0.002:d=2 -filter_complex concat=n=3:v=0:a=1 -ac 1 $T/one.wav\n
+RUN | sh | $T/fill.sh
+WRITE | hear.sh | #!/bin/sh\necho 'one more line'\n
+WRITE | wake.pdl | WAKE \p emma \p emma\n
+RUN | chmod | +x | $T/hear.sh
+RUN | $T/ear | run | --file | $T/one.wav | --data | $T/data | --ui | $T/ui.txt | --wake | $T/wake.pdl | --hear | $T/hear.sh
+EXPECT_HAS | data/heard-archive.txt | \poldrow1 end | HAND-the-oldest-row-is-kept
+EXPECT_HAS | data/heard.txt | \pone more line | the-new-row-is-in-the-live-file
 CASE | room-noise-after-the-voice
 # HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 32 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
 SCRATCH |

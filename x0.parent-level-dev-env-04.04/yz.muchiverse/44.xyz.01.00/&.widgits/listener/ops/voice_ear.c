@@ -166,6 +166,8 @@ words:
     if ((f = fopen(heard, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
     if (n && (who[0] == '-' || !strcmp(who, "reply"))) { const char *r = rows[(n - 1) % 200]; char pw[40], x[40]; long e; int at = 0; if (sscanf(r, "%ld|%39[a-z]|%n", &e, pw, &at) == 2 && at && time(NULL) - e <= 8 && bare_call(r + at)) { who_is(r + at, x, sizeof x); if (!strcmp(x, pw)) snprintf(who, sizeof who, "%s", pw); } }   /* a name, a pause, then the request: the request keeps the name */
     if (n < 199) { o = fopen(heard, "a"); if (o) { fprintf(o, "%ld|%s|%.1100s\n", (long)time(NULL), who, t); fclose(o); } _exit(0); }
+    { char ar[sizeof heard + 16]; snprintf(ar, sizeof ar, "%s/heard-archive.txt", g_data); FILE *k = fopen(ar, "a"); if (!k) _exit(1);   /* golden rule (JB 2026-12-29): never just trim; the old rows are kept first */
+      for (i = n > 200 ? n - 200 : 0; i < n - 99; i++) fputs(rows[i % 200], k); if (fclose(k)) _exit(1); }
     o = fopen(tmp, "w"); if (!o) _exit(1);                                                            /* full: keep the newest 100, so the file grows by appending again */
     for (i = n - 99; i < n; i++) fputs(rows[i % 200], o);
     fprintf(o, "%ld|%s|%.1100s\n", (long)time(NULL), who, t); fclose(o); if (rename(tmp, heard)) unlink(tmp);
