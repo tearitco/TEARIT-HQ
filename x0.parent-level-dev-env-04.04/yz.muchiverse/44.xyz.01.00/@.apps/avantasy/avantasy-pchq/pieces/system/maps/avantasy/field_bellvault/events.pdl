@@ -1,0 +1,32 @@
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=4 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=6 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=8 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=10 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=12 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=14 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=16 y=17 glyph=F | trigger=player-touch cmds=note
+# Lamp Wardens: 40 of 40 stand
+EVENT | x=18 y=17 glyph=F | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=5 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=6 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=7 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=8 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=9 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=10 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=11 y=10 glyph=X | trigger=player-touch cmds=note
+# the Drowned Ringer: 40 of 40 stand
+EVENT | x=12 y=10 glyph=X | trigger=player-touch cmds=note

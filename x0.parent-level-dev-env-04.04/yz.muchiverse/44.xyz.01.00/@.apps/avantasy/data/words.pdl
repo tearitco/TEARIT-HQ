@@ -10,6 +10,8 @@ HELP | form | form wall | set the formation (wall beats wedge, wedge beats loose
 HELP | provision | provision | buy rations
 HELP | rest | rest | let one watch pass; a new dawn brings food, pay and arrivals
 HELP | clash | clash | fight the foe in this room
+HELP | open | open chest | open a chest once nothing guards it
+HELP | restart | restart | set this story aside and begin again (restart yes while your army stands)
 HELP | muster | muster | list your units and their prices
 HELP | status | status | your gold, food, wages and army
 HELP | look | look | the room, its ways out and any foe

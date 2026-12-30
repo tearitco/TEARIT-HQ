@@ -123,15 +123,15 @@ RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | k.txt | rest
 RUN | ./avantasy_op.bin | world.pdl | k.txt | status
 EXPECT_OUT | troops=6 gold=0 | refusals-changed-nothing
-EXPECT_OUT | [The General, with Lux] | lux-walks-with-the-general
-EXPECT_OUT | [Lieutenant Ember, with Ignis] | ignis-walks-with-ember
+EXPECT_OUT | [The General, Lux at their side (army takes 10% less)] | lux-walks-with-the-general
+EXPECT_OUT | [Lieutenant Ember, Ignis at their side (+2 strike)] | ignis-walks-with-ember
 # soldiers alone: lose on the 7th clash
 RUN | ./avantasy_op.bin | world.pdl | a.txt | race | greyhouse
 RUN | ./avantasy_op.bin | world.pdl | a.txt | form | wall
 RUN | ./avantasy_op.bin | world.pdl | a.txt | go | north
 RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
 EXPECT_OUT | CLASH you strike 9, you lose 0. Yours 4, theirs 51 | alone-1
-EXPECT_OUT | WOUNDED Ash 96% | a-named-soldier-is-wounded-first
+EXPECT_OUT | HURT Ash: 4% of health left | a-named-soldier-is-wounded-first
 RUN | ./avantasy_op.bin | world.pdl | a.txt | clash
 EXPECT_OUT | FALLEN Ash | ash-falls
 EXPECT_OUT | Yours 3, theirs 42 | alone-2
@@ -392,7 +392,7 @@ EXPECT_EXIT | 0 | map-op-builds-strict
 WRITE | ledger.txt | race lampfolk\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
 EXPECT_EXIT | 0 | the-book-is-written
-EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 6 | five-rooms-and-one-battle-field
+EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 7 | five-rooms-and-two-battle-fields
 EXPECT_HAS | book/lamphall/events.txt | 3 7 200 137 26 !F 0 2 1 | the-army-stands-in-the-hall-in-its-colour
 EXPECT_HAS | book/saltstair/events.txt | !X | the-foe-stands-on-the-stair
 EXPECT_HAS | book/lamphall/events.pdl | cmds=go north | the-door-is-an-event
@@ -434,6 +434,7 @@ EXPECT_FILE | committed/saltstair/cells.txt | saltstair-cells
 EXPECT_FILE | committed/bellvault/cells.txt | bellvault-cells
 EXPECT_FILE | committed/fields/cells.txt | fields-cells
 EXPECT_FILE | committed/mine/cells.txt | mine-cells
+EXPECT_FILE | committed/field_bellvault/cells.txt | the-second-battle-cells
 EXPECT_FILE | committed/field_saltstair/cells.txt | battle-cells
 EXPECT_FILE | committed/field_saltstair/cells.rgba | battle-atlas
 EXPECT_FILE | committed/field_saltstair/cells.marker | battle-marker
@@ -673,4 +674,59 @@ RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
 EXPECT_OUT | ANSWERED widow: yes. gold -10 | the-answer-costs
 RUN | ./avantasy_op.bin | world.pdl | l.txt | answer | yes
 EXPECT_EXIT | 3 | NEGATIVE-answered-once
+CLEAN |
+# the confusing things the playtester found, each now says why
+CASE    | plain-words
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | ./avantasy_op.bin | world.pdl | l.txt | race
+EXPECT_OUT | REFUSED choose one: race <name> | race-alone-asks
+RUN | ./avantasy_op.bin | world.pdl | l.txt | restart
+EXPECT_EXIT | 3 | NEGATIVE-nothing-to-restart
+RUN | ./avantasy_op.bin | world.pdl | l.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | l.txt | form
+EXPECT_OUT | no formation named: name a formation: wall (beats wedge) wedge (beats loose) loose (beats wall) | form-alone-lists-them
+RUN | ./avantasy_op.bin | world.pdl | l.txt | open | chest
+EXPECT_OUT | there is nothing here to open | NEGATIVE-no-chest-in-the-hall
+RUN | ./avantasy_op.bin | world.pdl | l.txt | restart
+EXPECT_EXIT | 3 | NEGATIVE-a-standing-army-is-not-thrown-away
+RUN | ./avantasy_op.bin | world.pdl | l.txt | restart | yes
+EXPECT_OUT | RESTARTED. Your old story is kept | restart-yes-sets-it-aside
+EXPECT_HAS | l.txt.1 | race lampfolk | the-old-story-is-kept
+EXPECT_NOFILE | l.txt | the-new-story-is-empty
+# the chest: by hand, 100 gold, +50 for the Warden, -40 nothing spent, the ringer guards it. 40 wardens in a wall beat neither without recruits, so muster first
+WRITE | w.txt | race lampfolk\nrecruit warden\nrecruit warden\nrecruit warden\nrecruit warden\nform wall\nrest\nrest\nrest\nrest\ngo north\nclash\nclash\nclash\nclash\ngo north\n
+RUN | ./avantasy_op.bin | world.pdl | w.txt | open | chest
+EXPECT_EXIT | 3 | NEGATIVE-the-ringer-guards-the-chest
+EXPECT_OUT | REFUSED the Drowned Ringer guards it | it-says-who
+RUN | ./avantasy_op.bin | world.pdl | w.txt | look
+EXPECT_OUT | FOE the Drowned Ringer: 40 soldiers in wall | there-is-a-second-foe
+RUN | ./avantasy_op.bin | world.pdl | w.txt | form | loose
+RUN | ./avantasy_op.bin | world.pdl | w.txt | clash
+EXPECT_OUT | EDGE your loose beats their wall | the-edge-is-said
+RUN | ./avantasy_op.bin | world.pdl | w.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | w.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | w.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | w.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | w.txt | open | chest
+EXPECT_OUT | CHEST Under the drowned bell lie coin and sealed rations. Gold +150, rations +80. | the-chest-opens-once-the-ringer-is-routed
+RUN | ./avantasy_op.bin | world.pdl | w.txt | open | chest
+EXPECT_OUT | the chest is already empty | NEGATIVE-only-once
+# defeat, the game over and the way back
+WRITE | d.txt | race lampfolk\ngo north\nform loose\n
+RUN | ./avantasy_op.bin | world.pdl | d.txt | clash
+EXPECT_OUT | DANGER their wedge beats your loose | the-danger-is-said
+RUN | ./avantasy_op.bin | world.pdl | d.txt | clash
+RUN | ./avantasy_op.bin | world.pdl | d.txt | clash
+EXPECT_OUT | DEFEAT your army is gone. The game is over: type restart | defeat-says-what-to-do
+RUN | ./avantasy_op.bin | world.pdl | d.txt | status
+EXPECT_OUT | ARMY none stands | an-empty-army-says-so
+EXPECT_OUT | soldier=none | no-fallen-soldier-is-named
+RUN | ./avantasy_op.bin | world.pdl | d.txt | restart
+EXPECT_EXIT | 0 | after-defeat-restart-needs-no-yes
 CLEAN |

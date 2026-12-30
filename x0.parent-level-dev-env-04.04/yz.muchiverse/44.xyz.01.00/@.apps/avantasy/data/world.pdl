@@ -107,4 +107,7 @@ EXIT | saltstair | north | bellvault
 EXIT | bellvault | south | saltstair
 # FOE | room | name | troops | formation | gold   (an unbeaten foe bars every exit but the way back south)
 FOE | saltstair | the Brine Warden | 60 | wedge | 50
+FOE | bellvault | the Drowned Ringer | 40 | wall | 80
+# CHEST | room | gold | rations | words   (opens once, when no foe guards it)
+CHEST | bellvault | 150 | 80 | Under the drowned bell lie coin and sealed rations.
 INCLUDE | economy.pdl

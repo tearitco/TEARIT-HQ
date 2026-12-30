@@ -9,6 +9,8 @@ VERB | form | yes | ui | form.pick | set the formation
 VERB | provision | yes | ui | - | buy rations
 VERB | rest | yes | ui | - | let a watch pass
 VERB | clash | yes | ui | - | fight the foe in this room
+VERB | open | yes | ui | open.pick | open a chest
+VERB | restart | yes | ui | restart.pick | set this story aside and begin again
 VERB | buy | yes | ui | buy.pick | buy lots of a good
 VERB | sell | yes | ui | sell.pick | sell lots of a good
 VERB | hire | yes | ui | hire.pick | hire workers for a site

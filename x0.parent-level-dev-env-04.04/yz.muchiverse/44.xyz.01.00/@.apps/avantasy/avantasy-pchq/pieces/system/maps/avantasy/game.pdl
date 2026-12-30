@@ -6,7 +6,7 @@ GAME         | label              | Avantasy
 GAME         | n_chunks           | 1
 GAME         | chunk_0_x          | 0
 GAME         | chunk_0_y          | 0
-GAME         | n_desks            | 6
+GAME         | n_desks            | 7
 GAME         | desk_1_id          | lamphall
 GAME         | desk_1_label       | The Lamp Hall
 GAME         | desk_2_id          | saltstair
@@ -19,3 +19,5 @@ GAME         | desk_5_id          | mine
 GAME         | desk_5_label       | The Delve
 GAME         | desk_6_id          | field_saltstair
 GAME         | desk_6_label       | Field: the Brine Warden
+GAME         | desk_7_id          | field_bellvault
+GAME         | desk_7_label       | Field: the Drowned Ringer
