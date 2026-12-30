@@ -15,3 +15,4 @@
 - `19.audio/HAI-VOICE-HOW-IT-WORKS-2026-12-29.md` - hai-voice: who answers to which name, voices, rules, adding one.
 
 - `MY-TERRA-OFFICE-TOWER-2026-12-29.md`: the office tower ("My Terra", a terrarium you walk into) and a map of what the company has as of 2026-12-29.
+- `CALL-ADVICE-MOTIVATION-AND-WHERE-IT-PLUGS-IN-2026-12-29.md`: outside advice and the house parts it plugs into.

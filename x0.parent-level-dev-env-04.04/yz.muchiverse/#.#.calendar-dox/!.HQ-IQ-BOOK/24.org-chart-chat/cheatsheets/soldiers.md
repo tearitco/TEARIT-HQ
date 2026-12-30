@@ -9,3 +9,5 @@ Do not wait to be told. No job = find the step Selah repeats most and make a too
 ## Drills (GEN Orion)
 Every few shifts the general drills the team: one short timed exercise (sign up, open a window, run a case, report), results in DRILLS.md as `date | soldier | task | pass or fail | seconds`. Praise by name; repeat what was failed.
 - (from the 2026-12-29 call, caller's advice) Give each soldier ownership of one piece; pair them on hard bugs; say small wins out loud; tie the work to why it matters.
+
+Replay-key bug (advice from JB's call): take it as a PAIR, one soldier reproduces while the other reads the key code; both write what they learned.

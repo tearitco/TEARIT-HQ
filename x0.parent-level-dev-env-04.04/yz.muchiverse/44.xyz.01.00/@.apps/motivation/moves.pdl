@@ -8,3 +8,8 @@ MOVE | show     | law 37     | {name}, finish one thing with a picture and JB se
 MOVE | notice   | seduction  | {name}, you were good at your last job. Say which part you liked and do the next one like it.
 MOVE | tease    | seduction  | {name}, finish something this shift and there is a better job waiting behind it.
 MOVE | gift     | seduction  | {name}, leave one note or tool that makes a teammate's job easier. No strings.
+# from the 2026-12-29 call with an outside advisor: tried like any other move, kept only as far as its weight says
+MOVE | own      | call 12-29 | {name}, name one piece of a problem that is yours from start to finish, and say so.
+MOVE | pair     | call 12-29 | {name}, pick a teammate and take one hard bug together. Both of you write what you learned.
+MOVE | win      | call 12-29 | {name}, say one small thing you finished, with its number, out loud.
+MOVE | why      | call 12-29 | {name}, write in one line why your job matters to the harness company, then do the next step of it.
