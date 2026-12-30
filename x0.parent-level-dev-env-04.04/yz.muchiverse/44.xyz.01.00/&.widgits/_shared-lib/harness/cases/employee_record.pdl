@@ -21,3 +21,7 @@ EXPECT_HAS | r.md | **hired** | report-has-the-hire
 EXPECT_HAS | r.md | a star for finding a bug | report-has-the-reward
 EXPECT_LACKS | r.md | no source given | refused-entries-are-not-there
 EXPECT_HAS | r.html | Employee record | html-is-written
+RUN | $T/rec | $T/h | add | gone | note | someone who left | the test
+WRITE | team.txt | NODE zed under=- label=Zed
+RUN | $T/rec | $T/h | report | $T/r2.md | $T/r2.html | $T/team.txt
+EXPECT_HAS | r2.md | not on the chart today | others-are-listed-separately
