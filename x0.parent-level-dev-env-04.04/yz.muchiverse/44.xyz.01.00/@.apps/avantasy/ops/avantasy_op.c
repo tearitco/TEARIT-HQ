@@ -26,7 +26,7 @@ static Row W[MAXR]; static int nw;
 #define FOLLOWERS 8
 #define PLOTS 8
 #define SHOPS 8
-typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; } Arc;
+typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; int shop[SHOPS], families; int stage, building, work, crew; int content, discontent; } Arc;
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;

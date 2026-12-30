@@ -22,7 +22,9 @@ NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
 NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
 NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
 NEXT | sown | lt | 1 | Sow your land: plant meadow turnip (type farms to see what each season allows).
+NEXT | families | lt | 1 | Bring families to your land: settle 2. They work it, buy from your shops and will pay tax.
 NEXT | shops | lt | 1 | Start a trade: in the Lamp Hall type: found alehouse (type shops to see them all).
+NEXT | discontent | gt | 29 | Your families are restless: feed them, guard them (castle or soldiers), or they flee (type people).
 NEXT | building | eq | 1 | The castle is being built: keep hands hired (labour 10) and rest until it stands (castle shows the work).
 NEXT | stage | lt | 1 | Raise a palisade: buy timber 2, then build, then labour 10.
 HELP | followers | followers | who serves you, why they stay, and their loyalty
@@ -73,3 +75,18 @@ CARE | orla | building | eq | 1 | 4 | 1 | there are walls to raise | nothing is 
 HELP | castle | castle | the castle, and what its next stage takes
 HELP | build | build | begin the next stage; the materials are used at once
 HELP | labour | labour <hands> | hire hands to build; they are paid each dawn
+# 5. FAMILIES
+RULE | family_ration | 2
+RULE | settle_cost | 4
+RULE | grow_after | 3
+RULE | flee_at | 50
+RULE | flee_pct | 25
+RULE | safe_soldiers | 2
+RULE | hungry_discontent | 25
+RULE | unsafe_discontent | 10
+RULE | calm_discontent | 5
+RULE | harvest_pct_family | 5
+RULE | harvest_pct_most | 50
+CARE | mara | discontent | lt | 30 | 1 | 5 | the households are at peace | the households are restless
+HELP | settle | settle <number> | bring families to live on your land
+HELP | people | people | your families, their houses and their temper

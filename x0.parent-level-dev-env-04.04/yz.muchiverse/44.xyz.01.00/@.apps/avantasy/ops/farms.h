@@ -15,7 +15,8 @@ static void farms_dawn(int say) { int day = S.t / watches(); Row *now = season_o
 static int farms_fact(const char *k, int *out) {
     if (!strcmp(k, "plots")) *out = plot_count(0); else if (!strcmp(k, "sown")) *out = plot_count(1); else if (!strcmp(k, "ripe")) *out = plot_count(2); else if (!strcmp(k, "fallow")) *out = plot_count(3); else return 0;
     return 1; }
-static int harvest_of(const Row *c) { return atoi(c->e) * (100 + trust("harvest")) / 100; }
+static int family_help(void);
+static int harvest_of(const Row *c) { return atoi(c->e) * (100 + trust("harvest") + family_help()) / 100; }
 static void farms_show(void) { arc_season();
     for (int i = 0; i < nw; i++) if (is(&W[i], "PLOT")) { int k = arc_no(&W[i], PLOTS); Row *r = find("ROOM", W[i].c);
         if (!S.arc.plot[k]) printf("PLOT %s: %s, for sale in %s for %s gold, room for %s families\n", W[i].a, W[i].b, r ? r->b : W[i].c, W[i].d, W[i].e);

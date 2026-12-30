@@ -17,6 +17,7 @@ COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
 COPY | @.apps/avantasy/ops/farms.h | farms.h
 COPY | @.apps/avantasy/ops/trades.h | trades.h
 COPY | @.apps/avantasy/ops/castle.h | castle.h
+COPY | @.apps/avantasy/ops/families.h | families.h
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
@@ -52,10 +53,10 @@ RUN | ./a.bin | t.pdl | a.txt | win | hesk
 RUN | ./a.bin | t.pdl | a.txt | rest
 RUN | ./a.bin | t.pdl | a.txt | rest
 # 100-5-8-10 = 77, wages 4 = 73 gold. Mara fed +2; Tobin purse over 14 +2; Hesk paid +2, no victory -1
-EXPECT_OUT | LOYALTY Mara the reaper 62 (+2): the people are fed | fed-raises
+EXPECT_OUT | LOYALTY Mara the reaper 63 (+3): the people are fed; the households are at peace | fed-raises
 EXPECT_OUT | LOYALTY Tobin the reckoner 56 (+1): the purse is sound; there is no trade | purse-raises
 EXPECT_OUT | LOYALTY Hesk the old sergeant 51 (+1): the army can be paid; no victory lately | two-reasons
-# hungry from the first dawn: 60, 50, 40, 30 (wavering), gift +10 = 40, 30, 20, 10 = gone
+# hungry from the first dawn: -9 a day (-10 hunger, +1 calm households): 60, 51, 42, 33 (wavering), gift +10 = 43, then down to below 20
 WRITE | h.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 0\nINCLUDE \p world.pdl\n
 RUN | ./a.bin | h.pdl | h.txt | race | lampfolk
 RUN | ./a.bin | h.pdl | h.txt | go | east
@@ -63,7 +64,7 @@ RUN | ./a.bin | h.pdl | h.txt | win | mara
 RUN | ./a.bin | h.pdl | h.txt | rest
 RUN | ./a.bin | h.pdl | h.txt | rest
 RUN | ./a.bin | h.pdl | h.txt | rest
-EXPECT_OUT | LOYALTY Mara the reaper 50 (-10): the army went hungry | hunger-lowers
+EXPECT_OUT | LOYALTY Mara the reaper 51 (-9): the army went hungry; the households are at peace | hunger-lowers
 RUN | ./a.bin | h.pdl | h.txt | rest
 RUN | ./a.bin | h.pdl | h.txt | rest
 RUN | ./a.bin | h.pdl | h.txt | rest
@@ -74,7 +75,7 @@ RUN | ./a.bin | h.pdl | h.txt | rest
 RUN | ./a.bin | h.pdl | h.txt | rest
 EXPECT_OUT | WAVERING Mara the reaper may soon leave | warned-before-leaving
 RUN | ./a.bin | h.pdl | h.txt | gift | mara
-EXPECT_OUT | GIFT to Mara the reaper: loyalty 40 | gift-holds
+EXPECT_OUT | GIFT to Mara the reaper: loyalty 43 | gift-holds
 RUN | ./a.bin | h.pdl | h.txt | gift | mara
 EXPECT_OUT | one gift a day | NEGATIVE-one-gift
 RUN | ./a.bin | h.pdl | h.txt | rest
@@ -202,3 +203,39 @@ WRITE | n.pdl | RULE \p start_gold \p 36\nRULE \p start_food \p 500\nINCLUDE \p 
 WRITE | n.txt | race lampfolk\nbuy timber 2\ngo east\nbuyland meadow\nbuild\nlabour 10\nrest\nrest\n
 RUN | ./a.bin | n.pdl | n.txt | rest
 EXPECT_OUT | NO PAY 5 gold owed to 10 hands | unpaid-hands-do-nothing
+# ---- 5. FAMILIES. meadow holds 4; settling 3 costs 12; 3 eat 6 a day; fed and safe calms; three content dawns add one
+WRITE | p.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | p.txt | race lampfolk\ngo east\n
+RUN | ./a.bin | p.pdl | p.txt | settle | 3
+EXPECT_OUT | families need land | NEGATIVE-land-before-families
+RUN | ./a.bin | p.pdl | p.txt | buyland | meadow
+RUN | ./a.bin | p.pdl | p.txt | settle | 5
+EXPECT_OUT | there are houses for 4 more | NEGATIVE-no-more-than-the-houses
+RUN | ./a.bin | p.pdl | p.txt | settle | 3
+EXPECT_OUT | SETTLED 3 families for 12 gold | settled
+WRITE | q.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
+RUN | ./a.bin | p.pdl | q.txt | rest
+EXPECT_OUT | FAMILIES 3: fed, safe, discontent 0 | fed-and-safe
+WRITE | r.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | p.pdl | r.txt | rest
+EXPECT_OUT | GREW a new household: 4 families | content-families-grow
+# no food: 25, then 50 = a quarter leave
+WRITE | e.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 0\nINCLUDE \p world.pdl\n
+WRITE | e.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
+RUN | ./a.bin | e.pdl | e.txt | rest
+EXPECT_OUT | FAMILIES 3: HUNGRY, safe, discontent 25 | hunger-breeds-discontent
+WRITE | e2.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | e.pdl | e2.txt | rest
+EXPECT_OUT | FLED 1 families leave your land | they-flee
+# 2 soldiers cannot guard 3 families; a palisade can
+WRITE | u.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 500\nBEGIN \p warden \p 2\nINCLUDE \p world.pdl\n
+WRITE | u.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
+RUN | ./a.bin | u.pdl | u.txt | rest
+EXPECT_OUT | NOT SAFE (a castle, or more soldiers), discontent 10 | unguarded-families-fret
+WRITE | v.txt | race lampfolk\nbuy timber 2\ngo east\nbuyland meadow\nbuild\nlabour 20\nrest\nrest\nsettle 3\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | u.pdl | v.txt | rest
+EXPECT_OUT | FAMILIES 3: fed, safe | a-castle-makes-them-safe
+# more families, more harvest: 3 households add 15% to 60 = 69
+WRITE | h2.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nplant meadow turnip\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | p.pdl | h2.txt | harvest
+EXPECT_OUT | +69 rations of Turnips | families-work-the-land
