@@ -200,11 +200,32 @@ static void clear_gui_state_str(const char *key) {
     write_kv(path, key, "");
 }
 
+/* Quotes one value for sh (the shell that popen runs on every OS): wrap it in
+ * single quotes and write each ' inside as '\'' . Every value that reaches a
+ * command line goes through this, so no quote, &, ;, `, $ or % in a name or
+ * post text can end the argument. Four rotating buffers, so one command may
+ * quote several values. */
+static const char *shq(const char *s) {
+    static char ring[4][1024];
+    static int idx = 0;
+    char *o = ring[idx];
+    idx = (idx + 1) % 4;
+    size_t k = 0;
+    o[k++] = '\'';
+    for (const char *p = s; *p && k < sizeof(ring[0]) - 8; p++) {
+        if (*p == '\'') { memcpy(o + k, "'\\''", 4); k += 4; }
+        else o[k++] = *p;
+    }
+    o[k++] = '\'';
+    o[k] = '\0';
+    return o;
+}
+
 /* Shells a command, captures its first stdout line as the message -
  * matches chain_menu_input.c's own RUN: capture shape exactly. */
 static void run_capture(const char *cmd, char *message, size_t message_sz) {
     char full[PATH_BUF * 2];
-    snprintf(full, sizeof(full), "cd '%s' && %s 2>&1", project_root, cmd);
+    snprintf(full, sizeof(full), "cd %s && %s 2>&1", shq(project_root), cmd);
     FILE *p = popen(full, "r");
     if (!p) { snprintf(message, message_sz, "Action failed to start."); return; }
     if (!fgets(message, message_sz, p)) snprintf(message, message_sz, "Ran: %s", cmd);
@@ -262,11 +283,11 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "Enter a user ID and display name, then click Create Account.");
             } else {
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_create_user.+x '%s' '%s'", user_id, display_name);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_create_user.+x %s %s", shq(user_id), shq(display_name));
                 run_capture(cmdbuf, message, sizeof(message));
                 if (strstr(message, "created")) {
                     char switchbuf[PATH_BUF];
-                    snprintf(switchbuf, sizeof(switchbuf), "./ops/+x/forum_switch_user.+x '%s'", user_id);
+                    snprintf(switchbuf, sizeof(switchbuf), "./ops/+x/forum_switch_user.+x %s", shq(user_id));
                     char discard[MAX_LINE];
                     run_capture(switchbuf, discard, sizeof(discard));
                     snprintf(message, sizeof(message), "Account created - logged in as %s. Click Continue.", user_id);
@@ -279,7 +300,7 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "Enter your user ID, then click Log In.");
             } else {
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_switch_user.+x '%s'", user_id);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_switch_user.+x %s", shq(user_id));
                 run_capture(cmdbuf, message, sizeof(message));
             }
         } else if (strcmp(cmd, "LOGOUT") == 0) {
@@ -298,7 +319,7 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "Type something to post, then click Post.");
             } else {
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_post.+x '%s' '%s'", user_id, text);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_post.+x %s %s", shq(user_id), shq(text));
                 run_capture(cmdbuf, message, sizeof(message));
                 clear_gui_state_str("post_text_input");
             }
@@ -311,7 +332,7 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "Not logged in.");
             } else {
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_compute_feed.+x '%s'", user_id);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_compute_feed.+x %s", shq(user_id));
                 run_capture(cmdbuf, message, sizeof(message));
             }
         } else if (strcmp(cmd, "LIKE") == 0 || strcmp(cmd, "RETWEET") == 0) {
@@ -325,7 +346,7 @@ int main(int argc, char **argv) {
             } else {
                 const char *op = (strcmp(cmd, "LIKE") == 0) ? "forum_like" : "forum_retweet";
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/%s.+x '%s' '%s'", op, user_id, post_id);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/%s.+x %s %s", op, shq(user_id), shq(post_id));
                 run_capture(cmdbuf, message, sizeof(message));
             }
         } else if (strcmp(cmd, "FOLLOW") == 0 || strcmp(cmd, "UNFOLLOW") == 0) {
@@ -339,7 +360,7 @@ int main(int argc, char **argv) {
             } else {
                 const char *mode = (strcmp(cmd, "FOLLOW") == 0) ? "follow" : "unfollow";
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_follow.+x '%s' '%s' %s", user_id, target_id, mode);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_follow.+x %s %s %s", shq(user_id), shq(target_id), shq(mode));
                 run_capture(cmdbuf, message, sizeof(message));
             }
         } else if (strcmp(cmd, "SEND_DM") == 0) {
@@ -353,7 +374,7 @@ int main(int argc, char **argv) {
                 snprintf(message, sizeof(message), "Enter a recipient and message, then click Send DM.");
             } else {
                 char cmdbuf[PATH_BUF * 2];
-                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_dm.+x '%s' '%s' '%s'", user_id, to_id, text);
+                snprintf(cmdbuf, sizeof(cmdbuf), "./ops/+x/forum_dm.+x %s %s %s", shq(user_id), shq(to_id), shq(text));
                 run_capture(cmdbuf, message, sizeof(message));
                 clear_gui_state_str("dm_text_input");
             }

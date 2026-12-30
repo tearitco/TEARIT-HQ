@@ -1,0 +1,11 @@
+# forum_quote (patch 49, Selah's team 2026-12-30): text typed into the old forum menu can never end its quotes and run a second command. Can fail: a value put back as '%s', or a broken shq.
+RESULTS | ../results/forum_quote.txt
+CASE    | quote
+SCRATCH |
+COPY | 041.pal-forum👥️/ops/forum_menu_input.c | m.c
+RUN | sh | -c | grep -c "'%s'" m.c; true
+EXPECT_OUT | 0 | no-value-is-quoted-by-hand
+RUN | sh | -c | { echo '#include <stdio.h>'; echo '#include <string.h>'; sed -n '/^static const char \*shq(/,/^}/p' m.c; echo 'int main(void){const char *v="a'"'"'; touch HIT; echo $(touch HIT2)";char c[4096],o[4096];snprintf(c,sizeof c,"printf %%s %s",shq(v));FILE*p=popen(c,"r");size_t n=fread(o,1,4095,p);o[n]=0;pclose(p);puts(strcmp(o,v)?"BROKEN":"intact");return 0;}'; } > q.c && gcc -std=gnu11 -w -o q q.c && ./q && ls HIT* 2>/dev/null \p wc -l
+EXPECT_OUT | intact | the-hostile-text-arrives-as-typed
+EXPECT_OUT | 0 | and-runs-nothing
+CLEAN |
