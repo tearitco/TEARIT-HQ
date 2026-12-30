@@ -233,20 +233,30 @@ static void chat(int live) {
         fprintf(w, "sess_%d_label=%s (%d)\nsess_%d_id=%ld\nsess_%d_class=%s\n", j, when, (i + 1 < ns ? start[i + 1] : n) - start[i], j, i == ns - 1 ? 0L : (long)t, j, i == sel ? "vs-on" : "vs-off");
     }
     fprintf(w, "n_sess=%d\n", ns);
+    char who[64] = ""; int alt = 0;      /* JB 2026-12-30: two messages in a row by one speaker look like one, so every other one gets a slightly different hue */
     int from = ns ? start[sel] : 0, to = ns && sel + 1 < ns ? start[sel + 1] : n;
     for (i = to - from > 60 ? to - 60 : from; i < to; i++) {
         char r[700]; snprintf(r, sizeof r, "%s", rows[i]);
         char *a = strchr(r, '|'), *b = a ? strchr(a + 1, '|') : NULL, when[8]; time_t t = (time_t)atol(r); int first = 1; if (!b) continue;
         *b++ = 0; a++; b[strcspn(b, "\n")] = 0; strftime(when, sizeof when, "%H:%M", localtime(&t)); int said = !strncmp(a, "said-", 5); if (said) a += 5;
         char found[PL]; int link = path_in(b, found, sizeof found);
+        const char *sp = said ? a : "JB"; alt = !strcasecmp(sp, who) ? !alt : 0; snprintf(who, sizeof who, "%s", sp);
+        /* JB 2026-12-30: a file shows as its NAME only, on one line of its own (the click reads the whole path from the saved message) */
+        char nb[800]; int nameat = -1, namelen = 0;
+        if (link) { char *t1 = strstr(b, "~/"), *t2 = strstr(b, "/home/"), *fp = t1 && (!t2 || t1 < t2) ? t1 : t2;
+            if (fp) { char *end = fp + strcspn(fp, " "), *nm, name[48]; while (end > fp + 2 && strchr(".,;:)!?/", end[-1])) end--;
+                for (nm = end; nm > fp && nm[-1] != '/';) nm--;
+                int len = (int)(end - nm); if (len > 40) snprintf(name, sizeof name, "%.22s...%.15s", nm, end - 15); else snprintf(name, sizeof name, "%.*s", len, nm);
+                while (*end && strchr(".,;:) ", *end)) end++;
+                nameat = (int)(fp - b); namelen = (int)strlen(name); snprintf(nb, sizeof nb, "%.*s%s%s%s", nameat, b, name, *end ? " " : "", end); b = nb; } }
+        const char *b0 = b;
         while (*b) {
             size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(said ? a : "JB") + 4 : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
-            { const char *t1 = strstr(b, "~/"), *t2 = strstr(b, "/home/"), *fp = t1 && (!t2 || t1 < t2) ? t1 : t2;      /* JB 2026-12-30: a file path gets its own line, so it can be seen and clicked */
-              if (link && fp && fp > b && (size_t)(fp - b) < c) c = (size_t)(fp - b); }
+            if (nameat >= 0) { int off = (int)(b - b0); if (off < nameat && off + (int)c > nameat) c = (size_t)(nameat - off); else if (off == nameat) c = (size_t)namelen; }
             if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
             /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
             fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
-            fprintf(w, "msg_%d_class=%s\n", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); b += c; while (*b == ' ') b++; first = 0;
+            fprintf(w, "msg_%d_class=%s", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); fprintf(w, "%s\n", alt ? "-b" : ""); b += c; while (*b == ' ') b++; first = 0;
         }
     }
     if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k, k, k); k++; }
@@ -286,6 +296,7 @@ int main(int c, char **v) {
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
     if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);
+    if (c > 2 && !strcmp(v[1], "terra")) { of_terra_toggle(v[2]); return 0; }      /* `voice_ear terra <state dir>`: the office <-> My Terra view (Shift+?) */
     { char *b = c > 1 ? strrchr(v[1], 47) : NULL; if (b) v[1] = b + 1; }                                  /* the renderer resolves every <module> word to a path: <house>/run */
     if (c < 2 || strcmp(v[1], "run")) { fprintf(stderr, "usage: voice_ear open | run [--ui F] [--data DIR] [--wake F] [--hear PROG] [--file in.wav] [--mic-level N]\n"); return 2; }
     for (i = 2; i + 1 < c; i += 2) {

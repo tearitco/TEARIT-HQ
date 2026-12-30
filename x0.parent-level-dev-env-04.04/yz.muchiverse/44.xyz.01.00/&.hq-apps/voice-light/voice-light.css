@@ -29,6 +29,12 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vc-luna { color: #d2a8ff; }
 .vc-emma { color: #ff7eb6; }
 .vc-other { color: #ffffff; }
+/* the second of two in a row by one speaker: same colour, a little shifted */
+.vc-jb-b { color: #6fe0b4; font-weight: bold; }
+.vc-boss-b { color: #f7d06b; font-weight: bold; }
+.vc-luna-b { color: #b4b0ff; }
+.vc-emma-b { color: #ff9ad6; }
+.vc-other-b { color: #b9d4ff; }
 .vc-live { color: #58a6ff; }
 .vl-footer { height: 44ui; background-color: #181818; border: 1px solid #2a2a2a; }
 .vl-tog { font-size: 11px; width: 110ui; }

@@ -5,7 +5,7 @@ ENV | LC_ALL | C
 CASE | ear
 SCRATCH |
 MKDIR | data
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 EXPECT_EXIT | 0 | compiles
 WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -f lavfi -i "sine=f=300:r=16000:d=1" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4]concat=n=5:v=0:a=1" -ac 1 $T/two.wav\n
 RUN | sh | $T/mk.sh
@@ -35,7 +35,7 @@ CASE | names-and-pauses
 # HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
 SCRATCH |
 MKDIR | data
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; S="sine=f=300:r=16000:d=1"; ffmpeg -v error -y -f lavfi -i "$N:d=1.5" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -f lavfi -i "$S" -f lavfi -i "$N:d=2" -filter_complex "[0][1][2][3][4][5][6]concat=n=7:v=0:a=1" -ac 1 $T/three.wav\n
 RUN | sh | $T/mk.sh
 WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\ncase $(wc -l < $T/calls.txt) in *1) echo 'Hey Luna.';; *2) echo 'what is the status today';; *) echo 'Luna please ask Emma about it';; esac\n
@@ -49,7 +49,7 @@ CASE | old-rows-are-kept-before-the-file-is-shortened
 # golden rule (JB 2026-12-29): never just trim. 199 rows are there; the next words shorten the file and row 1 must be in the archive.
 SCRATCH |
 MKDIR | data
-RUN | gcc | -std=gnu11 | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 WRITE | fill.sh | seq -f "1\p-\poldrow%g end" 1 199 > $T/data/heard.txt; ffmpeg -v error -y -f lavfi -i anoisesrc=r=16000:a=0.002:d=1.5 -f lavfi -i sine=f=300:r=16000:d=1 -f lavfi -i anoisesrc=r=16000:a=0.002:d=2 -filter_complex concat=n=3:v=0:a=1 -ac 1 $T/one.wav\n
 RUN | sh | $T/fill.sh
 WRITE | hear.sh | #!/bin/sh\necho 'one more line'\n
@@ -62,7 +62,7 @@ CASE | room-noise-after-the-voice
 # HAND: 1 s of a loud voice (about -21 dB), then 6 s of a hum about 32 dB under it but far above the first silence. The piece must end 0.7 s after the voice, not run to 14 s: one row, and the light is back to listening before the end.
 SCRATCH |
 MKDIR | data
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/ear | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anoisesrc=r=16000:a=0.0005:d=1.5 | -f | lavfi | -i | sine=f=300:r=16000:d=1 | -f | lavfi | -i | sine=f=200:r=16000:d=6,volume=0.025 | -filter_complex | [0][1][2]concat=n=3:v=0:a=1 | -ac | 1 | $T/hum.wav
 WRITE | hear.sh | #!/bin/sh\necho 'One sentence.'\n
 RUN | chmod | +x | $T/hear.sh
@@ -123,7 +123,7 @@ MKDIR | &.widgits/listener/ops/+x
 MKDIR | &.widgits/livedesk-clock/ops/+x
 MKDIR | &.hq-apps/voice-schedule
 MKDIR | #.desktop
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 EXPECT_EXIT | 0 | compiles
 COPY | &.widgits/livedesk-clock/ops/+x/lc_clock.+x | &.widgits/livedesk-clock/ops/+x/lc_clock.+x
 ENV | LC_CLOCK_NO_POPUP | 1

@@ -1,0 +1,24 @@
+# MY TERRA as a POINT OF VIEW of the office (JB 2026-12-30: "not a different book, just a different pov"): the same desks and pets, seen from above,
+# one Chinese character per thing, like the board's ascii view. Shift+? goes there and back. Read by listener/ops/office_terra.c. Change rows, not code.
+DOOR | eden-seed
+# GLYPH | part of the style, art or id | one character. The first row that matches wins; * matches all.
+GLYPH | cat | 猫
+GLYPH | dog | 犬
+GLYPH | wanderer | 犬
+GLYPH | terumon | 兽
+GLYPH | buckingham | 人
+GLYPH | king | 王
+GLYPH | clown | 丑
+GLYPH | mime | 丑
+GLYPH | soldier | 兵
+GLYPH | * | 人
+# COLOR | part of the style, art or id | rrggbb
+COLOR | _red | ff6b5f
+COLOR | _yellow | ffe14d
+COLOR | _blue | 5ab0ff
+COLOR | _green | 5fe07a
+COLOR | _black | 8a8aa0
+COLOR | _white | ffffff
+COLOR | _purple | c58bff
+COLOR | _brown | c99058
+COLOR | * | e8dcc0

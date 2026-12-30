@@ -49,7 +49,7 @@ MKDIR | h/&.hq-apps/voice-light/state
 MKDIR | h/#.desktop
 MKDIR | data
 MKDIR | cal/Y1-Q1
-RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 EXPECT_EXIT | 0 | the-ear-compiles
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1.5 | $T/quiet.wav
 WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n

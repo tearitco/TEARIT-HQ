@@ -83,7 +83,7 @@ MKDIR | h/&.widgits/listener/ops/+x
 MKDIR | h/#.desktop
 MKDIR | data
 MKDIR | cal
-RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 EXPECT_EXIT | 0 | the-ear-compiles
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1.5 | $T/quiet.wav
 WRITE | run.sh | "$T/h/&.widgits/listener/ops/+x/voice_ear.+x" run --file $T/quiet.wav --data $T/data --ui $T/ui.txt --hear /bin/true\nod -An -tx1 -j $((44*700*4)) -N4 $T/data/sprites/office.raw\n
@@ -102,13 +102,16 @@ MKDIR | data
 MKDIR | cal
 MKDIR | bin
 MKDIR | pieces/display
-RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
 EXPECT_EXIT | 0 | the-ear-compiles
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 7 | $T/quiet.wav
 WRITE | cal/events.pdl | 1\pstart\pstart\pb\p1\p0\ps\n
 WRITE | h/#.desktop/company_calendar_dir.txt | $T/cal\n
 WRITE | bin/xdg-open | #!/bin/sh\necho "$1" >> $T/opened\nls -l /proc/$$/fd > $T/fds\n
 RUN | chmod | +x | $T/bin/xdg-open
+# folders are opened through the spawn funnel: a stand-in that runs the program it is given
+MKDIR | h/&.widgits/_shared-lib
+WRITE | h/&.widgits/_shared-lib/kh_spawn.sh | shift 4\nexec "$@"\n
 # a click file left from before (on the strip), then: a press on a desk, a drag from a desk up into the strip, and one press on the strip
 WRITE | run.sh | c() { echo "350 $1 700 760" > $T/pieces/display/canvas_click.txt; }\nc 20\nPATH="$T/bin:$PATH" "$T/h/&.widgits/listener/ops/+x/voice_ear.+x" run --file $T/quiet.wav --data $T/data --ui $T/ui.txt --hear /bin/true >/dev/null 2>&1 &\nsleep 1.5; cp $T/opened $T/after_stale 2>/dev/null\nc 300; sleep 1; cp $T/opened $T/after_desk 2>/dev/null\nc 300; sleep 0.2; c 20; sleep 1; cp $T/opened $T/after_drag 2>/dev/null\nc 20; sleep 1\nwait\n
 RUN | sh | $T/run.sh
