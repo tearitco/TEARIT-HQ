@@ -73,3 +73,4 @@ STYLE | eden-seed | ../mypal/terumon/teru_04_green/001 | - | green | roam | yes 
 STYLE | phone | @hazel | - | plain | below | yes | master
 STYLE | butler | @buckingham | - | plain | below | yes | master
 STYLE | terumon-brown | ../mypal/terumon/teru_10_brown/001 | - | plain | below | yes | ai
+STYLE | king | @greybeard | - | plain | side-left | yes | master

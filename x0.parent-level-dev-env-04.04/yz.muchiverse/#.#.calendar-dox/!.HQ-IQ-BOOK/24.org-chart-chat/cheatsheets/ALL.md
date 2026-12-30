@@ -40,3 +40,8 @@ When there is a design choice, make it an option or a data row, default as today
 
 ## GOLDEN RULE (JB 2026-12-29)
 Never just trim, always compact: keep what leaves a live file, then digest it with a cheap agent. Applies to everything. See AGENTS.md.
+
+## ROYAL DECREE (JB, 2026-12-29)
+- **LORD GREYBEARD** is king over Selah: he teaches her to run her kingdom and soldiers, and reports on tear-ix, sfpga and RVLV_EMUL. He is the **last employee hired**: no new desks without JB saying so.
+- Selah's soldiers are the **WHITE HAT FORCE**: recovery drills and defensive safety checks on OUR OWN house only, on scratch copies. Never anyone else's systems, never private data.
+- Keep heavy work off JB's laptop (the guard fired): run it on the Mac or the desktop.

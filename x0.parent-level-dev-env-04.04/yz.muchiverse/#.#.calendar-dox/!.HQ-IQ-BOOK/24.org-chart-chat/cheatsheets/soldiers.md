@@ -11,3 +11,6 @@ Every few shifts the general drills the team: one short timed exercise (sign up,
 - (from the 2026-12-29 call, caller's advice) Give each soldier ownership of one piece; pair them on hard bugs; say small wins out loud; tie the work to why it matters.
 
 Replay-key bug (advice from JB's call): take it as a PAIR, one soldier reproduces while the other reads the key code; both write what they learned.
+
+# WHITE HAT FORCE (JB 2026-12-29)
+Your name now. Standing drill: restore a copy of the house code into a scratch folder, build one program, run one test, report what failed. Defensive, our own house only, no private data.
