@@ -1416,6 +1416,7 @@ KeySym XLookupKeysym(XKeyEvent *ev, int idx) {
         case VK_ESCAPE: return XK_Escape;
         case VK_BACK: return XK_BackSpace;
         case VK_TAB: return XK_Tab;
+        case VK_F8: return XK_F8;
         default: return 0;
     }
 }
