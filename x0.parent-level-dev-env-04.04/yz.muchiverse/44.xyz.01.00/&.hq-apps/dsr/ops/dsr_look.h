@@ -93,7 +93,7 @@ static int make_menu_c(const Dsr *d, const char **title) {
         int pay = r[2] == 'r', b = dsr_cobank(d, c); long long rate = dsr_corate(d, c), room = dsr_coroom(d, c); snprintf(tt, sizeof tt, "%s: %s", pay ? "REPAY LOAN" : "BORROW MONEY", c->tick); *title = tt;
         if (d->who || !dsr_control(d, c) || c->kind == 1) { mn_t("Select a company you control first. A bank borrows and repays by itself."); mn_b("report-corps", "My Corporations"); mn_b("report-off", "Close"); return 1; }
         mn_t("%s has %s in cash.", c->name, money(c->cash)); if (b >= 0) mn_t("Its bank is %s.", d->co[b].name); mn_t("Rate: %lld.%02lld%% a year.", rate / 100, rate % 100); mn_t(" ");
-        mn_t("It has drawn %s.", money(c->drawn)); mn_t("Unused line of credit: %s.", money(room));
+        if (c->g9) mn_t("It owes %s and is rated %s.", money(cr_canrepay(c)), dsr_rating(c)); else mn_t("It has drawn %s.", money(c->drawn)); mn_t("Unused line of credit: %s.", money(room));
         if (pay && dsr_cofee(d, c, 5000)) { mn_t(" "); mn_t("Paying early costs 2%% of the sum repaid, because you do not control its bank."); }
         for (int k = 25; k <= 100; k *= 2) { snprintf(v, sizeof v, "%s-%d", pay ? "cor" : "cob", k); mn_b(v, "%d%%: %s", k, money(dsr_loanpart(d, c, pay, k))); }
         mn_type(pay ? "tcor" : "tcob", "How many dollars? "); mn_b(pay ? "report-coborrow" : "report-corepay", pay ? "To Borrow" : "To Repay"); mn_b("report-off", "Close"); return 1;

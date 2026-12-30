@@ -953,7 +953,7 @@ static void publish(const char *pkg) {
             static const char *const cr[4] = {"", "BBB", "A", "AAA"}; int n1 = 0, all = 0; (void)nm; for (int i = 0; i < d.n; i++) all += dsr_match(&d, &d.co[i]) != 0;
             for (int i = 0; i < 13; i++) { int k = i < 12 ? q[i].k : 7, how = i < 12 ? q[i].how : 0, v = d.flt[k] ? dsr_fv(&d, k) : dsr_flimit(&d, k); char t[40]; snprintf(t, sizeof t, "%d%s", v, k == 1 || k == 4 || k == 8 || k == 5 ? "" : "%");
                 if (k == 4) snprintf(t, sizeof t, "%d-%d", v, d.flt[8] ? dsr_fv(&d, 8) : dsr_flimit(&d, 8));      /* one row, typed as least-most */
-                if (how == 2 && k != 5) snprintf(t, sizeof t, "%s", k == 6 ? cr[v & 3] : k == 9 ? dsr_mgmtname[v] : dsr_analystname[v]);
+                if (how == 2 && k != 5) snprintf(t, sizeof t, "%s", k == 6 ? d.rules >= 9 ? cr_name[(v > 0 && v < 10 ? v : 6) + 1] : cr[v & 3] : k == 9 ? dsr_mgmtname[v] : dsr_analystname[v]);
                 off += (size_t)snprintf(body + off, sizeof(body) - off, "sr_%d_k=%d\nsr_%d_t=[%s] %s\nsr_%d_b=%d\nsr_%d_c=%d\nsr_%d_v=%s\n", i, k, i, dsr_fv(&d, k) ? "x" : " ", i < 12 ? q[i].t : "Has Bonds Issued (for bond research)", i, how == 1, i, how == 2, i, t); n1++; }
             off += (size_t)snprintf(body + off, sizeof(body) - off, "n_sr=%d\nsr_hits=%d\n", n1, all); }
         off += (size_t)snprintf(body + off, sizeof(body) - off, "show_db=%d\nshow_mi=%d\nshow_gn=%d\n", on, !strcmp(d.report, "misc"), !strcmp(d.report, "market"));      /* the results are a sheet: sh_results */

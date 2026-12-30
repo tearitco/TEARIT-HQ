@@ -30,7 +30,7 @@ static const int dsr_lawfee[3] = {50, 100, 200}, dsr_lawwin[3] = {30, 100, 300};
 #define DSR_SEATS 5     /* people at one desk, dsr_seats.h */
 #define DSR_BOTS (DSR_NPC + DSR_SEATS)      /* holders with a slot of their own in each company: the computer players, then people who are not at the desk */
 enum { SET_LAW, SET_NOPOP, SET_NOEARN, SET_AUTOSAVE, SET_EXOPT, SET_MAKEDEL, SET_TAKEDEL, SET_BIGCHART, SET_AUTOADD, SET_AUTOPILOT, DSR_NSET };
-typedef struct { char tick[12], name[48]; int land;      /* where it is incorporated, an index in dsr_land */ long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST], hh[DSR_HIST], hl[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aofn, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; long long divrest, bookq; int ceolost; int afee, disq; char adviser[12], adviser0[12], follows[20]; long long ceosince; long long pm, pm0, mood, eref, fair, e0; int er, prof, erk, luck;      /* rule 6 (dsr_earn.h): worth in thousandths of net worth, a year's earnings before any month has passed, its extra return */      /* rule 4 (dsr_prices.h): usual price to book now and at the start, how the market feels about it, its usual earnings */ long long drawn, crest; int drby;      /* a bank loan it drew itself (dsr_more.h): owed, cents not yet in book, bank + 1 */
+typedef struct { char tick[12], name[48]; int land;      /* where it is incorporated, an index in dsr_land */ long long price, book, price0, book0, price_start, book_start, last_price, held, paid, hp[DSR_HIST], hb[DSR_HIST], hh[DSR_HIST], hl[DSR_HIST]; int nh, watched, ceo, div, prod, growth; long long lent; int lby, frozen; int kind, kind0; char ind[20]; long long bq, ofq, aofn, aof; int pilot; char tick0[12], name0[48];      /* settings, offers for sale, autopilot (0 follows the global switch, 1 on, 2 off), names at game start */ long long shorted, sbasis, smark, cash, cash0, taxloss, taxloss0, own[DSR_MAX], corp, omark, sales, sales0, sued, adv; long long loan[4], dep, since, bpaid, bsince, bonds, coupon, mybonds, asset_month, reserve, shares, born, offered, bot[DSR_BOTS]; long long eff; long long swn, swfix; int swk, swlong, swleft; long long divrest, bookq; int ceolost; int afee, disq; char adviser[12], adviser0[12], follows[20]; long long ceosince; long long pm, pm0, mood, eref, fair, e0; int er, prof, erk, luck, g9, uq, ub, kq, lossn; long long ul;      /* rule 9 (dsr_grade.h): on, its usual bank debt, other debt and cash in thousandths of net worth, months an old loss still counts, the bank debt whose interest its usual earnings carry */      /* rule 6 (dsr_earn.h): worth in thousandths of net worth, a year's earnings before any month has passed, its extra return */      /* rule 4 (dsr_prices.h): usual price to book now and at the start, how the market feels about it, its usual earnings */ long long drawn, crest; int drby;      /* a bank loan it drew itself (dsr_more.h): owed, cents not yet in book, bank + 1 */
 } DsrCo;      /* a fund: fee in tenths of a percent a year, who is paid, the industry it follows (empty = all) */      /* div: dividend in cents per share per year; prod: spending level 0..3; growth: target growth percent */
 /* Goods you can trade besides shares: five commodities and two government bonds. Prices are cents for one unit; lot is what one press trades; coupon is percent a year (bonds only). */
 #define DSR_NIND 32
@@ -165,7 +165,7 @@ static long long dsr_optval(const Dsr *d, int i) {
 }
 static void dsr_say(Dsr *d, const char *msg);
 static void dsr_cocash(DsrCo *c, long long v);
-static const char *dsr_rating(const DsrCo *c);
+static const char *dsr_rating(const DsrCo *c); static int c9bb(const DsrCo *c);      /* rated below BBB */
 /* ---- options sold by companies (2026-12-27). From the reference help: any corporation may sell options; banks and insurers only calls on stock they own;
  * others need a BBB rating and uncovered options under a quarter of net worth, and must buy back past half. A company you control takes only covered calls
  * against stock the seller holds itself. You and your companies may not be short calls on more than all of a company's shares. No options under 5.00 or over
@@ -200,7 +200,7 @@ static const char *dsr_cwritewhyq(const Dsr *d, int a, int b, int put, int m, lo
     if (covered) return 0;
     if (A->kind) return "Banks and insurers may only sell calls on stock they own.";
     if (!put && dsr_control(d, B)) return "You control it: only calls against stock the seller owns itself.";
-    if (!strcmp(dsr_rating(A), "BB")) return "It needs a BBB credit rating to sell uncovered options.";
+    if (c9bb(A)) return "It needs a BBB credit rating to sell uncovered options.";
     if ((dsr_cnaked(d, a) + q * pr) * 4 > A->book * A->shares) return "Its uncovered options would pass a quarter of its net worth.";
     return 0;
 }
@@ -618,9 +618,11 @@ static long long dsr_interbank(const DsrCo *c) { long long v = dsr_loans(c) - c-
 /* a bank's business loans are to named companies. Only the A rate (prime plus one) was seen in the reference game;
  * the other ratings and their spreads are our own, set by the borrower's price against its book. */
 static long long dsr_value(const DsrCo *c) { return c->fair ? c->book * c->fair / 1000 : c->book; }      /* what it is worth: net worth, or from rule 6 on its earnings */
-static long long dsr_credit(const DsrCo *c) { long long p = c->book ? c->price * 100 / c->book : 0; return !c->fair ? p : p >= 180 ? 120 : p >= 130 ? 100 : p >= 90 ? 80 : p * 79 / 90; }
-static const char *dsr_rating(const DsrCo *c) { long long p = dsr_credit(c); return p >= 120 ? "AAA" : p >= 100 ? "A" : p >= 80 ? "BBB" : "BB"; }
-static long long dsr_spread(const DsrCo *c) { long long p = dsr_credit(c); return p >= 120 ? 0 : p >= 100 ? 100 : p >= 80 ? 200 : 300; }
+#include "dsr_grade.h"
+static long long dsr_credit(const DsrCo *c) { if (c->g9) return cr_grade(c) >= 10 ? 120 : cr_grade(c) == 9 ? 110 : cr_grade(c) == 8 ? 100 : cr_grade(c) == 7 ? 80 : cr_grade(c) * 10; long long p = c->book ? c->price * 100 / c->book : 0; return !c->fair ? p : p >= 180 ? 120 : p >= 130 ? 100 : p >= 90 ? 80 : p * 79 / 90; }
+static const char *dsr_rating(const DsrCo *c) { if (c->g9) return cr_name[cr_grade(c)]; long long p = dsr_credit(c); return p >= 120 ? "AAA" : p >= 100 ? "A" : p >= 80 ? "BBB" : "BB"; }
+static int c9bb(const DsrCo *c) { return c->g9 ? cr_grade(c) < 7 : !strcmp(dsr_rating(c), "BB"); }
+static long long dsr_spread(const DsrCo *c) { if (c->g9) return cr_spr[cr_grade(c)]; long long p = dsr_credit(c); return p >= 120 ? 0 : p >= 100 ? 100 : p >= 80 ? 200 : 300; }
 /* shares out each bank's opening business loans among the ordinary companies, one lender each */
 static void dsr_lend_open(Dsr *d) {
     int bank[DSR_MAX], nb = 0, cnt[DSR_MAX] = {0};
@@ -648,7 +650,7 @@ static long long dsr_finincome(const Dsr *d, const DsrCo *c, long long cost) {
     if (c->kind == 1) {
         static const int loss[4] = {100, 300, 50, 500};
         for (int k = 0; k < 4; k++) y += c->loan[k] * (dsr_loanrate(d, k) - loss[k] * (d->growth < 0 ? 2 : 1)) / 10000;
-        for (int i = 0; i < d->n; i++) if (d->co[i].lby >= 0 && &d->co[d->co[i].lby] == c) y += d->co[i].lent * dsr_spread(&d->co[i]) / 10000;
+        for (int i = 0; i < d->n; i++) if (d->co[i].lby >= 0 && &d->co[d->co[i].lby] == c) y += d->co[i].lent * dsr_spread(&d->co[i]) / (d->rules >= 9 ? 30000 : 10000);      /* rule 9: two thirds of what poor borrowers pay extra goes on the loans that fail (OURS) */
 
         long long spare = e + c->dep - dsr_loans(c);
         if (spare > 0) y += spare * dsr_shorty(d) / 10000;
@@ -673,8 +675,9 @@ static long long dsr_finprofit(Dsr *d, DsrCo *c, unsigned long long r) {
 static const int dsr_fltv[DSR_NFLT][6] = { {0,5,10,20,30}, {0,20,15,10,5}, {0,150,125,100,80}, {0,1,3,5,8}, {0,5000,10000,20000,50000}, {0,1,2,3}, {0,1,2,3}, {0,1}, {0,50000,20000,10000,5000}, {0,1,2,3}, {0,1,2,3,4,5}, {0,1}, {0,5,10,25,50}, {0,1} };
 /* a test as the search screen has it: a check box (FCHK|k|1) and a limit (FLIM|k|v), as in the reference game. The older rows FILT|k step through the values above and keep their meaning */
 static const int dsr_flimdef[DSR_NFLT] = {20, 10, 95, 5, 10000, 1, 1, 1, 100000, 1, 1, 1, 10, 1};
-static int dsr_flimit(const Dsr *d, int k) { return d->flim[k] > 0 ? (int)d->flim[k] : dsr_flimdef[k]; }
-static int dsr_fv(const Dsr *d, int k) { return d->fon[k] ? dsr_flimit(d, k) : dsr_fltv[k][d->flt[k]]; }
+static int dsr_flimit(const Dsr *d, int k) { if (k == 6 && d->rules >= 9) return d->flim[k] > 0 && d->flim[k] < 10 ? (int)d->flim[k] : 6;      /* rule 9: 1 to 9 is C to AAA */
+    return d->flim[k] > 0 ? (int)d->flim[k] : dsr_flimdef[k]; }
+static int dsr_fv(const Dsr *d, int k) { if (k == 6 && d->rules >= 9 && !d->fon[k]) return dsr_fltv[k][d->flt[k]] ? 2 * dsr_fltv[k][d->flt[k]] + (dsr_fltv[k][d->flt[k]] == 1 ? 4 : dsr_fltv[k][d->flt[k]] == 2 ? 3 : 3) : 0; return d->fon[k] ? dsr_flimit(d, k) : dsr_fltv[k][d->flt[k]]; }
 static int dsr_fltn(int k) { int n = 1; while (n < 6 && dsr_fltv[k][n]) n++; return n; }
 /* An industry's supply and demand situation, read from the commodity prices it sells at or buys at. OURS: miners sell gold
    and silver; food companies buy wheat and corn; shippers, utilities and airlines burn oil; oil companies sell it. Other industries have no modelled goods.
@@ -820,7 +823,7 @@ static int dsr_anyflt(const Dsr *d) { for (int k = 0; k < DSR_NFLT; k++) if (dsr
  * their books and are not projected. 0 when there is no full quarter yet. */
 static int dsr_nextq(const Dsr *d, const DsrCo *c, long long *last, long long *next) {
     if (c->kind || !c->shares || c->nh < 4) return 0;
-    long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c) + er_of(c), spend = (c->book * c->prod + 5000) / 10000; if (c->frozen && earn > 0) earn /= 2;
+    long long earn = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c) + er_of(c) - cr_cost(d, c), spend = (c->book * c->prod + 5000) / 10000; if (c->frozen && earn > 0) earn /= 2;
     earn += c->book * dsr_evgrow(d, c) / 1000;
     long long m = dsr_after_tax(d, earn - spend); if (c->ceo) m -= (c->book + 500) / 1000;
     if (c->bonds) m += dsr_after_tax(d, dsr_bondnet(d, c) / c->shares);
@@ -837,7 +840,7 @@ static int dsr_match(const Dsr *d, const DsrCo *c) {      /* the reference help:
     if ((v = dsr_fv(d, 3)) && c->div * 100 < c->price * v) return 0;                           /* dividend yield at least v% */
     if ((v = dsr_fv(d, 4)) && c->price * c->shares < (long long)v * 100) return 0;             /* market value at least v */
     for (int y = 0; y < dsr_fv(d, 5); y++) if (!dsr_eps(c, y, &e) || !dsr_eps(c, y + 1, &was) || e <= was) return 0;
-    if ((v = dsr_fv(d, 6))) { long long p = dsr_credit(c); if (p < (v == 1 ? 80 : v == 2 ? 100 : v == 3 ? 120 : 0)) return 0; }      /* BBB, A, AAA */
+    if ((v = dsr_fv(d, 6)) && c->g9) { if (cr_grade(c) < v + 1) return 0; } else if (v) { long long p = dsr_credit(c); if (p < (v == 1 ? 80 : v == 2 ? 100 : v == 3 ? 120 : 0)) return 0; }      /* BBB, A, AAA */
     if (dsr_fv(d, 7) && !c->bonds) return 0;
     if ((v = dsr_fv(d, 8)) && c->price * c->shares > (long long)v * 100) return 0;             /* market value at most v */
     if ((v = dsr_fv(d, 9)) && dsr_mgmt(d, c) > v) return 0;                                    /* management at least Good, Average or Poor */
@@ -1005,7 +1008,7 @@ static void dsr_storage(Dsr *d) {
 #include "dsr_earn.h"
 static long long dsr_opearn(const Dsr *d, const DsrCo *c, long long fin) {
     if (c->kind) return (fin + c->book * c->shares * (c->eff / 120 + c->growth / 5) / 1000) / c->shares;
-    long long e = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c) + dsr_demearn(d, c) + er_of(c);
+    long long e = c->book * (d->grow + c->eff / 120 + c->growth / 5) / 1000 + dsr_indearn(d, c) + dsr_demearn(d, c) + er_of(c) - cr_cost(d, c);
     return c->frozen && e > 0 ? e / 2 : e; }      /* no new credit: it grows half as fast */
 /* a figure on the desk now, in hundredths (REPORT|hist<k>). The index is all companies' value against the start, as 1000. */
 static long long dsr_econ(const Dsr *d, int k) {
@@ -1105,7 +1108,7 @@ static void dsr_month1(Dsr *d) {
         if (!c->swleft || !c->shares) continue;
         if (d->swwait[i] > 0) { d->swwait[i]--; continue; }      /* signed, not begun */
         c->book += dsr_after_tax(d, dsr_swpay(d, c, 1) / c->shares); if (c->book < 1) c->book = 1; c->swleft--; }
-    dsr_drawmonth(d);
+    dsr_drawmonth(d); cr_month(d);
     if (d->w.on) { long long pm[DSR_NFUT]; for (int k = 0; k < DSR_NFUT; k++) pm[k] = d->ap[k] * 1000 / dsr_kind[k].base; wb_month(&d->w, d->month, (unsigned long long)d->seed, pm); }
     dsr_goods_move(d, (unsigned long long)d->month * 40ULL, d->noise, 4);
     dsr_pmnow(d, d->pmh[d->month % 4]);
@@ -1905,7 +1908,7 @@ rows:
         { char ni[20]; if (sscanf(ln, "NEWIND|%19[^|\r\n]", ni) == 1) { int kind = -1; for (int j = 0; j < d->n; j++) if (d->co[j].shares && !strcmp(d->co[j].ind, ni) && (kind < 0 || d->co[j].kind < kind)) kind = d->co[j].kind; if (kind >= 0 && kind < 3) { memcpy(d->nw_ind, ni, sizeof ni); d->nw_kind = kind; d->nw_cap = 0; snprintf(d->report, sizeof(d->report), "newcap"); } continue; }
           if (sscanf(ln, "NEWCAP|%lld", &qty) == 1) { if (d->nw_ind[0] && qty >= (d->nw_kind ? 20 : 2) * d->step && qty <= d->cash) { d->nw_cap = qty; snprintf(d->report, sizeof(d->report), "newname"); } continue; } }
         if (!strncmp(ln, "NEW|", 4)) dsr_clean(d, ln);
-        if (!strncmp(ln, "NEW", 3)) { d->cur = d->cur_next; d->nw_ind[0] = 0; d->indg[0] = 0; d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base); { int rule = 0; if (sscanf(ln, "NEW|%*d|%d", &rule) == 1) d->ask = rule >= 2; d->rules = rule; er_open(d); if (rule >= 5) bo_open(d); }      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
+        if (!strncmp(ln, "NEW", 3)) { d->cur = d->cur_next; d->nw_ind[0] = 0; d->indg[0] = 0; d->seed = d->seed0; d->n_news = 0; memset(d->news, 0, sizeof(d->news));      /* a new game starts with no old headlines */ qty = 0; sscanf(ln, "NEW|%lld", &qty); int look = d->look, mid = d->mid, sweep = d->sweep; dsr_reset(d, qty > 0 ? qty : d->base); { int rule = 0; if (sscanf(ln, "NEW|%*d|%d", &rule) == 1) d->ask = rule >= 2; d->rules = rule; er_open(d); if (rule >= 5) bo_open(d); cr_open(d); }      /* the chosen economy is kept too */ d->look = look; d->mid = mid; d->sweep = sweep; d->next_n = d->n; snprintf(d->last, sizeof(d->last), "New game started."); continue; }
         { char un[16]; int em, pp = 0, rp = 0; if (sscanf(ln, "ECON|%d|%15[^|\r\n]|%d|%d", &em, un, &pp, &rp) >= 2) { d->econ_next = em == 1; d->pop_next = pp; d->res_next = rp; snprintf(d->uni_next, sizeof(d->uni_next), "%s", un); snprintf(d->last, sizeof(d->last), "Next new game: %s.", d->econ_next ? "Custom" : "Classic"); continue; } }
         if (sscanf(ln, "MCALL|%lld", &qty) == 1) { if (d->mcall && (qty == 1 || qty == 2)) { d->mcall = (int)qty; dsr_solvency(d); } continue; }      /* the answer to a margin call: 1 stock first, 2 futures and goods first */
         if (sscanf(ln, "IXF|%lld|%lld", &qty, &cents) == 2) {      /* stock index futures: contracts, the index */
@@ -2019,7 +2022,7 @@ rows:
             if (d->n >= d->named) { memset(s, 0, sizeof(*s)); snprintf(s->tick, sizeof(s->tick), "NEW%d", d->n - d->named + 1); snprintf(s->name, sizeof(s->name), "Startup Company %d", d->n - d->named + 1); snprintf(s->ind, sizeof(s->ind), "New venture"); }
             s->price_start = s->book_start = 0; s->book = (cents - cents / 10) / d->shares; if (s->book < 1) s->book = 1; s->price = s->last_price = s->book; s->cash = cents - cents / 10; s->held = d->shares; s->paid = cents; s->since = d->month; s->bpaid = s->bsince = 0; s->nh = 1; s->hp[0] = s->price; s->hb[0] = s->book;
             s->reserve = 0; s->shares = d->shares; s->born = d->month; s->offered = -12; s->bonds = s->coupon = s->mybonds = 0; s->asset_month = -1; for (int b = 0; b < DSR_BOTS; b++) s->bot[b] = 0; s->watched = 0; s->ceo = s->div = s->prod = s->growth = 0; s->eff = 0;
-            s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); s->loan[0] = 0; s->lent = 0; s->lby = -1; s->frozen = 0; d->n++; d->cash -= cents; d->st3 = d->st2; d->st2 = d->started; d->started = d->month; snprintf(d->last, sizeof(d->last), "%s is started. You own all of it.", s->tick);
+            s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); cr_start(d, s); s->loan[0] = 0; s->lent = 0; s->lby = -1; s->frozen = 0; d->n++; d->cash -= cents; d->st3 = d->st2; d->st2 = d->started; d->started = d->month; snprintf(d->last, sizeof(d->last), "%s is started. You own all of it.", s->tick);
             char ni[20], nt[12], nn[48]; if (sscanf(ln, "STARTUP|%*d|%*d|%19[^|]|%11[^|]|%47[^|\r\n]", ni, nt, nn) == 3) {      /* started through the steps: its own industry, symbol and name */
                 memcpy(s->ind, ni, sizeof s->ind); memcpy(s->tick, nt, sizeof s->tick); memcpy(s->name, nn, sizeof s->name); d->prev = d->pick; d->pick = d->n - 1; d->who = 0; d->nw_ind[0] = 0; d->nw_land = 1; snprintf(d->report, sizeof(d->report), "newland"); snprintf(d->last, sizeof(d->last), "%s (%s) is started. You own all of it.", nn, nt); }
             continue; }

@@ -117,7 +117,8 @@ static long long tr_fill(const Dsr *d, int k, int m, int sign, long long want, l
         cash -= fee; *fees += fee - over; *extra += over; net += sign; pos += sign; }
     return done; }
 /* A credit rating for you, from your debt against your net worth. The reference shows one; these steps are OURS. */
-static const char *tr_rating(const Dsr *d) { long long w = dsr_worth(d); return w <= 0 || d->debt * 4 > w * 3 ? "BB" : d->debt * 2 > w ? "BBB" : d->debt * 4 > w ? "A" : "AAA"; }
+static const char *tr_rating(const Dsr *d) { long long w = dsr_worth(d); if (d->rules >= 9) return cr_name[w <= 0 ? 1 : cr_ratio((long long)((__int128)d->debt * 1000 / w))]; return w <= 0 || d->debt * 4 > w * 3 ? "BB" : d->debt * 2 > w ? "BBB" : d->debt * 4 > w ? "A" : "AAA"; }
+static int tr_low(const Dsr *d) { long long w = dsr_worth(d); return d->rules >= 9 ? w <= 0 || d->debt > w : !strcmp(tr_rating(d), "BB"); }
 static long long tr_fheld(const Dsr *d, int k) { long long v = k == DSR_NFUT ? llabs(d->ixn) : llabs(d->fu[k]); if (k < DSR_NFUT) for (int i = 0; i < d->n; i++) if (d->hg[i][k] && dsr_control(d, &d->co[i])) v += llabs(d->hg[i][k]) / 10; return v; }
 /* the quarter's end: contracts for later quarters stay, one quarter nearer; keep[] is given back after the others have been settled */
 static void tr_fquarter(Dsr *d, long long *keep) {
@@ -246,7 +247,7 @@ static int tr_plan(const Dsr *d, const char *v, TrPlan *p) {
         if (d->amt == 5) q = d->typed; else if (d->amt == 1) q = 10; else if (d->amt > 1) { long long whole = opening ? can : llabs(pos); q = whole * (d->amt == 2 ? 25 : d->amt == 3 ? 50 : 100) / 100; if (q < 1) q = 1; if (q > TR_FMAX) q = TR_FMAX; }
         if (!opening && d->amt != 5 && q > llabs(pos)) q = llabs(pos);
         if (q > TR_FMAX) tr_no(p, "At most %d contracts in one order.", TR_FMAX); else if (!opening && q > llabs(pos)) tr_no(p, "You hold only %lld of these contracts.", llabs(pos));
-        else if (opening && !strcmp(tr_rating(d), "BB")) tr_no(p, "Your credit rating is BB. Futures need BBB: owe less."); else if (opening && tr_fheld(d, x) + q > TR_FALL) tr_no(p, "At most %d contracts in one commodity, your companies' included.", TR_FALL);
+        else if (opening && tr_low(d)) tr_no(p, "Your credit rating is %s. Futures need BBB: owe less.", tr_rating(d)); else if (opening && tr_fheld(d, x) + q > TR_FALL) tr_no(p, "At most %d contracts in one commodity, your companies' included.", TR_FALL);
         else if (can < q) { if (can) tr_no(p, "Your cash carries at most %lld contract%s, with 5%% margin.", can, can == 1 ? "" : "s"); else tr_no(p, opening ? "Not enough cash for the margin." : "Not enough cash for the commission."); }
         if (p->why[0]) return 1;
         tr_fill(d, x, q0, sg, q, &fees, &extra); snprintf(p->title, sizeof p->title, "%s FUTURES: CONFIRM", nm);

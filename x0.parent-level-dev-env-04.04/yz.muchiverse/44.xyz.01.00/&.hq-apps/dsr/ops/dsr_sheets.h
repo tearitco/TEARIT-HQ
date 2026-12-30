@@ -79,7 +79,7 @@ static void sh_profile(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     if (end > y * 12 && sh_per(d, c, y * 12, end, &e)) { char t[48]; snprintf(t, sizeof t, "%lld earnings a share through quarter %lld", 2027 + y, (end - y * 12) / 3); sh_fig(t, "%s", money(e)); any = 1; }
     if (!any) sh_row("", "  No quarter has ended yet."); sh_row("", ""); sh_row("", "VARIOUS FINANCIAL RATIOS:");
     if (dsr_eps(c, 0, &e) && e > 0) sh_fig("Price to earnings, last 12 months", "%lld.%lld", c->price / e, c->price * 10 / e % 10); else sh_fig("Price to earnings, last 12 months", "-");
-    sh_fig("Dividend yield", "%s", shpct(sh_yield(c))); { long long r = eq > 0 ? (owed + (c->kind ? 0 : c->lent) - c->reserve) * 100 / eq : 0; sh_fig("Debt to equity", "%s to 1", money(r)); } { long long r = 0; sh_fig("Return on equity", "%s", dsr_roe(c, &r) ? shpct(r) : "-"); }
+    sh_fig("Dividend yield", "%s", shpct(sh_yield(c))); { long long r = eq > 0 ? (owed + (c->kind ? 0 : c->lent) + c->drawn - c->reserve) * 100 / eq : 0; sh_fig("Debt to equity", "%s to 1", money(r)); } { long long r = 0; sh_fig("Return on equity", "%s", dsr_roe(c, &r) ? shpct(r) : "-"); }
     sh_row("", ""); sh_row("", "CREDIT INFO:"); sh_fig("Credit rating", "%s", dsr_rating(c)); sh_amt("Unused bank line of credit", dsr_coroom(d, c)); { char t[48]; snprintf(t, sizeof t, "Borrowing rate (prime is %s)", shrate(d->rate)); sh_fig(t, "%s", shrate(d->rate + dsr_spread(c))); }
     if (c->lby >= 0) sh_row(d->co[c->lby].tick, "  Lending bank: %s (%s)", d->co[c->lby].name, d->co[c->lby].tick);
     sh_row("", ""); sh_row("", "SETTINGS (whoever controls it can change these):"); sh_fig("Dividend a share, a year", "%s", money(c->div)); sh_fig("% of sales spent on marketing", "%d%%", c->prod); sh_fig("Growth rate (assets, sales)", "%d%%", c->growth);
@@ -130,7 +130,7 @@ static void sh_econ(const Dsr *d) {
 static void sh_rates(const Dsr *d) {
     sh_hd("KEY INTEREST RATES"); sh_fig("Prime rate *", "%s", shrate(d->rate)); sh_fig("Long government bond, yield **", "%s", shrate(dsr_longy(d))); sh_fig("Short government bond, yield **", "%s", shrate(dsr_shorty(d))); sh_fig("Bank deposits ***", "%s", shrate(dsr_shorty(d) - 150)); sh_fig("Between banks ****", "%s", shrate(d->rate - 300));
     sh_fig("Consumer loans", "%s", shrate(dsr_loanrate(d, 1))); sh_fig("Mortgage loans", "%s", shrate(dsr_loanrate(d, 2))); sh_fig("Subprime mortgages", "%s", shrate(dsr_loanrate(d, 3))); sh_row("", ""); sh_row("", "NOTES:");
-    sh_wrap("*    ", "What banks charge AAA companies. An A rating adds 1 point, BBB 2, BB 3. You borrow at prime."); sh_wrap("**   ", "What a bond earns at its price today. When rates rise, bond prices fall."); sh_wrap("***  ", "What banks pay on deposits. Cash you hold earns nothing here: buy bonds for income."); sh_wrap("**** ", "What a bank pays when its loans pass its deposits and its own money.");
+    sh_wrap("*    ", d->rules >= 9 ? "What banks charge AAA companies. Each grade below adds half a point: AA 0.5, A 1, BBB 1.5, BB 2, down to C 4; D is 5. You borrow at prime." : "What banks charge AAA companies. An A rating adds 1 point, BBB 2, BB 3. You borrow at prime."); sh_wrap("**   ", "What a bond earns at its price today. When rates rise, bond prices fall."); sh_wrap("***  ", "What banks pay on deposits. Cash you hold earns nothing here: buy bonds for income."); sh_wrap("**** ", "What a bank pays when its loans pass its deposits and its own money.");
 }
 static Dsr sh_later;      /* the desk six months on, for the two industry projections */
 static void sh_growth(const Dsr *d) {
@@ -225,7 +225,7 @@ static void sh_holders(const Dsr *d, const DsrCo *c, char *tt, size_t tl) {
     sh_row("", "%-32s %16lld %7lld%%", "Public", pub, pub * 100 / sum); sh_row("", "%-32s %16lld", "Shares in all", c->shares); sh_row("", ""); sh_ctlrow(d, c, "CONTROLLED BY: ");
 }
 /* what the database search found. Companies as our own columns; with "Has Bonds" checked the reference's list of bond issues, best credit first */
-static int sh_cred(const DsrCo *m) { const char *r = dsr_rating(m); return !strcmp(r, "AAA") ? 0 : !strcmp(r, "A") ? 1 : !strcmp(r, "BBB") ? 2 : 3; }
+static int sh_cred(const DsrCo *m) { if (m->g9) return 10 - cr_grade(m); const char *r = dsr_rating(m); return !strcmp(r, "AAA") ? 0 : !strcmp(r, "A") ? 1 : !strcmp(r, "BBB") ? 2 : 3; }
 static void sh_results(const Dsr *d, char *tt, size_t sz) {
     int ord[DSR_MAX], n = 0, bonds = dsr_fv(d, 7) != 0;
     for (int i = 0; i < d->n; i++) if (dsr_match(d, &d->co[i])) { int j = n++; ord[j] = i; while (j > 0) { const DsrCo *a = &d->co[ord[j - 1]], *b = &d->co[ord[j]]; int x = bonds ? sh_cred(a) - sh_cred(b) : 0; if (!x) x = strcmp(a->name, b->name); if (x <= 0) break; x = ord[j]; ord[j] = ord[j - 1]; ord[--j] = x; } }

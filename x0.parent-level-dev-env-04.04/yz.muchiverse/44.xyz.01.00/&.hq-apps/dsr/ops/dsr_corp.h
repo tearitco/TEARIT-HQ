@@ -8,8 +8,8 @@
 #define DSR_HOLDCO "Holding Company"
 static int dsr_isholdco(const DsrCo *c) { return !strcmp(c->ind, DSR_HOLDCO); }
 /* The desk's lowest rating covers every price under 80% of net worth, so the two worst states of the reference (weak, and D) are told apart by price. OURS: 60% and 40%. */
-static int dsr_weak(const DsrCo *c) { return c->price * 100 < c->book * 60 || c->book < 100; }
-static int dsr_dead(const DsrCo *c) { return c->price * 100 < c->book * 40 || c->book < 100; }
+static int dsr_weak(const DsrCo *c) { if (c->g9) return cr_grade(c) <= 3; return c->price * 100 < c->book * 60 || c->book < 100; }
+static int dsr_dead(const DsrCo *c) { if (c->g9) return cr_grade(c) <= 1; return c->price * 100 < c->book * 40 || c->book < 100; }
 /* what a company earns in a year at its present settings, per share, after tax */
 static long long dsr_yearearn(const Dsr *d, const DsrCo *c) {
     if (!c->shares || c->kind == 3) return 0;
@@ -104,6 +104,7 @@ static void dsr_taxfree2(Dsr *d, int a, int b) {
     dsr_others(d, dsr_restfolded, a, b);
     for (int k = 0; k < DSR_NCOPT; k++) if (d->copt[k].on && d->copt[k].by == b) d->copt[k].by = a;
     if (B->bonds) { A->bonds = B->bonds; A->coupon = B->coupon; A->mybonds = B->mybonds; A->bpaid = B->bpaid; A->bsince = B->bsince; d->bond_new[a] = d->bond_new[b]; d->bond_at[a] = d->bond_at[b]; d->bond_due[a] = d->bond_due[b]; d->bond_spr[a] = d->bond_spr[b]; B->bonds = B->mybonds = B->coupon = B->bpaid = 0; d->bond_new[b] = 0; }
+    cr_merge(A, B);
     if (B->lby >= 0 && B->lent) { if (A->lby < 0) A->lby = B->lby; else if (A->lby != B->lby) { d->co[B->lby].loan[0] -= B->lent; d->co[A->lby].loan[0] += B->lent; } A->lent += B->lent; }
     B->lent = 0; B->lby = -1;
     for (int k = 0; k < 4; k++) { A->loan[k] += B->loan[k]; B->loan[k] = 0; }
@@ -142,7 +143,7 @@ static void dsr_start2(Dsr *d, int p, long long cents, int kind, const char *ind
     DsrCo *s = &d->co[d->n]; int id = d->n; memset(s, 0, sizeof(*s)); snprintf(s->ind, sizeof s->ind, "%s", ind); snprintf(s->tick, sizeof s->tick, "%s", sym); snprintf(s->name, sizeof s->name, "%s", name);
     long long cost = dsr_startcost(d, cents, kind, dsr_isholdco(s));
     s->book = (cents - cost) / d->shares; if (s->book < 1) s->book = 1; s->price = s->last_price = s->omark = s->book; s->cash = cents - cost; s->shares = d->shares; s->born = d->month; s->offered = -12; s->asset_month = -1; s->sued = -100; s->afee = 6; s->since = d->month; s->nh = 1; s->hp[0] = s->hh[0] = s->hl[0] = s->price; s->hb[0] = s->book;
-    s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); s->loan[0] = 0; s->lby = -1; d->n++;
+    s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); cr_start(d, s); s->loan[0] = 0; s->lby = -1; d->n++;
     if (p < 0) { s->held = d->shares; s->paid = cents; d->cash -= cents; } else { DsrCo *P = &d->co[p]; dsr_cocash(P, -cents); P->book -= (cents - s->price * s->shares) / P->shares; if (P->book < 1) P->book = 1; dsr_oadd(d, p, id, cents); P->own[id] = d->shares; s->corp = d->shares; }
     d->st3 = d->st2; d->st2 = d->started; d->started = d->month; d->prev = d->pick; d->pick = id; d->who = 0; d->nw_ind[0] = 0; d->nw_land = 1; d->indg[0] = 0; snprintf(d->report, sizeof(d->report), "newland");
     snprintf(d->last, sizeof(d->last), "%s (%s) is started. %s all of it.", name, sym, p < 0 ? "You own" : "Your company owns"); }
@@ -180,7 +181,7 @@ static void dsr_offer2(Dsr *d, int i, int buyer, int out, long long cents) {    
     snprintf(d->last, sizeof(d->last), "%s sells %lld new shares to %s for %lld.%02lld.", m->tick, more, buyer == -1 ? "you" : buyer >= 0 ? d->co[buyer].tick : out ? "an outside investor" : "the public", paid / 100, paid % 100); }
 /* Bonds. The coupon is the prime rate plus a spread for the rating and for the size against net worth; every figure is OURS. The company gets the cash. */
 static long long dsr_bondquote(const Dsr *d, const DsrCo *c, long long face) {
-    const char *r = dsr_rating(c); long long nw = c->book * c->shares, sp = !strcmp(r, "AAA") ? 50 : !strcmp(r, "A") ? 100 : !strcmp(r, "BBB") ? 175 : 300; return d->rate + sp + (nw > 0 ? face * 600 / nw : 0); }
+    const char *r = dsr_rating(c); long long nw = c->book * c->shares, sp = !strcmp(r, "AAA") ? 50 : !strcmp(r, "A") ? 100 : !strcmp(r, "BBB") ? 175 : 300; if (c->g9) { static const int s9[11] = {800, 800, 650, 550, 450, 375, 300, 175, 100, 75, 50}; sp = s9[cr_grade(c)]; } return d->rate + sp + (nw > 0 ? face * 600 / nw : 0); }
 static long long dsr_bondmost(const DsrCo *c) { return c->book * c->shares / 2; }
 static const char *dsr_bondwhy(const Dsr *d, int i) {
     const DsrCo *c = &d->co[i];
@@ -229,13 +230,13 @@ static void dsr_retire2(Dsr *d, int i, int call, int pct) {
 
 /* ---- bank loans */
 /* what a business loan costs another bank, in percent of what is owed: 108 at best, 92 for the usual poor borrower, 20 in default (the reference's help); between them OURS */
-static int dsr_loanpct(const DsrCo *q) { if (q->book < 100) return 20; if (dsr_dead(q)) return 50; const char *r = dsr_rating(q); return !strcmp(r, "AAA") ? 108 : !strcmp(r, "A") ? 102 : !strcmp(r, "BBB") ? 97 : 92; }
+static int dsr_loanpct(const DsrCo *q) { if (q->g9) { static const int p9[11] = {20, 20, 65, 80, 92, 96, 99, 102, 104, 106, 108}; return p9[cr_grade(q)]; } if (q->book < 100) return 20; if (dsr_dead(q)) return 50; const char *r = dsr_rating(q); return !strcmp(r, "AAA") ? 108 : !strcmp(r, "A") ? 102 : !strcmp(r, "BBB") ? 97 : 92; }
 static long long dsr_loancap(const DsrCo *m, int k) { long long r = m->kind == 1 ? 10 * m->book * m->shares - dsr_loans(m) : k == 3 ? m->dep - m->loan[3] : 0; return r > 0 ? r : 0; }
 /* why company q cannot be made to repay */
 static const char *dsr_callwhy(const Dsr *d, int bank, int q) {
     const DsrCo *c = &d->co[q];
     if (c->lby != bank || c->lent <= 0) return "That company is not a borrower of this bank.";
-    if (strcmp(dsr_rating(c), "BB")) return "A loan cannot be called while the borrower is rated BBB or better.";
+    if (!c9bb(c)) return "A loan cannot be called while the borrower is rated BBB or better.";
     if (c->cash <= 0) return "It has no cash to repay with.";
     return 0; }
 

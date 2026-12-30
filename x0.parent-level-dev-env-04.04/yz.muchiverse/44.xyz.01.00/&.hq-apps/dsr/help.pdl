@@ -163,6 +163,13 @@ LINE | With control: offer stock, issue or call bonds, pay extra
 LINE | dividends, spin off, or liquidate the company.
 LINE | Capital Contribution: into a wholly owned company only.
 PAGE
+LINE | Credit ratings run AAA, AA, A, BBB, BB, B, CCC, CC, C and D.
+LINE | They go by debt against net worth: to 0.5 is A, to 1 BBB,
+LINE | to 2 B, over 5 C. Each grade down costs half a point more.
+LINE | Repay Loan lowers the debt of a company you control.
+LINE | Below BBB a bank may call its loan. At CC or worse: no
+LINE | extra dividend. A bank is rated on its own money.
+PAGE
 LINE | The active company pays for a start-up, a contribution or
 LINE | a lawsuit. Press Select Player to pay for it yourself.
 LINE | An extra dividend cannot pass the cash the company has.

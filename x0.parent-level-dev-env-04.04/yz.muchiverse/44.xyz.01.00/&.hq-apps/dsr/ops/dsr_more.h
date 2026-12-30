@@ -74,8 +74,8 @@ static const char *dsr_coborwhy(const Dsr *d, const DsrCo *c, long long v) {
     return v > dsr_coroom(d, c) ? "That is more than its unused line of credit." : 0; }
 static const char *dsr_corepwhy(const Dsr *d, const DsrCo *c, long long v) {
     if (!dsr_control(d, c)) return "You need control: 20% and more than anyone.";
-    if (c->drawn <= 0) return "It has drawn no loan to repay.";
-    if (v > c->drawn) return "That is more than it owes.";
+    if (cr_canrepay(c) <= 0) return c->g9 ? "It owes its bank nothing." : "It has drawn no loan to repay.";
+    if (v > cr_canrepay(c)) return "That is more than it owes.";
     return v <= 0 || v + dsr_cofee(d, c, v) > c->cash ? "The company has not the cash for that." : 0; }
 static void dsr_cobook(DsrCo *c, long long loss) {      /* a cost goes into net worth a whole cent a share at a time */
     c->crest += loss; long long step = c->shares ? c->crest / c->shares : 0; c->crest -= step * c->shares; c->book -= step; if (c->book < 1) c->book = 1; }
@@ -93,7 +93,7 @@ static void dsr_drawmonth(Dsr *d) {
 /* what the letters of a name are, small, for the A to Z list: "J. K. Foods" is jkfoods */
 static void dsr_letters(const char *s, char *out, size_t cap) { size_t n = 0; for (; *s && n + 1 < cap; s++) { char c = *s; if (c >= 'A' && c <= 'Z') c = (char)(c + 32); if (c >= 'a' && c <= 'z') out[n++] = c; } out[n] = 0; }
 static long long dsr_loanpart(const Dsr *d, const DsrCo *c, int pay, int pct) {      /* 25, 50 or 100 percent of what it can borrow or repay, the fee kept back */
-    long long most = dsr_coroom(d, c); if (pay) { most = c->drawn; while (most > 0 && most + dsr_cofee(d, c, most) > c->cash) most = c->cash - dsr_cofee(d, c, c->cash); }
+    long long most = dsr_coroom(d, c); if (pay) { most = cr_canrepay(c); while (most > 0 && most + dsr_cofee(d, c, most) > c->cash) most = c->cash - dsr_cofee(d, c, c->cash); }
     return most > 0 ? most * pct / 100 : 0;
 }
 /* the rows of this file; and what an old kind of row means for the new fields (then 0: the row still does its own work) */
@@ -112,7 +112,7 @@ static int dsr_rowmore(Dsr *d, char *ln) {
     if (sscanf(ln, "COBOR|%11[^|]|%lld", tick, &v) == 2) { int i = dsr_find(d, tick); if (i < 0 || d->out || dsr_gameover(d) || dsr_coborwhy(d, &d->co[i], v)) return 1;
         DsrCo *c = &d->co[i]; int b = dsr_cobank(d, c); c->drby = b + 1; c->drawn += v; c->cash += v; d->co[b].loan[0] += v; snprintf(d->last, sizeof(d->last), "%s borrows %lld.%02lld from %s.", tick, v / 100, v % 100, d->co[b].tick); return 1; }
     if (sscanf(ln, "COREP|%11[^|]|%lld", tick, &v) == 2) { int i = dsr_find(d, tick); if (i < 0 || d->out || dsr_gameover(d) || dsr_corepwhy(d, &d->co[i], v)) return 1;
-        DsrCo *c = &d->co[i]; long long fee = dsr_cofee(d, c, v); DsrCo *b = &d->co[c->drby - 1]; c->cash -= v + fee; c->drawn -= v; b->loan[0] -= v; if (fee) { dsr_cobook(c, fee); if (b->shares) b->book += fee / b->shares; } if (!c->drawn) c->drby = 0;
+        DsrCo *c = &d->co[i]; long long fee = dsr_cofee(d, c, v); DsrCo *b = &d->co[c->drawn > 0 ? c->drby - 1 : c->lby]; long long dr = v < c->drawn ? v : c->drawn; c->cash -= v + fee; c->drawn -= dr; b->loan[0] -= dr; if (v > dr) dsr_repayloan(d, i, v - dr); if (fee) { dsr_cobook(c, fee); if (b->shares) b->book += fee / b->shares; } if (!c->drawn) c->drby = 0;
         snprintf(d->last, sizeof(d->last), "%s repays %lld.%02lld to %s.", tick, v / 100, v % 100, b->tick); return 1; }
     return 0;
 }
