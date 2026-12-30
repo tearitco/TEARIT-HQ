@@ -1,0 +1,4 @@
+# review_video.pal - the review-pack renderer refuses text-only packs (cases/review_video.pdl). Read results/review_video.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/review_video.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/review_video.pdl
+halt
