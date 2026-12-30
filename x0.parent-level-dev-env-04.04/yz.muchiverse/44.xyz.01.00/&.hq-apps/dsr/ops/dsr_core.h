@@ -413,7 +413,7 @@ static long long dsr_cpi(const Dsr *d) { long long v = 0; for (int k = 0; k < DS
 static long long dsr_books(const Dsr *d) { long long v = 0; for (int i = 0; i < d->n; i++) v += d->co[i].book; return v; }
 /* rule 3: growth is that of whole companies open at both meetings, so a split, a startup or a closing is not a boom or a slump */
 static long long dsr_growth3(const Dsr *d) {
-    long long now = 0, was = 0; for (int i = 0; i < d->n; i++) if (d->co[i].shares && d->co[i].bookq > 0) { now += d->co[i].book * d->co[i].shares; was += d->co[i].bookq; }
+    long long now = 0, was = 0; for (int i = 0; i < d->n; i++) if (d->co[i].shares && d->co[i].bookq > 0 && (d->rules < 7 || !d->co[i].kind)) { now += d->co[i].book * d->co[i].shares; was += d->co[i].bookq; }
     return was <= 0 ? 0 : was > 1000000000000LL ? (now - was) / (was / 40000) : (now - was) * 40000 / was; }
 /* rate = 2 + inflation + half of (inflation - 2) + half of (growth - 3); the prime rate is 3.25 above it */
 static void dsr_fed(Dsr *d) {
@@ -644,6 +644,7 @@ static long long dsr_finincome(const Dsr *d, const DsrCo *c, long long cost) {
     long long e = c->book * c->shares, y = 0;
     /* insurers charge more when rates fall, as they do in real life, or cheap money eats their net worth down to nothing (OURS; games begun with DEMAND|1) */
     if (c->kind == 2 && d->dem_on && dsr_longy(d) < 725) cost -= 725 - dsr_longy(d);
+    if (c->kind == 2 && d->rules >= 7 && dsr_longy(d) > 725) cost += dsr_longy(d) - 725;      /* and compete the gain away when rates rise: the saves show no richer insurers then */
     if (c->kind == 1) {
         static const int loss[4] = {100, 300, 50, 500};
         for (int k = 0; k < 4; k++) y += c->loan[k] * (dsr_loanrate(d, k) - loss[k] * (d->growth < 0 ? 2 : 1)) / 10000;
@@ -656,6 +657,7 @@ static long long dsr_finincome(const Dsr *d, const DsrCo *c, long long cost) {
         long long bonds = e + c->dep - c->loan[3];
         y = bonds * dsr_longy(d) / 10000 + c->loan[3] * (dsr_loanrate(d, 3) - 500) / 10000 - c->dep * cost / 10000;
     }
+    y += e / 10000 * c->er;      /* rule 7: how well this one does its business (dsr_earn.h) */
     return y / 12;
 }
 /* one month of a bank's or insurer's profit, in cents for the whole company */
