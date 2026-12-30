@@ -24,8 +24,8 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vl-write { background-color: #1d4ed8; }
 .vl-say { background-color: #7c2d12; }
 .vl-off { background-color: #444444; }
-.vc-jb { color: #7ee787; }
-.vc-boss { color: #ffb86b; }
+.vc-jb { color: #7ee787; font-weight: bold; }
+.vc-boss { color: #ffb86b; font-weight: bold; }
 .vc-luna { color: #d2a8ff; }
 .vc-emma { color: #ff7eb6; }
 .vc-other { color: #ffffff; }
