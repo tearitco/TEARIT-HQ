@@ -31,6 +31,8 @@
           <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" show="${msg.plain}"/>
           <item id="k${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
+        <cli_io id="dm" target_id="dm" class="ov-line" label="${dm_label}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm send" show="${dm_visible}"/>
+        <item id="dmx" class="ov-line" label="cancel message" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' dm close" show="${dm_visible}"/>
       </row>
       <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->
       <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu" show="${ctx_visible}">

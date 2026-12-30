@@ -277,6 +277,7 @@ int main(int c, char **v) {
     snprintf(g_wake, sizeof g_wake, "%.3000s/&.widgits/listener/wake.pdl", g_house); snprintf(g_hear, sizeof g_hear, "%.3000s/&.widgits/listener/ops/+x/hear.+x", g_house);
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
+    if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
     if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
