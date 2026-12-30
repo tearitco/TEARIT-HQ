@@ -208,7 +208,9 @@ static int reveal(const char *which) {
     if (!strcmp(which, "last")) { of_cat_open(); return 0; }
     char p[PL + 16], l[1200], file[PL]; snprintf(p, sizeof p, "%s/heard.txt", g_data); long at = atol(which); FILE *f = fopen(p, "r"); if (!f) return 1;
     while (fgets(l, sizeof l, f)) { if (atol(l) != at || !path_in(l, file, sizeof file)) continue; fclose(f);
-        if (!access("/usr/bin/nautilus", X_OK)) of_view("nautilus", "--select", file); else { char *s = strrchr(file, '/'); if (s) *s = 0; of_calendar_open(file); }
+        const char *x = strrchr(file, '.');      /* JB 2026-12-30: "isn't opening screen when i click": a video plays in the house player, other files are shown in their folder */
+        if (x && (!strcasecmp(x, ".mp4") || !strcasecmp(x, ".webm") || !strcasecmp(x, ".mkv"))) { char sh[PL + 80]; snprintf(sh, sizeof sh, "%s/&.hq-apps/video-player-hq/open_video_player_hq.sh", g_house); of_view("sh", sh, file); }
+        else if (!access("/usr/bin/nautilus", X_OK)) of_view("nautilus", "--select", file); else { char *s = strrchr(file, '/'); if (s) *s = 0; of_calendar_open(file); }
         return 0; }
     fclose(f); return 1;
 }
