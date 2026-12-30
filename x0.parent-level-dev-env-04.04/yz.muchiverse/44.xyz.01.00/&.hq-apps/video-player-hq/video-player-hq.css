@@ -5,5 +5,7 @@ window { width: 1292px; height: 900px; background-color: #14161c; font-family: D
 .vp-play  { width: 260px; height: 54px; font-size: 24px; color: #06210f; background-color: #6fe39a; }
 .vp-big   { width: 200px; height: 54px; font-size: 20px; color: #ffffff; background-color: #2d4059; }
 .vp-small { width: 130px; height: 54px; font-size: 15px; color: #cfd3de; background-color: #20242e; }
+.vp-step  { width: 70px; height: 54px; font-size: 16px; color: #cfd3de; background-color: #20242e; }
+.vp-vol   { width: 110px; height: 54px; background-color: #2a2f3a; color: #4f9be0; font-size: 14px; }
 .vp-seek  { height: 34px; background-color: #2a2f3a; color: #4f9be0; font-size: 16px; }
 .vp-note  { color: #ffd54a; font-size: 13px; padding: 2px 10px; }

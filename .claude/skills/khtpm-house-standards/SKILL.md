@@ -260,3 +260,12 @@ This house uses **prisc+ops** for state orchestration. It is orthogonal to (and 
 3. Give the canvas class `own-menu` so the window does not also open its default menu.
 Worked example: `&.hq-apps/voice-light` + `&.widgits/listener/ops/office_menu.c`; also `@.apps/tmojio/ops/tmojio_driver.c` (`open_cmd_menu`).
 **Proof:** a real right click, a photo of THAT window showing the menu inside it, and a row driven from the keyboard. Before any UI: find the house's existing widget for it (`grep` the layouts) and reuse it.
+
+## Scrubbers, sliders, volume, playheads: NUMBERED STEP ROWS (JB 2026-12-30, said after an agent guessed wrong)
+The house has **no drag slider**. A value the user moves is: a `<bar>` (shows it; click = jump, `onClick="... %FRAC"`) **plus numbered step items** that nav can reach, the same shape as the scroll thumb's `^` / `v` (`generic_sbar_register()` in `khtpm_core_render.c`) and Settings' volume `-` / `+` (`&.widgits/taskbar-settings/taskbar-settings-pal.xhtpm`).
+- Playhead: `<` and `>` items. Volume: `-`, the bar, `+`. Each is a plain `<item>` with an `action` verb, so it gets `[ ]NN.` by itself.
+- Do NOT hide the stepping on arrow keys of a focused bar (arrows move between rows) and do NOT draw your own badge on the bar. Both were tried and rejected.
+- Layout: items with a CSS `width` share a line; a `<bar>` with no width takes a whole line and follows the window size. Never give the main bar a fixed width: windows open at whatever size the user left them.
+- The mouse wheel over a `%FRAC` bar steps it (renderer, `kh_bar_scrub`).
+- Worked example: `&.hq-apps/video-player-hq` (`.xhtpm`, `.css`, verbs `back fwd voldown volup volume` in `ops/video_player_manager.c`).
+**Before building ANY control:** find the house's existing one (`grep` the layouts and the renderer), say which one you are copying, then build.

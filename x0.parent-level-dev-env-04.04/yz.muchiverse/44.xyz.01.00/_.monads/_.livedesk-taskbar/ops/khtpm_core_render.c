@@ -5892,7 +5892,22 @@ static void draw_generic_scrollbars(void) {
     }
 }
 
+/* BAR SCRUB (owner 2026-12-30: "video player should have scrubber mover using nav scroll"): the mouse wheel over a <bar> whose onClick carries %FRAC
+ * moves 2% of its length and runs that onClick, as it does over a scroll thumb; keys use numbered step rows, with no per-app code. Returns 0 for any other element. */
+static int kh_bar_scrub(Elem *e, int dir) {
+    const char *ph;
+    if (!e || strcmp(e->tag, "bar") != 0 || e->bar_max <= 0 || !(ph = strstr(e->onclick, "%FRAC"))) return 0;
+    double frac = (double)e->bar_value / e->bar_max + 0.02 * dir;
+    if (frac < 0.0) frac = 0.0; else if (frac > 1.0) frac = 1.0;
+    char cmd[sizeof(e->onclick) + 24];
+    snprintf(cmd, sizeof cmd, "%.*s%.4f%s", (int)(ph - e->onclick), e->onclick, frac, ph + 5);
+    e->bar_value = (int)(frac * e->bar_max + 0.5);      /* so repeated steps add up before the app republishes */
+    dispatch(cmd);
+    return 1;
+}
 static int generic_sbar_wheel(int mx, int my, int dir) {
+    for (int i = 0; i < g_n_nav; i++) { Elem *b = g_nav[i];      /* the wheel over a seek bar scrubs it (wheel down = forward) */
+        if (b && mx >= b->x && mx < b->x + b->w && my >= b->y && my < b->y + b->h && kh_bar_scrub(b, dir)) return 1; }
     int i;
     for (i = 0; i < g_n_generic_sbars; i++) {
         GenericScrollBar *b = &g_generic_sbars[i];

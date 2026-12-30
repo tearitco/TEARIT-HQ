@@ -8,6 +8,7 @@
  * PAUSE stops the sound child and leaves the decoder blocked on its full pipe; the manager then sleeps in poll() with no timeout (zero wake-ups).
  * All fork+exec, no shell. Children die with the manager. Linux (inotify, /dev/shm, libpulse-simple). */
 #define _GNU_SOURCE
+#include <sys/mman.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -109,6 +110,7 @@ static void video_start(double at) {
 }
 
 /* the sound child: ffmpeg -> PulseAudio; status lines on `out`: "t <seconds heard since `at`>", "done", "fail <why>" */
+static int *g_vol;      /* 0..100, shared with the sound child so a change is heard at once */
 static void audio_child(double at, int out) {
     int fd[2]; if (pipe(fd)) _exit(1);
     pid_t d = fork();
@@ -121,6 +123,7 @@ static void audio_child(double at, int out) {
     char buf[3840]; size_t have = 0; long long frames = 0; int n = 0; ssize_t r;
     while ((r = read(fd[0], buf + have, sizeof buf - have)) > 0) {
         have += (size_t)r; size_t whole = have - have % 4; if (!whole) continue;
+        for (size_t i = 0; *g_vol < 100 && i < whole; i += 2) { short v; memcpy(&v, buf + i, 2); v = (short)(v * *g_vol / 100); memcpy(buf + i, &v, 2); }
         if (pa_simple_write(s, buf, whole, &err) < 0) { dprintf(out, "fail %s\n", pa_strerror(err)); _exit(1); }
         frames += (long long)(whole / 4); memmove(buf, buf + whole, have - whole); have -= whole;
         if (++n % 5 == 0) { pa_usec_t lat = pa_simple_get_latency(s, &err); dprintf(out, "t %.3f\n", (double)frames / RATE - (double)lat / 1e6); }
@@ -184,6 +187,8 @@ static void do_cmd(char *line) {
     else if (!strcmp(line, "back")) seek_to(pos - 5);
     else if (!strcmp(line, "fwd")) seek_to(pos + 5);
     else if (!strcmp(line, "seek")) seek_to(atof(arg) * dur);          /* arg = fraction of the bar clicked, 0..1 */
+    else if (!strcmp(line, "volup") || !strcmp(line, "voldown")) { int v = *g_vol + (line[3] == 'u' ? 10 : -10); *g_vol = v < 0 ? 0 : v > 100 ? 100 : v; }
+    else if (!strcmp(line, "volume")) { int v = (int)(atof(arg) * 100 + 0.5); *g_vol = v < 0 ? 0 : v > 100 ? 100 : v; }
     else if (!strcmp(line, "clear")) { audio_stop(); video_stop(); file[0] = 0; playing = finished = 0; pos = dur = 0; note[0] = info1[0] = 0; }
 }
 
@@ -229,12 +234,12 @@ static void publish(void) {
     const char *b = file[0] ? (strrchr(file, '/') ? strrchr(file, '/') + 1 : file) : "";
     char title[300]; if (file[0]) snprintf(title, sizeof title, "%.200s", b); else snprintf(title, sizeof title, "no video open");
     snprintf(s, sizeof s,
-        "head=Video Player  -  %s\nfile_line=%s\nstate=%s\nplay_label=%s\nhint=%s\nbar=%d\ntime=%d:%02d / %d:%02d\nnote=%s\nhas_note=%s\ncanvas_raw=%s/frame.raw\n",
+        "head=Video Player  -  %s\nfile_line=%s\nstate=%s\nplay_label=%s\nhint=%s\nbar=%d\ntime=%d:%02d / %d:%02d\nnote=%s\nhas_note=%s\ncanvas_raw=%s/frame.raw\nvol=%d\n",
         title, title, playing ? "playing" : finished ? "finished" : "paused",
         playing ? "PAUSE" : finished ? "PLAY AGAIN" : "PLAY",
         !file[0] ? "Drop a video file onto this window." : playing ? "Press Pause (or space) to stop. Click the bar to jump." : "Press Play (or space) to watch.",
         dur > 0 ? (int)(pos / dur * 1000) : 0, (int)pos / 60, (int)pos % 60, (int)(dur + 0.5) / 60, (int)(dur + 0.5) % 60,
-        note[0] ? note : info1, note[0] || info1[0] ? "1" : "", shm);
+        note[0] ? note : info1, note[0] || info1[0] ? "1" : "", shm, *g_vol);
     if (!strcmp(s, last)) return;
     strcpy(last, s);
     char dst[1536], tmp[1600]; snprintf(dst, sizeof dst, "%s/video_player_ui.txt", pkg); snprintf(tmp, sizeof tmp, "%s.tmp", dst);
@@ -264,6 +269,7 @@ static void sweep_dead(void) {
 }
 
 int main(int argc, char **argv) {
+    g_vol = mmap(NULL, sizeof *g_vol, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0); if (g_vol == MAP_FAILED) return 1; *g_vol = 100;
     if (argc >= 3 && !strcmp(argv[1], "--probe")) { check(argv[2]); for (int i = 0; i < ninfo; i++) puts(info[i]); return 0; }
     if (argc < 3) { fprintf(stderr, "usage: %s <house_root> <package_dir>\n", argv[0]); return 2; }
     snprintf(pkg, sizeof pkg, "%s", argv[2]);

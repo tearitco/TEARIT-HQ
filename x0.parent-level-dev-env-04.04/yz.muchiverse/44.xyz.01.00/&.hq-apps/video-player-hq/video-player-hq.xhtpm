@@ -10,8 +10,11 @@
     <text id="hint" class="vp-hint" label="${hint}"/>
     <item id="b-play" class="vp-play" label="${play_label}" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' toggle"/>
     <item id="b-restart" class="vp-big" label="RESTART" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' restart"/>
-    <item id="b-back" class="vp-small" label="back 5s" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' back"/>
-    <item id="b-fwd" class="vp-small" label="ahead 5s" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' fwd"/>
+    <item id="b-back" class="vp-step" label="&lt;" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' back"/>
+    <item id="b-fwd" class="vp-step" label="&gt;" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' fwd"/>
+    <item id="v-down" class="vp-step" label="-" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' voldown"/>
+    <bar id="volume" class="vp-vol" value="${vol}" max="100" label="vol ${vol}%" onClick="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' volume %FRAC"/>
+    <item id="v-up" class="vp-step" label="+" action="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' volup"/>
     <bar id="seek" class="vp-seek" value="${bar}" max="1000" label="${time}" onClick="'${PKG}/ops/+x/video_player_op.+x' '${PKG}' seek %FRAC"/>
     <text id="note" class="vp-note" label="${note}" show="${has_note}"/>
     <canvas id="screen" sprite="${canvas_raw}"/>
