@@ -49,3 +49,4 @@ VERB | execute | yes | ui | execute.pick | a grave act: favour, unrest, revenge,
 VERB | convert | yes | ui | convert.pick | ask them to join your banner (once a day)
 VERB | approach | yes | ui | approach.pick | work on a prisoner's will, once a day
 VERB | train | yes | ui | train.pick | teach your own soldiers, once a day each
+VERB | judge | yes | ui | judge.pick | try guards who broke their oath

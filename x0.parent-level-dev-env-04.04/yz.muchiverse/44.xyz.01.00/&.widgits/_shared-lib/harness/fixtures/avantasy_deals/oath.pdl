@@ -1,0 +1,5 @@
+# guards asked to fight hungry
+HIRER | barley | 0 | 0 | 0
+JOB | granary | barley | guard | 5 | 3 | 30 | the barley granary | 100
+RULE | start_food | 0
+INCLUDE | world.pdl

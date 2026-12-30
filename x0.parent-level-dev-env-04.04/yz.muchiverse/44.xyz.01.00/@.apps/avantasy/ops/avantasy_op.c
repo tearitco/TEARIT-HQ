@@ -19,7 +19,7 @@ static Row W[MAXR]; static int nw;
 #define MAXP 4
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
-typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty; char hirer[16]; } Deal;
+typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;
 /* what every player shares */
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
 static int cur, shared_world;

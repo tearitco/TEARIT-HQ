@@ -50,6 +50,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "deed")) verb = v;
     else if (!strcmp(v, "offer")) verb = v;
     else if (!strcmp(v, "restart")) verb = v;
+    else if (!strcmp(v, "judge")) verb = v;
     else if (!strcmp(v, "train")) verb = v;
     else if (!strcmp(v, "approach")) verb = v;
     else if (!strcmp(v, "convert")) verb = v;

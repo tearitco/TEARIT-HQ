@@ -46,6 +46,7 @@ static void deals_show(void) {
 /* returns -1 when the command is not one of these */
 static int player_debt(Deal *d, char how, int say);
 static int title_elsewhere(int row);
+static int owed_wages(void) { for (int i = 0; i < nw; i++) if (is(&W[i], "CONTRACT") && S.unpaid[i]) return 1; return 0; }
 static int deal_act(const char *cmd, const char *arg, int say) {
     char a[64] = ""; sscanf(arg, "%63s", a);
     if (!strcmp(cmd, "rent")) { Row *j = find("JOB", a); if (!j) return no(say, "no such job (type jobs to see them)"); int row = (int)(j - W), n = atoi(j->d);
@@ -69,12 +70,20 @@ static int deal_act(const char *cmd, const char *arg, int say) {
         if (say) printf("LEASED c%d: %s for %d days, %d gold due at the end\n", deal_no(d), l->b, d->days, d->pay);
         return 0; }
     if (!strcmp(cmd, "answer") && *a == 'c') { Deal *d = deal_of(a); if (!d || d->owner != cur || !d->called) return no(say, "no one is calling on that contract");
+        if (d->oath == 1) return no(say, "they stand accused: judge them first (judge c1 dock, demote or mercy)");
+        if (d->kind == GUARD && !d->oath && (S.unfed || owed_wages())) { d->oath = 1; if (say) printf("DISOBEYED c%d: your guards swore to stand, and do not stir (%s). Judge them: judge c%d dock, demote or mercy\n", deal_no(d), S.unfed ? "they are hungry" : "they are unpaid", deal_no(d)); return 0; }
         if (d->kind == GUARD) { int lost = (d->soldiers * rule("defend_loss_pct") + 99) / 100; d->soldiers -= lost; if (say) printf("ANSWERED c%d: your guards hold, %d of them fall", deal_no(d), lost); }
         else { if (S.troops < rule("land_defend_troops")) { if (say) printf("REFUSED defending your land takes %d soldiers at home\n", rule("land_defend_troops")); return 3; }
             int before = S.troops; suffer(rule("land_defend_blow"), 0); count(); if (say) printf("ANSWERED c%d: you march to your land and hold it, %d fall", deal_no(d), before - S.troops); }
         d->called = 0; S.kept++;
         if (d->buyer >= 0) { if (say) puts("."); return 0; }
         favour(d->hirer, rule("answer_favour"), 0); if (say) printf(". Standing with %s %d\n", hirer_name(d), standing_with(d->hirer)); return 0; }
+    if (!strcmp(cmd, "judge")) { char b[64] = ""; sscanf(arg, "%*s %63s", b); Deal *d = deal_of(a); if (!d || d->owner != cur || d->oath != 1) return no(say, "no one stands accused on that contract");
+        Row *v = find("VERDICT", b); if (!v) return no(say, "judge <contract> dock, demote or mercy");
+        d->oath = 2; S.gold += atoi(v->b); if (d->unit >= 0 && d->kind == GUARD) { S.xp[d->unit] += atoi(v->c); if (S.xp[d->unit] < 0) S.xp[d->unit] = 0; }
+        S.unrest += atoi(v->d); clamp_unrest(); if (*d->hirer) favour(d->hirer, atoi(v->e), 0);
+        if (say) printf("VERDICT c%d: guilty. %s. They will stand now.\n", deal_no(d), v->f);
+        return 0; }
     if (!strcmp(cmd, "forsake")) { Deal *d = deal_of(a); if (!d || d->owner != cur || !d->called) return no(say, "no one is calling on that contract"); break_faith(d, say); return 0; }
     if (!strcmp(cmd, "collect") || !strcmp(cmd, "forgive") || !strcmp(cmd, "press")) { Deal *d = deal_of(a);
         if (!d || d->owner != cur || d->state != OWED) return no(say, "no one owes you on that contract");
@@ -95,6 +104,7 @@ static int deal_act(const char *cmd, const char *arg, int say) {
 }
 static void deal_choices(void) { char t[300];
     for (int i = 0; i < DEALS; i++) { Deal *d = &G.deal[i]; if (!d->state || d->state == CLOSED || d->state == OFFERED || d->owner != cur) continue; char id[8]; snprintf(id, sizeof id, "c%d", i + 1);
+        if (d->oath == 1) for (int v = 0; v < nw; v++) if (is(&W[v], "VERDICT")) { char x[80]; snprintf(x, sizeof x, "%.8s %.20s", id, W[v].a); snprintf(t, sizeof t, "Judge the guards: %.80s", W[v].f); offer("judge", x, t); }
         if (d->called) { snprintf(t, sizeof t, "Answer the call: %.80s", deal_what(d)); offer("answer", id, t); snprintf(t, sizeof t, "Forsake it: %.80s", deal_what(d)); offer("forsake", id, t); }
         if (d->state == OWED) { snprintf(t, sizeof t, "Collect %d gold owed (%s)", d->due, id); offer("collect", id, t); snprintf(t, sizeof t, "Forgive the debt (%s)", id); offer("forgive", id, t); snprintf(t, sizeof t, "Press for it with your army (%s)", id); offer("press", id, t); } }
     for (int i = 0; i < nw; i++) if (is(&W[i], "JOB") && !strcmp(W[S.room].a, "lamphall")) { snprintf(t, sizeof t, "Rent %s guards to %.60s (%s gold)", W[i].d, W[i].g, W[i].f); offer("rent", W[i].a, t); }

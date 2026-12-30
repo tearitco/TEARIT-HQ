@@ -46,3 +46,8 @@ HELP | decline | decline <contract> | turn an offer down, or withdraw yours
 HELP | pay | pay <contract> <gold> | pay what you owe another player
 HELP | rise | rise | in a shared world, begin again after your army is gone
 HELP | titles | titles | who holds each land
+# AN OATH. Guards asked to fight hungry or unpaid do not stir; the King judges. VERDICT | id | gold to you | experience of that unit | unrest | hirer's favour | words
+VERDICT | dock | 5 | 0 | 5 | 0 | Their pay is docked
+VERDICT | demote | 0 | -40 | 3 | 0 | They lose standing in the ranks
+VERDICT | mercy | 0 | 0 | -5 | -3 | Mercy is shown, and your hirer thinks you lax
+HELP | judge | judge <contract> dock/demote/mercy | try guards who broke their oath
