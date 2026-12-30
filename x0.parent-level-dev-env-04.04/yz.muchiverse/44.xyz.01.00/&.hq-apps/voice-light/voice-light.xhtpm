@@ -4,7 +4,7 @@
      Bottom: those three buttons, then one button per agent (+ shows more rows).
      state/ui.txt = the light, the bar, which panels are open and where the picture is; state/chat.txt = the sessions and the history; state/panels.txt = the collapsed panels; all written by ops/voice_ear.c.
      The picture is kept outside the house (the data folder, sprites/office.raw): it holds private art. -->
-<window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt state/terra.txt" arrows="${arrows}" keys="?yuiopqewsad`rtYUIOPQEWSADRT" key_action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' terra '${PKG}/state' %KEY">
+<window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt state/terra.txt" arrows="${arrows}" keys="?/yuiopqewsad`rtYUIOPQEWSADRT" key_action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' terra '${PKG}/state' %KEY">
   <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
   <page name="main">
     <tabbar id="top" class="vl-top">

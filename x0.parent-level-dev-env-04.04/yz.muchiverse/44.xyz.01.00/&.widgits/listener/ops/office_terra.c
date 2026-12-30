@@ -30,7 +30,7 @@ static int of_terra_may(const char *id) {
  * While you are someone: arrows move, q e a d turn, w s r t tilt, Esc lets go. Only looking: q e turn, w s a d walk. */
 static void of_terra_key(const char *dir, int k) {
     char path[PL + 40]; snprintf(path, sizeof path, "%s/terra_view.on", dir);
-    if (k == '?') { of_terra_toggle(dir); return; }
+    if (k == '?' || k == '/') { of_terra_toggle(dir); return; }      /* JB: / is the chart too, no Shift needed */
     if (k >= 'A' && k <= 'Z') k += 32;
     if (access(path, F_OK)) {      /* from the chart too (JB 2026-12-30: "those pov switches should ALWAYS work"): a view key goes straight to its view */
         if (!k || !strchr("yuiop`", k)) return;
