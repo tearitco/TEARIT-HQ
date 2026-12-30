@@ -128,6 +128,26 @@ EXPECT_EXIT | 3 | NEGATIVE-no-rising-while-standing
 ENV | AVANTASY_PLAYER | alice
 RUN | ./a.bin | peace.pdl | w.txt | restart
 EXPECT_EXIT | 3 | NEGATIVE-no-restart-in-a-shared-world
+# the dead end: in a shared world a fallen army is told to rise (restart is refused there)
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | race | lampfolk
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | go | north
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | form | loose
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+EXPECT_OUT | type rise to begin again | shared-defeat-says-rise
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | clash
+EXPECT_OUT | Type rise to begin again. | shared-refusal-says-rise
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | peace.pdl | d2.txt | rise
+EXPECT_EXIT | 0 | and-rise-works
 # hired guards blunt the blow: with and without
 ENV | AVANTASY_PLAYER | alice
 RUN | ./a.bin | peace.pdl | g.txt | race | lampfolk

@@ -882,6 +882,10 @@ EXPECT_OUT | DEFEAT your army is gone. The game is over: type restart | defeat-s
 RUN | ./avantasy_op.bin | world.pdl | d.txt | status
 EXPECT_OUT | ARMY none stands | an-empty-army-says-so
 EXPECT_OUT | soldier=none | no-fallen-soldier-is-named
+# the dead end (soldiers found it, 2026-12-30): alone, every hint says restart and never rise
+RUN | ./avantasy_op.bin | world.pdl | d.txt | clash
+EXPECT_OUT | Type restart to begin again. | alone-the-refusal-says-restart
+EXPECT_EXIT | 3 | and-refuses
 RUN | ./avantasy_op.bin | world.pdl | d.txt | restart
 EXPECT_EXIT | 0 | after-defeat-restart-needs-no-yes
 CLEAN |

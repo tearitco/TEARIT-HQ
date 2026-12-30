@@ -28,6 +28,7 @@ static int arc_fact(const char *k, int *out) {
     if (war_fact(k, out)) return 1;
     return 0; }
 static void arc_next(void) { if (!arc_on() || !S.race) return;
+    if (S.troops + coming() + away() <= 0) { printf("NEXT Your army is gone: type %s to begin again.\n", shared_world ? "rise" : "restart"); return; }
     for (int i = 0; i < nw; i++) if (is(&W[i], "NEXT") && holds(W[i].a, W[i].b, atoi(W[i].c))) { printf("NEXT %s\n", W[i].d); return; } }
 /* returns -1 when the command is not one of the arc's */
 static int arc_act(const char *cmd, const char *arg, int say) { if (!arc_on()) return -1;

@@ -273,7 +273,7 @@ static int act(const char *cmd, const char *arg, int say) {
     }
     if (!S.race) { if (say) { puts("REFUSED choose a race first: race <id>"); races(); } return 3; }
     if (!strcmp(cmd, "rise")) return rise(say);
-    if (S.troops + coming() + away() <= 0) { if (say) puts("REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
+    if (S.troops + coming() + away() <= 0) { if (say) puts(shared_world ? "REFUSED your army is gone: the game is over. Type rise to begin again." : "REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
     if (!strcmp(cmd, "go")) {
         for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, W[S.room].a) && !strcmp(W[i].b, arg)) {
             if (foe_here() && (int)(find("ROOM", W[i].c) - W) != S.came && !boon("pass")) { if (say) printf("REFUSED %s bars the way\n", foe_here()->b); return 3; }
@@ -339,7 +339,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (say && beats(S.form, f->d)) printf("EDGE your %s beats their %s: you strike harder\n", S.form, f->d);
         if (say && beats(f->d, S.form)) printf("DANGER their %s beats your %s: they strike harder (try form)\n", f->d, S.form);
         if (say) { printf("CLASH you strike %d, you lose %d. Yours %d, theirs %d\n", mine, before - S.troops, S.troops, S.foe[at]);
-            if (!S.troops) puts("DEFEAT your army is gone. The game is over: type restart to begin again (the old story is kept); in a shared world type rise."); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }
+            if (!S.troops) puts(shared_world ? "DEFEAT your army is gone. The game is over: type rise to begin again (the old story is kept)." : "DEFEAT your army is gone. The game is over: type restart to begin again (the old story is kept)."); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }
         pass(cmd, say);
         if (!S.foe[at] && S.troops > 0) capture(f, say);
         return 0;
@@ -449,7 +449,7 @@ static void petition_show(void);
 static void ask(void) { const Row *who = NULL; for (int i = 0; S.race && i < nw; i++) if (standing(&W[i]) && atoi(rank_of(&W[i])->c) > 1 && (!who || atoi(rank_of(&W[i])->c) > atoi(rank_of(who)->c))) who = &W[i];
     printf("%s: \"%s\"\n", who ? who->c : "A page of the hall", say_of("ask")); }
 static void menu(void) { choices(); if (S.petition) petition_show(); ask(); for (int i = 0; i < nch; i++) printf("  %d) %s\n", i + 1, CH[i].label); hints(); }
-static void help(void) { puts(say_of("help")); for (int i = 0; i < nw; i++) if (is(&W[i], "HELP")) printf("  %-18s %s\n", W[i].b, W[i].c); }
+static void help(void) { puts(say_of("help")); for (int i = 0; i < nw; i++) if (is(&W[i], "HELP") && !(shared_world ? !strcmp(W[i].a, "restart") : !strcmp(W[i].a, "rise"))) printf("  %-18s %s\n", W[i].b, W[i].c); }
 /* one letter wrong, missing, extra or swapped counts as one */
 static int dist(const char *a, const char *b) { static int d[34][34]; int n = (int)strlen(a), m = (int)strlen(b); if (n > 32 || m > 32) return 99;
     for (int i = 0; i <= n; i++) d[i][0] = i;
