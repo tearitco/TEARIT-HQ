@@ -1,20 +1,13 @@
 # KING | id          who guilts.   HELPER | id | name     who may be guilted (and their Terumon).   RULE | cooldown | seconds per helper
 KING | greybeard
-HELPER | selah-soldier-5 | Lieutenant Ember
-HELPER | ignis | Ignis
-HELPER | selah-general | General Orion
-HELPER | lux | Lux
-HELPER | selah-soldier-1 | Private Ash
-HELPER | selah-soldier-2 | Private Brook
-HELPER | selah-soldier-3 | Private Cedar
-HELPER | selah-soldier-4 | Private Dune
+# The king's ARMY (soldiers, lieutenant, general, their pets) is never guilted: it is commanded and obeys (JB 2026-12-29: "they are his army"). Guilt is only for outsiders.
 HELPER | zurg | Zurg
 HELPER | zurg-aide | the Zurg aide
 REPLY | zurg | Zurg hears you, old king. My free workers are many and cheap. Show me the wall you want and we will swarm it.
+REPLY | zurg-aide | Aye. Point me at one small wall and I will set a free worker on it.
 RULE | cooldown | 21600
 # LINE | what he says ({name} = the one guilted)
 LINE | {name}, I was called last, and still I labour alone. Will you sit idle while my realm has no walls?
 LINE | {name}, a kingdom is waiting and your hands are empty. Come, and bear one stone with me.
 LINE | {name}, I would not command you. I only note that the lamp is lit, and you are not beside it.
 # REPLY | id | what the guilted one says back, aloud. Lieutenant Ember (JB 2026-12-29): secretly honoured, wants Ignis of use to the king; outwardly gruff and hot tempered.
-REPLY | selah-soldier-5 | Hmph. As if I had nothing to do. Fine. Ignis was getting fat anyway. Move over, old man, your walls are crooked.
