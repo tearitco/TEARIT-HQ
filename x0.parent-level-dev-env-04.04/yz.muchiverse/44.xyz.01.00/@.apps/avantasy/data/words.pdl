@@ -1,0 +1,26 @@
+# What the game says so that nobody has to memorise a command. Text is data; no rule is here.
+SAY | ask | My King, what are your orders?
+SAY | help | Type a number to choose. You may also type a command in words. 'help' lists them, 'menu' repeats the choices, 'map' shows the room, 'quit' leaves.
+# HELP | command | how to type it | what it does
+HELP | race | race <name> | choose your people, once, first
+HELP | go | go north | march to the next room
+HELP | recruit | recruit <unit> | muster soldiers where there is a muster hall
+HELP | equip | equip <unit> | buy the next better kit for a unit
+HELP | form | form wall | set the formation (wall beats wedge, wedge beats loose, loose beats wall)
+HELP | provision | provision | buy rations
+HELP | rest | rest | let one watch pass; a new dawn brings food, pay and arrivals
+HELP | clash | clash | fight the foe in this room
+HELP | muster | muster | list your units and their prices
+HELP | status | status | your gold, food, wages and army
+HELP | look | look | the room, its ways out and any foe
+HELP | parade | parade | what every unit wears
+# HINT | fact | lt or gt or eq | number | advice and why   (the first two that are true are shown)
+HINT | troops | lt | 1 | Your soldiers have not arrived: rest until dawn, sworn soldiers take a day to come.
+HINT | food_days | lt | 2 | Buy rations: there is less than two days of food, and the hungry strike worse and then desert.
+HINT | pay_short | gt | 0 | The purse cannot meet the next dawn's wages; unpaid mercenaries leave or turn coat.
+HINT | night_foe | eq | 1 | It is night and a foe is here: your strike is weaker and theirs stronger. Rest until morning.
+HINT | bad_form | eq | 1 | Your formation does not beat theirs. Change it before you fight.
+HINT | officers | lt | 1 | Muster an officer: a Lieutenant lifts the rank and file, a General turns blows aside.
+HINT | coming | gt | 0 | Soldiers are on the road. They arrive at dawn: rest before you march.
+HINT | foe_here | eq | 1 | The foe bars the way. Clash, or go back south and grow stronger.
+HINT | routed | eq | 0 | The Brine Warden holds the stair to the north. March there when your army is fed, paid and officered.

@@ -7,9 +7,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-typedef struct { char k[16], a[64], b[64], c[160], d[64], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
-static Row W[256]; static int nw;
-static struct { int room, troops, gold, t, food, unfed, pend[256], wait[256], unpaid[256], kit[256], foe[256], n[256], wound[256]; char form[64]; Row *race; } S;
+#include <unistd.h>
+#include <sys/wait.h>
+typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
+#define MAXR 600
+static Row W[MAXR]; static int nw;
+static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -119,12 +122,13 @@ static void muster(void) {
         else printf("UNIT %s: %s, %s. %d gold for %s, most %s, have %d, %s\n", u->b, u->c, r->b, atoi(u->i), u->h, u->j, S.n[i], contract_of(u)->a); } }
 static void load(const char *path) {
     FILE *f = fopen(path, "r"); char ln[512]; if (!f) { perror(path); exit(2); }
-    while (nw < 256 && fgets(ln, sizeof ln, f)) {
+    while (nw < MAXR && fgets(ln, sizeof ln, f)) {
         if (*ln == '#') continue;
         char *c[11] = {"","","","","","","","","","",""}, *s = ln; int n = 0;
         while (s && n < 11) { c[n++] = s; s = strchr(s, '|'); if (s) *s++ = 0; }
         for (int i = 0; i < n; i++) trim(c[i]);
         if (!*c[0]) continue;
+        if (!strcmp(c[0], "INCLUDE")) { char p[1024]; const char *sl = strrchr(path, '/'); snprintf(p, sizeof p, "%.*s%s", sl ? (int)(sl - path + 1) : 0, path, c[1]); load(p); continue; }
         Row *r = &W[nw++];
         snprintf(r->k, sizeof r->k, "%s", c[0]); snprintf(r->a, sizeof r->a, "%s", c[1]); snprintf(r->b, sizeof r->b, "%s", c[2]);
         snprintf(r->c, sizeof r->c, "%s", c[3]); snprintf(r->d, sizeof r->d, "%s", c[4]); snprintf(r->e, sizeof r->e, "%s", c[5]); snprintf(r->f, sizeof r->f, "%s", c[6]);
@@ -230,6 +234,99 @@ static int act(const char *cmd, const char *arg, int say) {
     if (say) puts("REFUSED unknown command");
     return 3;
 }
+/* CHOICES: every command that the rules would accept now is found by trying it on a copy of the state; nobody has to remember one. */
+typedef struct { char cmd[64], label[200]; } Choice;
+static Choice CH[64]; static int nch;
+static void offer(const char *cmd, const char *arg, const char *label) {
+    static __typeof__(S) keep; keep = S; int rc = act(cmd, arg, 0); S = keep;
+    if (rc || nch >= 64) return;
+    snprintf(CH[nch].cmd, sizeof CH[nch].cmd, "%s%s%s", cmd, *arg ? " " : "", arg); snprintf(CH[nch].label, sizeof CH[nch].label, "%.199s", label); nch++;
+}
+static void choices(void) {
+    char t[520]; nch = 0;
+    if (!S.race) { for (int i = 0; i < nw; i++) if (is(&W[i], "RACE")) { snprintf(t, sizeof t, "Lead %s: %s", W[i].b, W[i].c); offer("race", W[i].a, t); } return; }
+    offer("clash", "", "Fight the foe here");
+    for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, W[S.room].a)) { Row *to = find("ROOM", W[i].c); snprintf(t, sizeof t, "March %s to %s", W[i].b, to ? to->b : W[i].c); offer("go", W[i].b, t); }
+    for (int i = 0; i < nw; i++) if (mine_unit(&W[i])) { snprintf(t, sizeof t, "Muster %s (%s, %s gold for %s)", W[i].c, rank_of(&W[i])->b, W[i].i, W[i].h); offer("recruit", W[i].b, t); }
+    for (int i = 0; i < nw; i++) if (standing(&W[i])) { snprintf(t, sizeof t, "Better kit for %s", W[i].c); offer("equip", W[i].b, t); }
+    for (int i = 0; i < nw; i++) if (is(&W[i], "FORM") && strcmp(W[i].a, S.form)) { snprintf(t, sizeof t, "Form %s (beats %s)", W[i].a, W[i].b); offer("form", W[i].a, t); }
+    snprintf(t, sizeof t, "Buy %d rations for %d gold", rule("food_lot"), rule("food_price")); offer("provision", "", t);
+    offer("rest", "", "Rest one watch");
+}
+/* the facts a hint or a standing order may ask about */
+static int fact(const char *k, int *out) {
+    int due = 0, officers = 0; for (int i = 0; i < nw; i++) if (is(&W[i], "CONTRACT") && S.race) due += wages(&W[i]);
+    for (int i = 0; S.race && i < nw; i++) if (standing(&W[i]) && atoi(rank_of(&W[i])->c) > 1) officers += S.n[i];
+    Row *f = S.race ? foe_here() : NULL; int eaten = S.troops * rule("ration_per_head"), foes = 0; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) foes += S.foe[i] > 0;
+    if (!strcmp(k, "gold")) *out = S.gold; else if (!strcmp(k, "food")) *out = S.food; else if (!strcmp(k, "troops")) *out = S.troops;
+    else if (!strcmp(k, "food_days")) *out = eaten ? S.food / eaten : 999; else if (!strcmp(k, "day")) *out = S.t / watches() + 1;
+    else if (!strcmp(k, "pay_short")) *out = due - S.gold; else if (!strcmp(k, "officers")) *out = officers; else if (!strcmp(k, "coming")) *out = S.race ? coming() : 0;
+    else if (!strcmp(k, "foe_here")) *out = f != NULL; else if (!strcmp(k, "night_foe")) *out = f && !strcmp(phase_now()->a, "night");
+    else if (!strcmp(k, "bad_form")) *out = f && !beats(S.form, f->d); else if (!strcmp(k, "routed")) *out = !foes;
+    else return 0;
+    return 1;
+}
+static int holds(const char *k, const char *how, int n) { int v; if (!fact(k, &v)) { fprintf(stderr, "unknown fact %s\n", k); exit(2); }
+    if (!strcmp(how, "lt")) return v < n;
+    if (!strcmp(how, "gt")) return v > n;
+    if (!strcmp(how, "eq")) return v == n;
+    fprintf(stderr, "compare with lt, gt or eq, not %s\n", how); exit(2); }
+static void hints(void) { if (!S.race) { puts("HINT Choose a people first; each has its own soldiers."); return; }
+    int shown = 0; for (int i = 0; i < nw && shown < 2; i++) if (is(&W[i], "HINT") && holds(W[i].a, W[i].b, atoi(W[i].c))) { printf("HINT %s\n", W[i].d); shown++; } }
+static const char *say_of(const char *k) { Row *r = find("SAY", k); return r ? r->b : ""; }
+static void ask(void) { const Row *who = NULL; for (int i = 0; S.race && i < nw; i++) if (standing(&W[i]) && atoi(rank_of(&W[i])->c) > 1 && (!who || atoi(rank_of(&W[i])->c) > atoi(rank_of(who)->c))) who = &W[i];
+    printf("%s: \"%s\"\n", who ? who->c : "A page of the hall", say_of("ask")); }
+static void menu(void) { choices(); ask(); for (int i = 0; i < nch; i++) printf("  %d) %s\n", i + 1, CH[i].label); hints(); }
+static void help(void) { puts(say_of("help")); for (int i = 0; i < nw; i++) if (is(&W[i], "HELP")) printf("  %-18s %s\n", W[i].b, W[i].c); }
+/* one letter wrong, missing, extra or swapped counts as one */
+static int dist(const char *a, const char *b) { static int d[34][34]; int n = (int)strlen(a), m = (int)strlen(b); if (n > 32 || m > 32) return 99;
+    for (int i = 0; i <= n; i++) d[i][0] = i;
+    for (int j = 0; j <= m; j++) d[0][j] = j;
+    for (int i = 1; i <= n; i++) for (int j = 1; j <= m; j++) { int v = d[i-1][j-1] + (a[i-1] != b[j-1]); if (d[i-1][j] + 1 < v) v = d[i-1][j] + 1; if (d[i][j-1] + 1 < v) v = d[i][j-1] + 1;
+        if (i > 1 && j > 1 && a[i-1] == b[j-2] && a[i-2] == b[j-1] && d[i-2][j-2] + 1 < v) v = d[i-2][j-2] + 1;
+        d[i][j] = v; }
+    return d[n][m]; }
+static void unknown(const char *cmd) { const Row *best = NULL; int bd = 3; for (int i = 0; i < nw; i++) if (is(&W[i], "HELP") && dist(cmd, W[i].a) < bd) { bd = dist(cmd, W[i].a); best = &W[i]; }
+    printf("I do not know '%s'.", cmd); if (best) printf(" Did you mean '%s'?", best->a); puts(" Type 'menu' for numbered choices or 'help' for the words."); }
+static int known(const char *cmd) { return find("HELP", cmd) != NULL; }
+static void show_map(const char *self, const char *world, const char *ledger) {
+    char op[2048], mp[2048], cmd[64]; snprintf(op, sizeof op, "%s", self); char *s = strrchr(op, '/'); snprintf(s ? s + 1 : op, 64, "%s", strstr(self, ".+x") ? "avantasy_map_op.+x" : "map.bin");
+    snprintf(mp, sizeof mp, "%s", world); s = strrchr(mp, '/'); snprintf(s ? s + 1 : mp, 64, "map.pdl"); snprintf(cmd, sizeof cmd, "ascii");
+    fflush(stdout); pid_t p = fork(); if (!p) { execl(op, op, world, mp, ledger, cmd, (char *)NULL); _exit(127); }
+    int st = 0; if (p > 0) waitpid(p, &st, 0); if (p < 0 || !WIFEXITED(st) || WEXITSTATUS(st)) puts("(no map)");
+}
+/* one command from the King: a number picks a choice, words are the command itself; what is accepted is appended to the ledger in words */
+static int perform(const char *self, const char *world, const char *ledger, const char *cmd, const char *arg) {
+    if (*cmd && strspn(cmd, "0123456789") == strlen(cmd)) { choices(); int k = atoi(cmd); if (k < 1 || k > nch) { printf("There is no choice %s. Choose 1 to %d.\n", cmd, nch); return 3; }
+        static char c[64]; snprintf(c, sizeof c, "%s", CH[k-1].cmd); char *sp = strchr(c, ' '); if (sp) *sp++ = 0; printf("> %s%s%s\n", c, sp ? " " : "", sp ? sp : ""); cmd = c; arg = sp ? sp : ""; }
+    if (!strcmp(cmd, "races")) { races(); return 0; }
+    if (!strcmp(cmd, "dump")) { dump(); return 0; }
+    if (!strcmp(cmd, "help")) { help(); return 0; }
+    if (!strcmp(cmd, "menu")) { menu(); return 0; }
+    if (!strcmp(cmd, "hint")) { hints(); return 0; }
+    if (!strcmp(cmd, "map")) { show_map(self, world, ledger); return 0; }
+    if (!known(cmd)) { unknown(cmd); return 3; }
+    if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }
+    if (S.race && !strcmp(cmd, "muster")) { muster(); return 0; }
+    if (S.race && !strcmp(cmd, "look")) { look(); return 0; }
+    if (S.race && !strcmp(cmd, "status")) { status(); return 0; }
+    int rc = act(cmd, arg, 1);
+    if (!rc) { FILE *l = fopen(ledger, "ab+"); if (!l) { perror(ledger); return 2; }
+        if (!fseek(l, -1, SEEK_END) && fgetc(l) != '\n') { fseek(l, 0, SEEK_END); fputc('\n', l); }   /* a row without a newline must not swallow this one */
+        fseek(l, 0, SEEK_END); fprintf(l, "%s%s%s\n", cmd, *arg ? " " : "", arg); if (fclose(l)) return 2; }
+    return rc;
+}
+static void split_line(char *ln, char **cmd, char **arg) { ln[strcspn(ln, "\r\n")] = 0; while (*ln == ' ') ln++; size_t n = strlen(ln); while (n && ln[n-1] == ' ') ln[--n] = 0;
+    *cmd = ln; char *sp = strchr(ln, ' '); if (sp) { *sp++ = 0; while (*sp == ' ') sp++; *arg = sp; } else *arg = ln + strlen(ln); }
+/* play: the room as a map, the officer's question, numbered choices and hints; read a line; repeat */
+static int play(const char *self, const char *world, const char *ledger, const char *input) {
+    FILE *in = input ? fopen(input, "r") : stdin; if (!in) { perror(input); return 2; }
+    help(); char ln[160], *cmd, *arg; int show = 1;
+    for (;;) { if (show) { puts(""); if (S.race) { show_map(self, world, ledger); clock_line(); printf("GOLD %d  FOOD %d  SOLDIERS %d\n", S.gold, S.food, S.troops); } menu(); }
+        printf("> "); fflush(stdout); if (!fgets(ln, sizeof ln, in)) break; if (input) fputs(ln, stdout); split_line(ln, &cmd, &arg);
+        show = *cmd && strcmp(cmd, "help") && strcmp(cmd, "muster"); if (!strcmp(cmd, "quit")) break; if (*cmd) perform(self, world, ledger, cmd, arg); }
+    puts("\nYour kingdom is kept in the ledger."); return 0;
+}
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: avantasy_op world.pdl ledger races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest|provision|equip <unit>|parade [ansi]\n"); return 2; }
     load(argv[1]);
@@ -245,22 +342,14 @@ int main(int argc, char **argv) {
     if (!kinds) { fprintf(stderr, "bad world data: no RACE\n"); return 2; }
     for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && (!uniform_of(&W[i]) || !kit_row(0))) { fprintf(stderr, "no uniform for %s %s\n", W[i].a, W[i].d); return 2; }
     S.gold = rule("start_gold"); S.food = rule("start_food"); strcpy(S.form, "loose");
-    FILE *l = fopen(argv[2], "r"); char ln[160];
-    if (l) { while (fgets(ln, sizeof ln, l)) { char c[64] = "", a[64] = ""; sscanf(ln, "%63s %63s", c, a);
-            if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", ln); return 4; } } fclose(l); }
-    const char *cmd = argv[3], *arg = argc > 4 ? argv[4] : "";
+    FILE *l = fopen(argv[2], "r"); char ln[160], *c, *a;
+    if (l) { while (fgets(ln, sizeof ln, l)) { char raw[160]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a);
+            if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); return 4; } } fclose(l); }
+    if (!strcmp(argv[3], "play")) return play(argv[0], argv[1], argv[2], argc > 4 ? argv[4] : NULL);
+    char joined[128] = ""; for (int i = 4; i < argc; i++) snprintf(joined + strlen(joined), sizeof joined - strlen(joined), "%s%s", i > 4 ? " " : "", argv[i]);
+    const char *cmd = argv[3], *arg = joined;
     char pick[64] = "";
     if ((!strcmp(cmd, "race") || !strcmp(cmd, "equip")) && !*arg) { FILE *p = fopen(*cmd == 'r' ? "race.pick" : "equip.pick", "r");
         if (p) { if (fscanf(p, "%63s", pick) != 1) *pick = 0; fclose(p); } arg = pick; }
-    if (!strcmp(cmd, "races")) { races(); return 0; }
-    if (!strcmp(cmd, "dump")) { dump(); return 0; }
-    if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }
-    if (S.race && !strcmp(cmd, "muster")) { muster(); return 0; }
-    if (S.race && !strcmp(cmd, "look")) { look(); return 0; }
-    if (S.race && !strcmp(cmd, "status")) { status(); return 0; }
-    int rc = act(cmd, arg, 1);
-    if (!rc) { l = fopen(argv[2], "ab+"); if (!l) { perror(argv[2]); return 2; }
-        if (!fseek(l, -1, SEEK_END) && fgetc(l) != '\n') { fseek(l, 0, SEEK_END); fputc('\n', l); }   /* a row without a newline must not swallow this one */
-        fseek(l, 0, SEEK_END); fprintf(l, "%s%s%s\n", cmd, *arg ? " " : "", arg); if (fclose(l)) return 2; }
-    return rc;
+    return perform(argv[0], argv[1], argv[2], cmd, arg);
 }

@@ -1,4 +1,5 @@
 # Avantasy. Every number and name is a row here; the op holds none. GAME CONVENTION: all figures are game balance, not physics.
+INCLUDE | words.pdl
 RULE | start_gold | 100
 RULE | foe_strike_pct | 20
 RULE | advantage_pct | 150

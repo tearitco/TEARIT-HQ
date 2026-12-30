@@ -4,6 +4,7 @@ CASE    | avantasy
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
 EXPECT_EXIT | 0 | builds-strict
 # a game with no race chosen is refused, and nothing is written
@@ -329,6 +330,7 @@ COPY | @.apps/avantasy/ops/avantasy_op.c | @.apps/avantasy/ops/a.c
 COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/p.c
 COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/avantasy_page_op.c
 COPY | @.apps/avantasy/data/world.pdl | @.apps/avantasy/data/world.pdl
+COPY | @.apps/avantasy/data/words.pdl | @.apps/avantasy/data/words.pdl
 COPY | @.apps/avantasy/verbs.pdl | @.apps/avantasy/verbs.pdl
 COPYDIR | @.apps/avantasy/events | @.apps/avantasy/events
 MKDIR | @.apps/avantasy/ops/+x
@@ -376,6 +378,7 @@ SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
 COPY | @.apps/avantasy/ops/avantasy_map_op.c | m.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/map.pdl | map.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | map.bin | m.c
@@ -411,4 +414,37 @@ EXPECT_OUT | X  the Brine Warden, 60 strong | with-a-key
 WRITE | map.pdl | ROW | lamphall | ##?##\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | ascii | lamphall
 EXPECT_EXIT | 2 | NEGATIVE-an-unknown-glyph-is-refused
+CLEAN |
+# nobody memorises commands: numbered choices, hints, help, a kind answer to a wrong word
+CASE    | choices
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+RUN | ./avantasy_op.bin | world.pdl | l.txt | menu
+EXPECT_OUT | 4) Lead The Grey House | the-first-choices-are-the-peoples
+EXPECT_OUT | HINT Choose a people first | with-a-hint
+RUN | ./avantasy_op.bin | world.pdl | l.txt | 4
+EXPECT_HAS | l.txt | race greyhouse | a-number-is-written-as-the-words
+RUN | ./avantasy_op.bin | world.pdl | l.txt | menu
+EXPECT_OUT | My King, what are your orders? | the-officer-asks
+EXPECT_OUT | 1) March north to The Salt Stair | only-what-can-be-done-now
+EXPECT_OUT_LACKS | Fight the foe | NEGATIVE-no-foe-here-no-fight-offered
+EXPECT_OUT_LACKS | Muster Ash | NEGATIVE-a-full-unit-is-not-offered
+EXPECT_OUT_LACKS | Muster Lord Greybeard | NEGATIVE-the-king-is-not-offered
+RUN | ./avantasy_op.bin | world.pdl | l.txt | 99
+EXPECT_EXIT | 3 | NEGATIVE-no-such-choice
+EXPECT_OUT | There is no choice 99 | it-says-so
+RUN | ./avantasy_op.bin | world.pdl | l.txt | recrut | ember
+EXPECT_EXIT | 3 | NEGATIVE-a-wrong-word
+EXPECT_OUT | Did you mean 'recruit'? | the-near-word-is-offered
+EXPECT_FILE | l.txt | race greyhouse\n | refusals-write-nothing
+RUN | ./avantasy_op.bin | world.pdl | l.txt | help
+EXPECT_OUT | (wall beats wedge, wedge beats loose, loose beats wall) | help-is-whole
+WRITE | in.txt | 1\n3\nquit\n
+RUN | ./avantasy_op.bin | world.pdl | l.txt | play | in.txt
+EXPECT_EXIT | 0 | play-by-numbers-ends-on-quit
+EXPECT_HAS | l.txt | go north\nform wall | two-numbers-two-moves
+EXPECT_OUT | Your formation does not beat theirs | the-hint-names-the-trouble
 CLEAN |
