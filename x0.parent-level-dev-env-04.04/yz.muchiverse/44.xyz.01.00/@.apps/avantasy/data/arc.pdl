@@ -18,8 +18,30 @@ CARE | hesk | pay_short | lt | 1 | 2 | 10 | the army can be paid | the army cann
 CARE | hesk | days_since_win | lt | 6 | 4 | 1 | a victory is remembered | no victory lately
 CARE | orla | gold | gt | 9 | 2 | 5 | there is coin to build | there is no coin for stone
 # the next step, in the order of the story: NEXT | fact | lt gt eq | number | words   (the first that is true is shown)
+NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
 NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
+NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
+NEXT | sown | lt | 1 | Sow your land: plant meadow turnip (type farms to see what each season allows).
 HELP | followers | followers | who serves you, why they stay, and their loyalty
 HELP | win | win <follower> | take someone into your service, in the room where they are
 HELP | gift | gift <follower> | gold to raise a follower's loyalty, once a day
 HELP | next | next | the next step of your reign
+# 2. LAND AND FARMS. A year is 12 days (RULE days_per_year); four seasons of three.
+RULE | rot_days | 4
+# SEASON | id | name | days
+SEASON | spring | spring | 3
+SEASON | summer | summer | 3
+SEASON | autumn | autumn | 3
+SEASON | winter | winter | 3
+# PLOT | id | name | room where sold | price | houses for families
+PLOT | meadow | the Water Meadow | fields | 20 | 4
+PLOT | strip | the Long Strip | fields | 35 | 6
+PLOT | terrace | the Hill Terrace | mine | 30 | 3
+# CROP | id | name | seed (rations) | days | rations reaped | sown in | stands through winter
+CROP | turnip | Turnips | 5 | 2 | 60 | spring,summer,autumn | yes
+CROP | barley | Barley | 10 | 3 | 130 | spring,summer | no
+CROP | rye | Winter rye | 8 | 4 | 90 | autumn,winter | yes
+HELP | farms | farms | your land, the crops, and the season
+HELP | buyland | buyland <plot> | buy a piece of land, in the room where it is sold
+HELP | plant | plant <plot> <crop> | sow a plot; the seed is paid in rations
+HELP | harvest | harvest | reap everything that is ripe

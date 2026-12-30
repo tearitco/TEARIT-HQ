@@ -24,7 +24,8 @@ static Row W[MAXR]; static int nw;
 #define TEACHERS 8
 #define BOOKS 24
 #define FOLLOWERS 8
-typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; } Arc;
+#define PLOTS 8
+typedef struct { int loy[FOLLOWERS], with[FOLLOWERS], gifted[FOLLOWERS], won_day; int plot[PLOTS], crop[PLOTS], age[PLOTS]; } Arc;
 enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
 enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
 typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty, oath; char hirer[16]; } Deal;
@@ -111,6 +112,7 @@ static void arc_victory(void);
 static int arc_fact(const char *k, int *out);
 static void arc_next(void);
 static int trust(const char *kind);
+static void arc_season(void);
 static void hit(int blow, int say);
 static int errand_away(void);
 static void errand_dawn(int say);
@@ -159,7 +161,7 @@ static void respawn(int say) { int k = 0, day = S.t / watches() + 1; for (int i 
 static void faction_dawn(int say);
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) { dawn(say); respawn(say); faction_dawn(say); } }
-static void clock_line(void) { int d = S.t / watches(), y = rule("days_per_year"); printf("TIME year %d, day %d, %s\n", d / y + 1, d % y + 1, phase_now()->a); }
+static void clock_line(void) { int d = S.t / watches(), y = rule("days_per_year"); printf("TIME year %d, day %d, %s\n", d / y + 1, d % y + 1, phase_now()->a); arc_season(); }
 static int king_level(void); static int level_at(const char *rank, long xp); static void king_line(void);
 static void army(void) { printf("ARMY");
     if (!S.troops) printf(" none stands");

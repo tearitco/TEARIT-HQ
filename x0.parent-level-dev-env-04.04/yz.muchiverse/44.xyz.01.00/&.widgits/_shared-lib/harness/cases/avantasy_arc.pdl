@@ -14,6 +14,7 @@ COPY | @.apps/avantasy/ops/afield.h | afield.h
 COPY | @.apps/avantasy/ops/school.h | school.h
 COPY | @.apps/avantasy/ops/arc.h | arc.h
 COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
+COPY | @.apps/avantasy/ops/farms.h | farms.h
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
@@ -100,3 +101,47 @@ RUN | ./a.bin | g.pdl | i.txt | win | hesk
 RUN | ./a.bin | g.pdl | i.txt | go | north
 RUN | ./a.bin | g.pdl | i.txt | clash
 EXPECT_OUT | you lose 16. | hesk-turns-a-tenth
+# ---- 2. LAND AND FARMS. Mara (+25% harvest) won; turnips: 60 * 1.25 = 75. 200-5 seed-40-40 = 115, +75 = 190
+WRITE | f.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 200\nINCLUDE \p world.pdl\n
+RUN | ./a.bin | f.pdl | f.txt | race | lampfolk
+RUN | ./a.bin | f.pdl | f.txt | buyland | meadow
+EXPECT_OUT | that land is sold in The Barley Fields | NEGATIVE-buy-where-it-is-sold
+RUN | ./a.bin | f.pdl | f.txt | go | east
+RUN | ./a.bin | f.pdl | f.txt | win | mara
+RUN | ./a.bin | f.pdl | f.txt | plant | meadow | turnip
+EXPECT_OUT | you own no such plot | NEGATIVE-sow-only-your-own
+RUN | ./a.bin | f.pdl | f.txt | buyland | meadow
+EXPECT_OUT | BOUGHT the Water Meadow is yours | land-bought
+RUN | ./a.bin | f.pdl | f.txt | plant | meadow | rye
+EXPECT_OUT | Winter rye is not sown in spring | NEGATIVE-wrong-season
+RUN | ./a.bin | f.pdl | f.txt | plant | meadow | turnip
+EXPECT_OUT | SOWN Turnips on the Water Meadow, ripe in 2 days | sown
+RUN | ./a.bin | f.pdl | f.txt | harvest
+EXPECT_OUT | nothing is ripe | NEGATIVE-not-yet-ripe
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+RUN | ./a.bin | f.pdl | f.txt | rest
+EXPECT_OUT | RIPE the Turnips on the Water Meadow | ripens-by-days
+RUN | ./a.bin | f.pdl | f.txt | harvest
+EXPECT_OUT | +75 rations of Turnips. Rations 190 | harvest-feeds-the-store
+RUN | ./a.bin | f.pdl | f.txt | status
+EXPECT_OUT | SEASON spring, 1 day left in it | season-shown
+# The waiting days are written into the ledger, then one live rest shows the dawn. A day is 4 watches; marching is 1.
+# barley sown on day 6 (summer) is standing when winter comes on day 10. 1 march + 19 rests = 20 watches = day 6
+WRITE | w.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 2000\nINCLUDE \p world.pdl\n
+WRITE | w.txt | race lampfolk\ngo east\nbuyland meadow\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | w.pdl | w.txt | plant | meadow | barley
+EXPECT_OUT | SOWN Barley | summer-sowing
+WRITE | x.txt | race lampfolk\ngo east\nbuyland meadow\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nplant meadow barley\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | w.pdl | x.txt | rest
+EXPECT_OUT | FROST the Barley on the Water Meadow is lost to winter | winter-kills-barley
+RUN | ./a.bin | w.pdl | x.txt | plant | meadow | barley
+EXPECT_OUT | Barley is not sown in winter | NEGATIVE-no-barley-in-winter
+# rye sown on day 10 ripens in 4 days and rots on the 9th dawn
+WRITE | y.txt | race lampfolk\ngo east\nbuyland meadow\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nplant meadow barley\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nplant meadow rye\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
+RUN | ./a.bin | w.pdl | y.txt | rest
+EXPECT_OUT | ROTTED the Winter rye on the Water Meadow | unreaped-crops-rot
