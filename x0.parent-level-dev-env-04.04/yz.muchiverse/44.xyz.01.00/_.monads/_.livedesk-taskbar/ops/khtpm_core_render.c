@@ -7366,13 +7366,15 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
      * overlay was dropped at parse). Other children are parked off-screen like the bottom strip. */
     for (int oi = 0; oi < region->n_children; oi++) {
         Elem *ov = region->children[oi];
-        int n_it = 0, n_tx = 0, n_st = 0, n_cl = 0, colw = scaled(180), rowh = ROW_H, itemh = ROW_H + scaled(8), k;
+        int n_it = 0, n_tx = 0, n_st = 0, n_cl = 0, n_ft = 0, colw = scaled(180), rowh = ROW_H, itemh = ROW_H + scaled(8), k;
+        /* class ov-foot (2026-12-30, voice window): a <text> or <cli_io> of a PINNED bar that is glued to the bar's bottom edge, under the rows that scroll. Opt-in; other bars lay out as before. */
         int at_pt = elem_has_class(ov, "canvas-overlay-at"), is_left = elem_has_class(ov, "canvas-overlay-left"), pin_i = -1;
         if (!at_pt && !is_left && !elem_has_class(ov, "canvas-overlay-right")) continue;
         for (int pk = 0; pk < npin; pk++) if (pin_ov[pk] == ov) pin_i = pk;
         css_compute_style(&g_sheet, ov->tag, ov->id, ov->classes, ov->n_classes, 0, &ov->style);
         for (k = 0; k < ov->n_children; k++) {
             Elem *it = ov->children[k];
+            if (pin_i >= 0 && elem_has_class(it, "ov-foot") && (strcmp(it->tag, "text") == 0 || strcmp(it->tag, "cli_io") == 0)) { n_ft++; continue; }
             if (strcmp(it->tag, "text") == 0) { if (elem_has_class(it, "ov-scrolltext")) n_st++; else n_tx++; continue; }      /* 2026-11-04: ov-scrolltext = a text row that scrolls with the bar (chat history), see the ov-scroll block below */
             if (strcmp(it->tag, "cli_io") == 0) { n_cl++; continue; }
             if (strcmp(it->tag, "item") == 0 && (elem_has_class(it, "ov-min") || elem_has_class(it, "ov-close"))) continue;   /* placed by kh_ov_min_place */
@@ -7415,7 +7417,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             yy = y0 + pad4;
             for (k = 0; k < ov->n_children; k++) {
                 Elem *t = ov->children[k];
-                if (strcmp(t->tag, "text") != 0 || elem_has_class(t, "ov-scrolltext")) continue;
+                if (strcmp(t->tag, "text") != 0 || elem_has_class(t, "ov-scrolltext") || (pin_i >= 0 && elem_has_class(t, "ov-foot"))) continue;
                 css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
                 int tr = kh_ov_text_rows(t, colw, pad4);
                 t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = tr * rowh; t->nav_index = 0;
@@ -7429,7 +7431,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             static int s_ov_scroll[8], s_ov_prev_max[8];
             int per = (n_st > 0 && n_it == 0) ? rowh : itemh + scaled(2), items_top = yy, n_tot = n_it + n_st, n_vis = n_tot, sc0 = 0, bar_w = 0, scr = 0, idx = 0;
             if (pin_i >= 0 && elem_has_class(ov, "ov-scroll")) {
-                n_vis = ((y0 + hh - pad4) - yy - n_cl * rowh) / per; if (n_vis < 1) n_vis = 1;
+                n_vis = ((y0 + hh - pad4) - yy - (n_cl + n_ft) * rowh) / per; if (n_vis < 1) n_vis = 1;
                 if (n_tot > n_vis) {
                     int max_sc = n_tot - n_vis, *sp = &s_ov_scroll[pin_i];
                     /* a bar of ov-scrolltext rows (a chat) follows its newest row: a cursor that sat at the bottom stays at the bottom when rows are added; one the user moved up stays put */
@@ -7455,14 +7457,17 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
                 g_nav[g_n_nav - 1] = it;
             }
             if (scr) yy = items_top + n_vis * per;
-            for (k = 0; k < ov->n_children; k++) {
-                Elem *t = ov->children[k];
-                if (strcmp(t->tag, "cli_io") != 0) continue;
-                css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
-                t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh;
-                t->nav_index = ++g_n_nav;
-                g_nav[g_n_nav - 1] = t;
-                yy += rowh;
+            for (int foot = 0; foot < 2; foot++) {      /* pass 0: the cli_io rows as before; pass 1: the ov-foot rows, glued to the bottom edge */
+                if (foot) { if (!n_ft) break; yy = y0 + hh - pad4 - n_ft * rowh; }
+                for (k = 0; k < ov->n_children; k++) {
+                    Elem *t = ov->children[k];
+                    int is_cl = strcmp(t->tag, "cli_io") == 0, is_ft = pin_i >= 0 && elem_has_class(t, "ov-foot") && (is_cl || strcmp(t->tag, "text") == 0);
+                    if (foot ? !is_ft : (!is_cl || is_ft)) continue;
+                    css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
+                    t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh;
+                    if (is_cl) { t->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = t; } else t->nav_index = 0;
+                    yy += rowh;
+                }
             }
             kh_ov_finish(ov);
         }

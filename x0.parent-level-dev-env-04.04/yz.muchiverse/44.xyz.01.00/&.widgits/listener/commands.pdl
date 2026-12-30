@@ -1,0 +1,6 @@
+# commands.pdl: what a line typed in the voice window may run when it starts with "/" (JB 2026-12-30). NEVER a shell: `does` is one of the fixed actions in ops/typed.c (help, chart, terra, view).
+# CMD | name typed after "/" | does | arguments it takes (space separated, - = none) | what /help says
+CMD | help  | help  | -           | list these commands
+CMD | chart | chart | -           | show the office chart
+CMD | terra | terra | -           | show My Terra
+CMD | view  | view  | y u i o p ` | view: y first, u third, i roam, o bird, p 2D/3D, ` glyphs

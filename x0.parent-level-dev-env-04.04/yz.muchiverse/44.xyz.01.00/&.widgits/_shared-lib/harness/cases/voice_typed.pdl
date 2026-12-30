@@ -1,0 +1,68 @@
+# voice_typed (2026-12-30, JB: a cli_io so typing BOTH talks to the Boss and runs commands; book voice-hai, page tearit-castle). No microphone, no window, no whisper: `voice_ear say <package> <house> <text>` is what the window's typing line runs.
+# Scratch house $T, HOME=$T so the private files are $T/.local/share/house-listener. HAND: plain text -> heard.txt to claude (or the wake name) with the mark [typed]; /commands -> only commands.pdl rows, said- rows only; unknown -> a reason; every line in typed.txt; full -> archive.
+RESULTS | ../results/voice_typed.txt
+ENV | LC_ALL | C
+CASE | typed
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.hq-apps/voice-light/state
+MKDIR | .local/share/house-listener
+COPY | &.widgits/listener/commands.pdl | &.widgits/listener/commands.pdl
+COPY | &.widgits/listener/wake.pdl | &.widgits/listener/wake.pdl
+COPY | &.hq-apps/voice-light/topbar.pdl | &.hq-apps/voice-light/topbar.pdl
+ENV | HOME | $T
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+EXPECT_EXIT | 0 | compiles
+WRITE | say.sh | exec "$T/&.widgits/listener/ops/+x/voice_ear.+x" say pkg house "$1"\n
+RUN | sh | $T/say.sh | hello from the typing line
+EXPECT_EXIT | 0 | plain-text-is-taken
+EXPECT_HAS | .local/share/house-listener/heard.txt | \pclaude\p[typed] hello from the typing line | HAND-plain-text-reaches-the-Boss-marked-typed
+RUN | sh | $T/say.sh | Luna what \p is the status
+EXPECT_HAS | .local/share/house-listener/heard.txt | \pluna\p[typed] Luna what   is the status | HAND-the-name-in-the-line-is-kept-and-a-pipe-cannot-break-the-row
+RUN | sh | $T/say.sh | /terra
+EXPECT_EXISTS | &.hq-apps/voice-light/state/terra_view.on | HAND-/terra-shows-My-Terra
+RUN | sh | $T/say.sh | /view u
+EXPECT_HAS | &.hq-apps/voice-light/state/terra_view.on | 2 -1.00 | HAND-/view-u-is-third-person
+RUN | sh | $T/say.sh | /view z
+EXPECT_HAS | .local/share/house-listener/typed.txt | needs one of | NEGATIVE-a-wrong-view-gives-a-reason
+EXPECT_HAS | &.hq-apps/voice-light/state/terra_view.on | 2 -1.00 | NEGATIVE-and-changes-nothing
+RUN | sh | $T/say.sh | /chart
+EXPECT_NOFILE | &.hq-apps/voice-light/state/terra_view.on | HAND-/chart-goes-back-to-the-chart
+RUN | sh | $T/say.sh | /nope; touch $T/pwned
+EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-house\punknown command /nope; - type /help | NEGATIVE-unknown-is-a-visible-reason
+EXPECT_NOFILE | pwned | NEGATIVE-never-a-shell
+RUN | sh | $T/say.sh | /help
+EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-house\p/view - view: y first | HAND-/help-lists-the-table
+EXPECT_HAS | .local/share/house-listener/heard.txt | \psaid-jb\p/help | HAND-the-command-line-is-JB's-own
+RUN | grep | -c | \psaid-jb\p/ | $T/.local/share/house-listener/heard.txt
+EXPECT_OUT_IS | 6 | HAND-six-command-lines
+RUN | grep | -c | \pclaude\p/ | $T/.local/share/house-listener/heard.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-no-command-is-addressed-to-the-Boss
+RUN | grep | -c | . | $T/.local/share/house-listener/typed.txt
+EXPECT_OUT_IS | 8 | HAND-every-typed-line-is-recorded-with-its-result
+RUN | stat | -c | %a | $T/.local/share/house-listener/typed.txt
+EXPECT_OUT_IS | 600 | HAND-the-record-is-private
+RUN | sh | $T/say.sh |    
+RUN | grep | -c | . | $T/.local/share/house-listener/typed.txt
+EXPECT_OUT_IS | 8 | NEGATIVE-an-empty-line-is-nothing
+# the window: the running ear writes the chat and the top bar
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1 | $T/quiet.wav
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | JB: hello from the typing line | HAND-the-chat-shows-it-as-JB-without-the-mark
+EXPECT_LACKS | &.hq-apps/voice-light/state/chat.txt | [typed] | NEGATIVE-the-mark-is-not-shown
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | JB: /help | HAND-a-command-shows-as-JB
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | house: unknown command | HAND-the-reason-shows-in-the-chat
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | book_label=book:voice-hai\npage_label=page:tearit-castle | HAND-book-and-page-from-data
+CASE | full-record-is-archived
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | .local/share/house-listener
+ENV | HOME | $T
+RUN | gcc | -std=gnu11 | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+RUN | sh | -c | seq -f "1\p oldline%g end\p ok" 1 199 > $T/.local/share/house-listener/typed.txt
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | say | pkg | house | one more
+EXPECT_HAS | .local/share/house-listener/typed-archive.txt | oldline1 end | HAND-the-oldest-row-is-kept
+EXPECT_HAS | .local/share/house-listener/typed.txt | \pone more\p | HAND-the-new-row-is-live
+RUN | sh | -c | cat $T/.local/share/house-listener/typed*.txt \p wc -l
+EXPECT_OUT_IS | 200 | HAND-nothing-is-lost
+CLEAN |

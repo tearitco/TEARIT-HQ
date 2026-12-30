@@ -1,0 +1,4 @@
+# voice_typed (2026-12-30): the typing line under the voice window's chat, its /commands and the top bar data.
+exec ./ops/+x/harness_case_op.+x cases/voice_typed.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/voice_typed.pdl
+halt

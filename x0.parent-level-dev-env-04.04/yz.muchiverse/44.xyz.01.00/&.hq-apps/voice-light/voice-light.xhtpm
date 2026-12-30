@@ -1,5 +1,5 @@
 <!-- voice-light.xhtpm - the voice window, the house chat room (2026-12-28). Open = the microphone is on, closing it turns the microphone off, because the <module> below IS the ear (also while minimized).
-     Laid out like the RPG editor window. Top: the light. Then three panels, each its own, never merged: SESSIONS (left, click one to show it), ORG (middle, the office picture) and CHAT (right).
+     Laid out like the RPG editor window. Top: the house top bar (book, page, menu, db, clock). The light and a typing line are at the bottom of the chat. Then three panels, each its own, never merged: SESSIONS (left, click one to show it), ORG (middle, the office picture) and CHAT (right).
      Each collapses with its own _ button or its button in the bottom bar, which also brings it back; the window shrinks to what is open (win_cls, voice-light.css), down to the light and the bottom bar.
      Bottom: those three buttons, then one button per agent (+ shows more rows).
      state/ui.txt = the light, the bar, which panels are open and where the picture is; state/chat.txt = the sessions and the history; state/panels.txt = the collapsed panels; all written by ops/voice_ear.c.
@@ -7,11 +7,34 @@
 <window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt state/terra.txt" arrows="${arrows}" keys="?/yuiopqewsad`rtYUIOPQEWSADRT" key_action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' terra '${PKG}/state' %KEY">
   <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
   <page name="main">
-    <tabbar id="top" class="vl-top">
-      <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void"/>
+    <!-- the house top bar (rpg-edit board toolbar: its Book, Page, Menu and db cells), clock kept. Book and page rows: topbar.pdl. The page list does not switch views. -->
+    <tabbar id="toolbar" class="pchq-toolbar">
+      <tab id="tb-book" class="pchq-tb" label="${book_label}" onclick="ACTIVATE" target_id="tb-book"/>
+      <tab id="tb-page" class="pchq-tb" label="${page_label}" onclick="ACTIVATE" target_id="tb-page"/>
+      <tab id="tb-menu" class="pchq-tb" label="Menu" onclick="ACTIVATE" target_id="tb-menu"/>
+      <tab id="tb-db" class="pchq-tb" label="db" onclick="ACTIVATE" target_id="tb-db"/>
       <tab id="vlt" class="vl-time" label="${vl_time}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
+      <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void" show="${p_nc}"/>
     </tabbar>
     <sidebar id="rail" class="vl-rail sidebar ${rail_cls}">
+      <!-- the top bar dropdowns (the house shape: rows in the sidebar, one target_id per tab) -->
+      <repeat count="${n_bk}" bind="bk">
+        <item id="bo-${bk.#}" class="pchq-menu-row dropdown-child ${bk.class}" target_id="tb-book" label="${bk.label}" action="void"/>
+      </repeat>
+        <item id="bk-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
+      <repeat count="${n_pg}" bind="pg">
+        <item id="po-${pg.#}" class="pchq-menu-row dropdown-child ${pg.class}" target_id="tb-page" label="${pg.label}" action="void"/>
+      </repeat>
+        <item id="pg-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-page" label="- cancel -" action="void"/>
+        <item id="mn-s" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Sessions show / hide" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s"/>
+        <item id="mn-o" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="ORG show / hide" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle o"/>
+        <item id="mn-c" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Chat show / hide" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
+        <item id="mn-h" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Typed commands (/help)" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' help"/>
+        <item id="mn-x" class="pchq-menu-row dropdown-child quiet" target_id="tb-menu" label="- cancel -" action="void"/>
+        <item id="db-hq" class="pchq-menu-row dropdown-child" target_id="tb-db" label="db-hq" action="sh '${HOUSE}/&.hq-apps/db-hq-pal/button.sh' '${HOUSE}'"/>
+        <item id="db-bp" class="pchq-menu-row dropdown-child" target_id="tb-db" label="blueprintz" action="sh '${HOUSE}/&.hq-apps/blueprintz/button.sh' '${HOUSE}'"/>
+        <item id="db-sql" class="pchq-menu-row dropdown-child" target_id="tb-db" label="sql-hq" action="sh '${HOUSE}/&.hq-apps/sql-hq/button.sh' '${HOUSE}'"/>
+        <item id="db-x" class="pchq-menu-row dropdown-child quiet" target_id="tb-db" label="- cancel -" action="void"/>
       <item id="st" class="vs-title" label="_  SESSIONS" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s" show="${p_s}"/>
       <scrolllist class="from-top" show="${p_s}">
         <repeat count="${n_sess}" bind="sess">
@@ -31,8 +54,11 @@
           <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" show="${msg.plain}"/>
           <item id="k${msg.#}" class="${msg.class} ov-line ov-scrolltext" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
+        <!-- the bottom of the chat (ov-foot): the live light and meter, then the typing line -->
+        <text id="ear" class="ov-line ov-foot ${vl_cls}" label="${vl_head}  ${vl_bar}"/>
         <cli_io id="dm" target_id="dm" class="ov-line" label="${dm_label}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm send" show="${dm_visible}"/>
         <item id="dmx" class="ov-line" label="cancel message" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' dm close" show="${dm_visible}"/>
+        <cli_io id="say" target_id="say" class="ov-line ov-foot vl-say-line" label="&gt; " action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' say"/>
       </row>
       <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->
       <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu" show="${ctx_visible}">
@@ -47,6 +73,7 @@
           <item id="j${msg.#}" class="${msg.class}" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
       </scrolllist>
+      <cli_io id="say2" target_id="say2" class="vl-say-line ${vl_cls}" label="${vl_head}  ${vl_bar}  &gt; " action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' say" show="${p_lc}"/>
     </panel>
     <footer id="agentbar" class="vl-footer">
       <item id="tgs" class="vl-tog ${tc_s}" label="${tg_s}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s"/>

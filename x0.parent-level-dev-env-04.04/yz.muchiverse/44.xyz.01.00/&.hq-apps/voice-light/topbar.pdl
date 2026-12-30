@@ -1,0 +1,4 @@
+# topbar.pdl: the book and page cells of the voice window's top bar (JB 2026-12-30). One page, one 3D scene: the chart and My Terra are points of view on it, so the page list does not switch views.
+# BOOK | id | label        PAGE | book id | label.   The first BOOK row is the open one; its PAGE rows are listed, the first is the open page.
+BOOK | voice-hai | voice-hai
+PAGE | voice-hai | tearit-castle

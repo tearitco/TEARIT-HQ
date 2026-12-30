@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `voice_typed`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.voice_typed
+KIND | spoke
+KEYWORDS | voice, typed, typing, talks, commands, tearit, castle, microphone, window, whisper, private, files, local
+SENTENCE | voice_typed (2026-12-30, JB: a cli_io so typing BOTH talks to the Boss and runs commands; book voice-hai, page tearit-castle). No microphone, no window, no whisper: `voice_ear say <package> <house> <text>` is what the wi
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> voice_typed --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/voice_typed.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000
