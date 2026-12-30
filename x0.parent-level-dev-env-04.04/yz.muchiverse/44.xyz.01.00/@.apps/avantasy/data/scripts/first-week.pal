@@ -1,0 +1,12 @@
+# A first week played by script:  avantasy_op world.pdl ledger.txt run first-week.pal   (copy it beside your ledger first)
+exec king race greyhouse
+exec king recruit ember
+exec king hire barley 4
+exec king rest
+exec king rest
+exec king rest
+exec king rest
+exec king appoint fields ember
+exec king orders
+exec king realm
+halt

@@ -12,7 +12,8 @@
 typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32], h[32], i[32], j[32]; } Row;
 #define MAXR 600
 static Row W[MAXR]; static int nw;
-static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race; } S;
+static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
+    int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -105,7 +106,8 @@ static void pay_line(void) { int v = 0; for (int k = 0; k < nw; k++) if (is(&W[k
 /* TIME: PHASE rows are the watches of a day, in order; COST rows say how many watches a move takes. A dawn is each return to the first watch. */
 static int watches(void) { int n = 0; for (int i = 0; i < nw; i++) n += is(&W[i], "PHASE"); return n; }
 static Row *phase_now(void) { int k = S.t % watches(); for (int i = 0; i < nw; i++) if (is(&W[i], "PHASE") && !k--) return &W[i]; return NULL; }
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); }
+static void land_dawn(int say);
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); }
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) dawn(say); }
 static void clock_line(void) { printf("TIME day %d, %s\n", S.t / watches() + 1, phase_now()->a); }
@@ -149,13 +151,17 @@ static void races(void) {
         for (int u = 0; u < nw; u++) if (is(&W[u], "UNIT") && !strcmp(W[u].a, W[i].a)) printf("  %s: %s (%s), %d to start\n", W[u].b, W[u].c, rank_of(&W[u])->b, atoi(W[u].g));
     }
 }
+#include "kingdom.h"
 /* the state as rows, for projections (the map); printing it changes nothing */
 static void dump(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "ROOM")) printf("room|%s|%s|%d\n", W[i].a, W[i].b, i == S.room);
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT")) printf("exit|%s|%s|%s\n", W[i].a, W[i].b, W[i].c);
     for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) printf("foe|%s|%s|%d\n", W[i].a, W[i].b, S.foe[i]);
+    for (int i = 0; i < nw; i++) if (is(&W[i], "SITE")) for (int k = 0; k < KINDS; k++) if (S.folk[i][k]) printf("folk|%s|%s|%d|%s\n", W[i].a, W[i].b, S.folk[i][k], k == HIRED ? "hired" : k == BOUND ? "bound" : "freed");
     for (int i = 0; S.race && i < nw; i++) if (standing(&W[i])) printf("unit|%s|%s|%d|%s|%s\n", W[i].b, W[i].c, S.n[i], W[i].d, uniform_of(&W[i])->d);
 }
+static int fact(const char *k, int *out);
+static int holds(const char *k, const char *how, int n);
 /* one accepted command. say=0 while replaying. */
 static int act(const char *cmd, const char *arg, int say) {
     if (!strcmp(cmd, "race")) {
@@ -181,6 +187,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (*arg) u = unit(arg);
         else for (int i = 0; i < nw && !u; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].a, S.race->a) && atoi(rank_of(&W[i])->c) == 1 && S.n[i] + S.pend[i] < atoi(W[i].j)) u = &W[i];
         if (!u) { if (say) puts(*arg ? "REFUSED no such unit in your army" : "REFUSED your rank and file is at its limit"); return 3; }
+        { Row *h = find("HIRE", u->a); if (h && !strcmp(h->c, "enlist")) return no(say, "that levy is raised by enlisting the freed"); }
         if (strcmp(rank_of(u)->d, "yes")) { if (say) printf("REFUSED %s commands the army and is not mustered\n", u->c); return 3; }
         int at = (int)(u - W);
         if (strcmp(W[S.room].d, "yes")) { if (say) puts("REFUSED no muster here"); return 3; }
@@ -231,9 +238,32 @@ static int act(const char *cmd, const char *arg, int say) {
         pass(cmd, say);
         return 0;
     }
+    if (!strcmp(cmd, "when")) { char f[64] = "", how[8] = "", c[64] = ""; int n = 0, used = 0; if (sscanf(arg, "%63s %7s %d %63s %n", f, how, &n, c, &used) < 4) return no(say, "when <fact> lt|gt|eq <number> <command>");
+        int v; if (!fact(f, &v) || (strcmp(how, "lt") && strcmp(how, "gt") && strcmp(how, "eq"))) return no(say, "I cannot weigh that: use lt, gt or eq and a fact I know");
+        if (!holds(f, how, n)) return 9;
+        return act(c, used ? arg + used : "", say); }
+    if (!strcmp(cmd, "as")) { char post[64] = "", w[64] = ""; int used = 0; sscanf(arg, "%63s %n", post, &used); const char *rest = arg + used; Row *p = find("POST", post); if (!p) return no(say, "no such post");
+        int k = post_no(p), at = S.officer[k] - 1; if (at < 0) return no(say, "nobody holds that post"); if (S.n[at] <= 0) return no(say, "that officer is not with you");
+        used = 0; if (sscanf(rest, "%63s %n", w, &used) == 1 && !strcmp(w, W[at].b)) rest += used;
+        char c[64] = ""; used = 0; if (sscanf(rest, "%63s %n", c, &used) < 1) return no(say, "do what?"); rest += used;
+        /* a condition is weighed first; only an act counts against the officer */
+        if (!strcmp(c, "when")) { char f[64] = "", how[8] = "", c2[64] = ""; int n = 0, u2 = 0, v; if (sscanf(rest, "%63s %7s %d %63s %n", f, how, &n, c2, &u2) < 4 || !fact(f, &v) || (strcmp(how, "lt") && strcmp(how, "gt") && strcmp(how, "eq"))) return no(say, "I cannot weigh that");
+            if (!holds(f, how, n)) return 9;
+            snprintf(c, sizeof c, "%s", c2); rest += u2; }
+        int p_at = (int)(p - W); if (!strcmp(c, "as") || !strcmp(c, "when") || !may(p_at, c)) return no(say, "that is not for this post to do");
+        Row *o = find("OFFICE", W[at].d); if (!o || S.acts[k] >= atoi(o->c)) return no(say, "that officer has done all an officer may in a day");
+        static __typeof__(S) keep; keep = S; int gold = S.gold, rc = act(c, rest, 0); int cost = gold - S.gold; S = keep;
+        if (!rc && cost > 0 && S.spent[k] + cost > S.budget[k]) return no(say, "that is beyond the budget the King set");
+        if (say) printf("%s %s: ", p->b, W[at].c);
+        rc = act(c, rest, say);
+        if (!rc) { S.acts[k]++; if (cost > 0) S.spent[k] += cost; }
+        return rc; }
+    { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
     return 3;
 }
+static void split_line(char *ln, char **cmd, char **arg) { ln[strcspn(ln, "\r\n")] = 0; while (*ln == ' ') ln++; size_t n = strlen(ln); while (n && ln[n-1] == ' ') ln[--n] = 0;
+    *cmd = ln; char *sp = strchr(ln, ' '); if (sp) { *sp++ = 0; while (*sp == ' ') sp++; *arg = sp; } else *arg = ln + strlen(ln); }
 /* CHOICES: every command that the rules would accept now is found by trying it on a copy of the state; nobody has to remember one. */
 typedef struct { char cmd[64], label[200]; } Choice;
 static Choice CH[64]; static int nch;
@@ -252,7 +282,19 @@ static void choices(void) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "FORM") && strcmp(W[i].a, S.form)) { snprintf(t, sizeof t, "Form %s (beats %s)", W[i].a, W[i].b); offer("form", W[i].a, t); }
     snprintf(t, sizeof t, "Buy %d rations for %d gold", rule("food_lot"), rule("food_price")); offer("provision", "", t);
     offer("rest", "", "Rest one watch");
+    const char *room = W[S.room].a;
+    for (int i = 0; i < nw; i++) if (is(&W[i], "SITE")) { char a[80]; snprintf(a, sizeof a, "%.60s 2", W[i].a);
+        if (strcmp(W[i].b, room)) continue;
+        snprintf(t, sizeof t, "Hire 2 paid workers for the %.40s (%d gold)", W[i].a, 2 * rule("hire_price")); offer("hire", a, t);
+        snprintf(t, sizeof t, "Buy 2 bound workers for the %.40s (%d gold, unrest grows)", W[i].a, 2 * rule("bound_price")); offer("buyfolk", a, t);
+        snprintf(t, sizeof t, "Free 2 bound at the %.40s (unrest falls)", W[i].a); offer("free", a, t); }
+    for (int i = 0; i < nw; i++) if (is(&W[i], "GOOD") && !strcmp(room, "lamphall") && strcmp(W[i].a, "grain")) { snprintf(t, sizeof t, "Sell %s %.20s for %.10s gold", W[i].e, W[i].a, W[i].d); offer("sell", W[i].a, t); }
+    if (!strcmp(room, "lamphall")) offer("enlist", "1", "Enlist one of the freed");
+    for (int i = 0; i < nw; i++) if (is(&W[i], "POST") && !strcmp(room, "lamphall")) { Row *p = &W[i];
+        for (int u = 0; u < nw; u++) if (standing(&W[u])) { char a[80]; snprintf(a, sizeof a, "%.20s %.40s", p->a, W[u].b); snprintf(t, sizeof t, "Appoint %.60s as %.60s", W[u].c, p->b); int n = nch; offer("appoint", a, t); if (nch > n) break; }
+        snprintf(t, sizeof t, "Dismiss the %.60s", p->b); offer("dismiss", p->a, t); }
 }
+static int appointed(void) { int n = 0; for (int i = 0; i < 8; i++) n += S.officer[i] != 0; return n; }
 /* the facts a hint or a standing order may ask about */
 static int fact(const char *k, int *out) {
     int due = 0, officers = 0; for (int i = 0; i < nw; i++) if (is(&W[i], "CONTRACT") && S.race) due += wages(&W[i]);
@@ -262,6 +304,9 @@ static int fact(const char *k, int *out) {
     else if (!strcmp(k, "food_days")) *out = eaten ? S.food / eaten : 999; else if (!strcmp(k, "day")) *out = S.t / watches() + 1;
     else if (!strcmp(k, "pay_short")) *out = due - S.gold; else if (!strcmp(k, "officers")) *out = officers; else if (!strcmp(k, "coming")) *out = S.race ? coming() : 0;
     else if (!strcmp(k, "foe_here")) *out = f != NULL; else if (!strcmp(k, "night_foe")) *out = f && !strcmp(phase_now()->a, "night");
+    else if (!strcmp(k, "grain")) *out = S.food; else if (!strcmp(k, "unrest")) *out = S.unrest; else if (!strcmp(k, "bound")) *out = folk_total(BOUND); else if (!strcmp(k, "freed")) *out = folk_total(FREED);
+    else if (!strcmp(k, "workers")) *out = S.race ? folk_total(HIRED) + folk_total(BOUND) + folk_total(FREED) : 0; else if (good_index(k) >= 0) *out = have_good(good_index(k));
+    else if (!strcmp(k, "officers_idle")) *out = officers - appointed();
     else if (!strcmp(k, "bad_form")) *out = f && !beats(S.form, f->d); else if (!strcmp(k, "routed")) *out = !foes;
     else return 0;
     return 1;
@@ -295,6 +340,47 @@ static void show_map(const char *self, const char *world, const char *ledger) {
     fflush(stdout); pid_t p = fork(); if (!p) { execl(op, op, world, mp, ledger, cmd, (char *)NULL); _exit(127); }
     int st = 0; if (p > 0) waitpid(p, &st, 0); if (p < 0 || !WIFEXITED(st) || WEXITSTATUS(st)) puts("(no map)");
 }
+static void start(void);
+static int load_ledger(const char *path) { start(); FILE *l = fopen(path, "r"); char ln[200], *c, *a;
+    if (l) { while (fgets(ln, sizeof ln, l)) { char raw[200]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a); if (!*c) continue;
+            if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); fclose(l); return 4; } } fclose(l); } return 0; }
+/* SCRIPTS. A script is a PAL file run by the house prisc VM; each line `exec king <command...>` is one typed command under the same rules.
+ * `run <script>` puts a `king` link beside the script, runs prisc and prints one row per line that ran: OK|line|command, SKIP|line|command (a `when` that was not so),
+ * REFUSED|line|command|why. The first refusal stops the script: nothing after it is done. */
+static void beside(char *out, size_t cap, const char *file, const char *name) { snprintf(out, cap, "%s", file); char *s = strrchr(out, '/'); if (s) s[1] = 0; else *out = 0; snprintf(out + strlen(out), cap - strlen(out), "%s", name); }
+static int run_script(const char *self, const char *world, const char *ledger, const char *pal, int say) {
+    char me[4096], w[4096], l[4096], link[4300], res[4300], prisc[4200], dir[4200], scr[4096];
+    static const char *ENVS[] = { "AVANTASY_WORLD", "AVANTASY_LEDGER", "AVANTASY_RESULT", "AVANTASY_PAL", "AVANTASY_DEPTH" };
+    const char *dp = getenv("AVANTASY_DEPTH"); int depth = dp ? atoi(dp) : 0, made = 0; char kept[5][4096];
+    if (depth > 1) { puts("REFUSED scripts go no deeper than one inside another"); return 3; }
+    for (int i = 0; i < 5; i++) { const char *v = getenv(ENVS[i]); snprintf(kept[i], sizeof kept[i], "%s", v ? v : ""); }
+    const char *nd = depth ? "2" : "1";
+    FILE *t = fopen(pal, "r"); if (!t) { printf("REFUSED no script %s\n", pal); return 3; } fclose(t);
+    if (!(t = fopen(ledger, "ab"))) { perror(ledger); return 2; } fclose(t);
+    if (!realpath(self, me) || !realpath(world, w) || !realpath(ledger, l) || !realpath(pal, scr)) { perror("realpath"); return 2; }
+    beside(dir, sizeof dir, scr, ""); snprintf(link, sizeof link, "%sking", dir); snprintf(res, sizeof res, "%s.result", scr);
+    const char *p = getenv("AVANTASY_PRISC"); if (p && *p) { char rp[4096]; if (!realpath(p, rp)) { perror(p); return 2; } snprintf(prisc, sizeof prisc, "%s", rp); }
+    else beside(prisc, sizeof prisc, me, strstr(me, ".+x") ? "prisc.+x" : "prisc.bin");
+    if (access(prisc, X_OK)) { printf("REFUSED the script machine (prisc) is not built: %s\n", prisc); return 3; }
+    if (access(link, F_OK)) { unlink(link); if (symlink(me, link)) { perror(link); return 2; } made = 1; }
+    remove(res); setenv("AVANTASY_DEPTH", nd, 1);
+    setenv("AVANTASY_WORLD", w, 1); setenv("AVANTASY_LEDGER", l, 1); setenv("AVANTASY_RESULT", res, 1); setenv("AVANTASY_PAL", scr, 1);
+    fflush(stdout); pid_t pid = fork(); if (!pid) { if (chdir(dir)) _exit(127); execl(prisc, prisc, scr, (char *)NULL); _exit(127); }
+    int st = 0; if (pid > 0) waitpid(pid, &st, 0);
+    if (made) unlink(link);
+    for (int i = 0; i < 5; i++) { if (*kept[i]) setenv(ENVS[i], kept[i], 1); else unsetenv(ENVS[i]); }
+    int bad = 0; char ln[512]; if ((t = fopen(res, "r"))) { while (fgets(ln, sizeof ln, t)) { if (say) fputs(ln, stdout); if (!strncmp(ln, "REFUSED", 7)) bad = 3; } fclose(t); }
+    if (pid < 0 || !WIFEXITED(st) || WEXITSTATUS(st) == 127) { puts("REFUSED the script did not run"); return 2; }
+    return bad;
+}
+/* the line of the PAL file that the nth exec stands on */
+static int pal_line(const char *pal, int nth) { FILE *f = fopen(pal, "r"); char ln[512]; int line = 0, k = 0; while (f && fgets(ln, sizeof ln, f)) { line++; const char *s = ln; while (*s == ' ' || *s == '\t') s++; if (!strncmp(s, "exec ", 5) && ++k == nth) break; } if (f) fclose(f); return line; }
+/* standing orders: every post with an officer runs <ledger's folder>/orders/<post>.pal */
+static void officers_act(const char *self, const char *world, const char *ledger) {
+    for (int i = 0; i < nw; i++) if (is(&W[i], "POST") && S.race && S.officer[post_no(&W[i])]) { char rel[120], pal[1200]; snprintf(rel, sizeof rel, "orders/%.60s.pal", W[i].a); beside(pal, sizeof pal, ledger, rel);
+        if (access(pal, R_OK)) continue;
+        printf("ORDERS %s (%s):\n", W[i].b, W[S.officer[post_no(&W[i])] - 1].c); run_script(self, world, ledger, pal, 1); load_ledger(ledger); }
+}
 /* one command from the King: a number picks a choice, words are the command itself; what is accepted is appended to the ledger in words */
 static int perform(const char *self, const char *world, const char *ledger, const char *cmd, const char *arg) {
     if (*cmd && strspn(cmd, "0123456789") == strlen(cmd)) { choices(); int k = atoi(cmd); if (k < 1 || k > nch) { printf("There is no choice %s. Choose 1 to %d.\n", cmd, nch); return 3; }
@@ -305,33 +391,60 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (!strcmp(cmd, "menu")) { menu(); return 0; }
     if (!strcmp(cmd, "hint")) { hints(); return 0; }
     if (!strcmp(cmd, "map")) { show_map(self, world, ledger); return 0; }
+    if (!strcmp(cmd, "run")) { int r = run_script(self, world, ledger, arg, 1); load_ledger(ledger); return r; }
+    if (S.race && !strcmp(cmd, "realm")) { realm(); return 0; }
+    if (S.race && !strcmp(cmd, "orders")) { officers_act(self, world, ledger); return 0; }
     if (!known(cmd)) { unknown(cmd); return 3; }
     if (S.race && !strcmp(cmd, "parade")) { parade(!strcmp(arg, "ansi")); return 0; }
     if (S.race && !strcmp(cmd, "muster")) { muster(); return 0; }
     if (S.race && !strcmp(cmd, "look")) { look(); return 0; }
     if (S.race && !strcmp(cmd, "status")) { status(); return 0; }
+    static char named[200]; if (S.race && !strcmp(cmd, "as")) { char post[64] = "", w[64] = ""; int used = 0; sscanf(arg, "%63s %n", post, &used); Row *p = find("POST", post); int at = p ? S.officer[post_no(p)] - 1 : -1;
+        if (at >= 0 && (sscanf(arg + used, "%63s", w) != 1 || strcmp(w, W[at].b))) { snprintf(named, sizeof named, "%s %s %s", post, W[at].b, arg + used); arg = named; } }
     int rc = act(cmd, arg, 1);
+    if (rc == 9) { puts("SKIP the condition is not so"); return 9; }
     if (!rc) { FILE *l = fopen(ledger, "ab+"); if (!l) { perror(ledger); return 2; }
         if (!fseek(l, -1, SEEK_END) && fgetc(l) != '\n') { fseek(l, 0, SEEK_END); fputc('\n', l); }   /* a row without a newline must not swallow this one */
         fseek(l, 0, SEEK_END); fprintf(l, "%s%s%s\n", cmd, *arg ? " " : "", arg); if (fclose(l)) return 2; }
     return rc;
 }
-static void split_line(char *ln, char **cmd, char **arg) { ln[strcspn(ln, "\r\n")] = 0; while (*ln == ' ') ln++; size_t n = strlen(ln); while (n && ln[n-1] == ' ') ln[--n] = 0;
-    *cmd = ln; char *sp = strchr(ln, ' '); if (sp) { *sp++ = 0; while (*sp == ' ') sp++; *arg = sp; } else *arg = ln + strlen(ln); }
 /* play: the room as a map, the officer's question, numbered choices and hints; read a line; repeat */
 static int play(const char *self, const char *world, const char *ledger, const char *input) {
     FILE *in = input ? fopen(input, "r") : stdin; if (!in) { perror(input); return 2; }
     help(); char ln[160], *cmd, *arg; int show = 1;
     for (;;) { if (show) { puts(""); if (S.race) { show_map(self, world, ledger); clock_line(); printf("GOLD %d  FOOD %d  SOLDIERS %d\n", S.gold, S.food, S.troops); } menu(); }
         printf("> "); fflush(stdout); if (!fgets(ln, sizeof ln, in)) break; if (input) fputs(ln, stdout); split_line(ln, &cmd, &arg);
-        show = *cmd && strcmp(cmd, "help") && strcmp(cmd, "muster"); if (!strcmp(cmd, "quit")) break; if (*cmd) perform(self, world, ledger, cmd, arg); }
+        show = *cmd && strcmp(cmd, "help") && strcmp(cmd, "muster"); if (!strcmp(cmd, "quit")) break;
+        if (*cmd) { int day = S.race ? S.t / watches() : 0; perform(self, world, ledger, cmd, arg); if (S.race && S.t / watches() > day && appointed()) officers_act(self, world, ledger); } }
     puts("\nYour kingdom is kept in the ledger."); return 0;
 }
+/* the state before the first ledger row */
+static void start(void) {
+    memset(&S, 0, sizeof S);
+    S.room = -1; for (int i = 0; i < nw; i++) { if (S.room < 0 && !strcmp(W[i].k, "ROOM")) S.room = i; if (!strcmp(W[i].k, "FOE")) S.foe[i] = atoi(W[i].c); }
+    if (S.room < 0 || !find("FORM", "wall") || !watches()) { fprintf(stderr, "bad world data\n"); exit(2); }
+    S.gold = rule("start_gold"); S.food = rule("start_food"); strcpy(S.form, "loose");
+}
+/* `king <command...>` inside a script: the world and ledger come from the runner; after a refusal nothing more is done */
+static int scripted(const char *self, int argc, char **argv) {
+    const char *w = getenv("AVANTASY_WORLD"), *l = getenv("AVANTASY_LEDGER"), *res = getenv("AVANTASY_RESULT"), *pal = getenv("AVANTASY_PAL");
+    if (!w || !l || !res || !pal) { fprintf(stderr, "king is only for scripts: avantasy_op world.pdl ledger run <script.pal>\n"); return 2; }
+    int nth = 1; char ln[512]; FILE *r = fopen(res, "r"); while (r && fgets(ln, sizeof ln, r)) { if (!strncmp(ln, "REFUSED", 7)) { fclose(r); return 0; } if (*ln != ' ') nth++; } if (r) fclose(r);
+    load(w); if (load_ledger(l)) return 4;
+    char line[200] = ""; for (int i = 1; i < argc; i++) snprintf(line + strlen(line), sizeof line - strlen(line), "%s%s", i > 1 ? " " : "", argv[i]);
+    char shown[200]; snprintf(shown, sizeof shown, "%s", line); char *c, *a; split_line(line, &c, &a);
+    FILE *out = tmpfile(); if (!out) return 2; fflush(stdout); int old = dup(1); dup2(fileno(out), 1); int rc = perform(self, w, l, c, a); fflush(stdout); dup2(old, 1); close(old);
+    char why[300] = ""; rewind(out); while (fgets(ln, sizeof ln, out)) if (!strncmp(ln, "REFUSED ", 8) || !strncmp(ln, "I do not know", 13)) { ln[strcspn(ln, "\n")] = 0; snprintf(why, sizeof why, "%.299s", ln + (*ln == 'R' ? 8 : 0)); break; }
+    r = fopen(res, "a"); if (!r) { fclose(out); return 2; }
+    rewind(out); while (fgets(ln, sizeof ln, out)) if (!strncmp(ln, "OK|", 3) || !strncmp(ln, "SKIP|", 5) || !strncmp(ln, "REFUSED|", 8) || !strncmp(ln, "ORDERS ", 7)) fprintf(r, "  %s", ln);
+    fclose(out);
+    if (!rc) fprintf(r, "OK|%d|%s\n", pal_line(pal, nth), shown); else if (rc == 9) fprintf(r, "SKIP|%d|%s\n", pal_line(pal, nth), shown); else fprintf(r, "REFUSED|%d|%s|%s\n", pal_line(pal, nth), shown, why);
+    fclose(r); return rc == 9 ? 0 : rc;
+}
 int main(int argc, char **argv) {
+    { const char *s = strrchr(argv[0], '/'); if (!strcmp(s ? s + 1 : argv[0], "king")) return scripted(argv[0], argc, argv); }
     if (argc < 4) { fprintf(stderr, "usage: avantasy_op world.pdl ledger races|race [id]|look|status|go <dir>|muster|recruit [unit]|form <name>|clash|rest|provision|equip <unit>|parade [ansi]\n"); return 2; }
     load(argv[1]);
-    S.room = -1; for (int i = 0; i < nw; i++) { if (S.room < 0 && !strcmp(W[i].k, "ROOM")) S.room = i; if (!strcmp(W[i].k, "FOE")) S.foe[i] = atoi(W[i].c); }
-    if (S.room < 0 || !find("FORM", "wall") || !watches()) { fprintf(stderr, "bad world data\n"); return 2; }
     int kinds = 0;
     for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT")) { Row *u = &W[i], *r = rank_of(u);
         if (!r || atoi(r->c) < 1 || (!strcmp(r->d, "yes") && (atoi(u->e) <= 0 || atoi(u->f) <= 0 || atoi(u->h) <= 0 || atoi(u->i) <= 0 || atoi(u->j) <= 0))) { fprintf(stderr, "bad UNIT row %s\n", u->b); return 2; } }
@@ -341,15 +454,12 @@ int main(int argc, char **argv) {
             if (!have) { fprintf(stderr, "race %s has no %s\n", W[i].a, W[r].a); return 2; } } }
     if (!kinds) { fprintf(stderr, "bad world data: no RACE\n"); return 2; }
     for (int i = 0; i < nw; i++) if (is(&W[i], "UNIT") && (!uniform_of(&W[i]) || !kit_row(0))) { fprintf(stderr, "no uniform for %s %s\n", W[i].a, W[i].d); return 2; }
-    S.gold = rule("start_gold"); S.food = rule("start_food"); strcpy(S.form, "loose");
-    FILE *l = fopen(argv[2], "r"); char ln[160], *c, *a;
-    if (l) { while (fgets(ln, sizeof ln, l)) { char raw[160]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a);
-            if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); return 4; } } fclose(l); }
+    { int rc = load_ledger(argv[2]); if (rc) return rc; }
     if (!strcmp(argv[3], "play")) return play(argv[0], argv[1], argv[2], argc > 4 ? argv[4] : NULL);
     char joined[128] = ""; for (int i = 4; i < argc; i++) snprintf(joined + strlen(joined), sizeof joined - strlen(joined), "%s%s", i > 4 ? " " : "", argv[i]);
     const char *cmd = argv[3], *arg = joined;
     char pick[64] = "";
     if ((!strcmp(cmd, "race") || !strcmp(cmd, "equip")) && !*arg) { FILE *p = fopen(*cmd == 'r' ? "race.pick" : "equip.pick", "r");
         if (p) { if (fscanf(p, "%63s", pick) != 1) *pick = 0; fclose(p); } arg = pick; }
-    return perform(argv[0], argv[1], argv[2], cmd, arg);
+    { int rc = perform(argv[0], argv[1], argv[2], cmd, arg); return rc == 9 ? 0 : rc; }
 }

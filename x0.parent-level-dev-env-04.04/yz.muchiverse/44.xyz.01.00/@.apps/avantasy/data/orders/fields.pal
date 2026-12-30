@@ -1,0 +1,5 @@
+# The Steward's standing orders. Each line: when something is so, do this. Run at each dawn (or by 'orders').
+# Copy this folder beside your ledger and change the numbers.
+exec king as fields when food lt 150 hire barley 2
+exec king as fields when unrest gt 39 free delve 2
+halt

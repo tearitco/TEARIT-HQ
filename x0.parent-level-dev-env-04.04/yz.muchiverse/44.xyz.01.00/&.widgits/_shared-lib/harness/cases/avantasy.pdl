@@ -3,7 +3,9 @@ RESULTS | ../results/avantasy.txt
 CASE    | avantasy
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
 EXPECT_EXIT | 0 | builds-strict
@@ -327,9 +329,11 @@ EXPECT_OUT | race x has no general | refused-for-that-reason
 MKDIR | xyzfs
 MKDIR | play
 COPY | @.apps/avantasy/ops/avantasy_op.c | @.apps/avantasy/ops/a.c
+COPY | @.apps/avantasy/ops/kingdom.h | @.apps/avantasy/ops/kingdom.h
 COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/p.c
 COPY | @.apps/avantasy/ops/avantasy_page_op.c | @.apps/avantasy/ops/avantasy_page_op.c
 COPY | @.apps/avantasy/data/world.pdl | @.apps/avantasy/data/world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | @.apps/avantasy/data/economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | @.apps/avantasy/data/words.pdl
 COPY | @.apps/avantasy/verbs.pdl | @.apps/avantasy/verbs.pdl
 COPYDIR | @.apps/avantasy/events | @.apps/avantasy/events
@@ -376,8 +380,10 @@ CLEAN |
 CASE    | map
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
 COPY | @.apps/avantasy/ops/avantasy_map_op.c | m.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/map.pdl | map.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
@@ -386,7 +392,7 @@ EXPECT_EXIT | 0 | map-op-builds-strict
 WRITE | ledger.txt | race lampfolk\n
 RUN | ./map.bin | world.pdl | map.pdl | ledger.txt | book | book
 EXPECT_EXIT | 0 | the-book-is-written
-EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 3 | one-desk-a-room
+EXPECT_HAS | book/game.pdl | GAME         \p n_desks            \p 5 | one-desk-a-room
 EXPECT_HAS | book/lamphall/events.txt | 3 7 200 137 26 !F 0 2 1 | the-army-stands-in-the-hall-in-its-colour
 EXPECT_HAS | book/saltstair/events.txt | !X | the-foe-stands-on-the-stair
 EXPECT_HAS | book/lamphall/events.pdl | cmds=go north | the-door-is-an-event
@@ -419,7 +425,9 @@ CLEAN |
 CASE    | choices
 SCRATCH |
 COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
 RUN | ./avantasy_op.bin | world.pdl | l.txt | menu
@@ -447,4 +455,156 @@ RUN | ./avantasy_op.bin | world.pdl | l.txt | play | in.txt
 EXPECT_EXIT | 0 | play-by-numbers-ends-on-quit
 EXPECT_HAS | l.txt | go north\nform wall | two-numbers-two-moves
 EXPECT_OUT | Your formation does not beat theirs | the-hint-names-the-trouble
+CLEAN |
+# the realm. Every number below was worked by hand from economy.pdl BEFORE the run.
+CASE    | realm
+SCRATCH |
+COPY | @.apps/avantasy/ops/avantasy_op.c | a.c
+COPY | @.apps/avantasy/ops/kingdom.h | kingdom.h
+COPY | @.apps/avantasy/data/world.pdl | world.pdl
+COPY | @.apps/avantasy/data/words.pdl | words.pdl
+COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
+COPY | &.widgits/_shared-lib/system/prisc+x.c | prisc.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.bin | a.c
+EXPECT_EXIT | 0 | builds-strict
+RUN | gcc | -O2 | -w | -o | prisc.bin | prisc.c | -lm
+# trade and hired work: 100-40 hire = 60; dawn: army eats 40, wages 4, barley +30, workers eat 10, their wage 5
+RUN | ./avantasy_op.bin | world.pdl | t.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | t.txt | hire | barley | 10
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | t.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | t.txt | realm
+EXPECT_OUT | REALM gold=51 grain=100 iron=0 silver=0 unrest=0 | a-day-of-hired-work
+RUN | ./avantasy_op.bin | world.pdl | t.txt | sell | grain | 1
+RUN | ./avantasy_op.bin | world.pdl | t.txt | buy | iron | 2
+RUN | ./avantasy_op.bin | world.pdl | t.txt | sell | iron | 1
+RUN | ./avantasy_op.bin | world.pdl | t.txt | realm
+EXPECT_OUT | REALM gold=28 grain=60 iron=5 silver=0 unrest=0 | sold-bought-and-sold
+RUN | ./avantasy_op.bin | world.pdl | t.txt | sell | silver | 1
+EXPECT_EXIT | 3 | NEGATIVE-cannot-sell-what-you-lack
+RUN | ./avantasy_op.bin | world.pdl | b.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | b.txt | buyfolk | delve | 10
+EXPECT_EXIT | 3 | NEGATIVE-cannot-pay-for-ten
+RUN | ./avantasy_op.bin | world.pdl | b.txt | buyfolk | delve | 8
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | b.txt | realm
+EXPECT_OUT | REALM gold=0 grain=72 iron=5 silver=0 unrest=8 | the-bound-yield-less-and-stir
+RUN | ./avantasy_op.bin | world.pdl | b.txt | free | delve | 8
+RUN | ./avantasy_op.bin | world.pdl | b.txt | realm
+EXPECT_OUT | unrest=0 | freeing-calms
+EXPECT_OUT | SITE delve hired=0 bound=0 freed=8 | the-freed-stay
+RUN | ./avantasy_op.bin | world.pdl | b.txt | enlist | 3
+RUN | ./avantasy_op.bin | world.pdl | b.txt | status
+EXPECT_OUT | [Freed Levy x3] | the-freed-take-up-arms
+RUN | ./avantasy_op.bin | world.pdl | b.txt | recruit | levy
+EXPECT_EXIT | 3 | NEGATIVE-the-levy-is-not-bought
+RUN | ./avantasy_op.bin | world.pdl | e.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | e.txt | take | delve | 6
+RUN | ./avantasy_op.bin | world.pdl | e.txt | take | delve | 7
+RUN | ./avantasy_op.bin | world.pdl | e.txt | take | delve | 1
+EXPECT_EXIT | 3 | NEGATIVE-forty-soldiers-hold-thirteen-and-no-more
+RUN | ./avantasy_op.bin | world.pdl | e.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | e.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | e.txt | rest
+EXPECT_OUT | ESCAPED 2 of the bound | they-flee-at-forty
+RUN | ./avantasy_op.bin | world.pdl | r.txt | race | lampfolk
+RUN | ./avantasy_op.bin | world.pdl | r.txt | take | delve | 6
+RUN | ./avantasy_op.bin | world.pdl | r.txt | take | delve | 7
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | buyfolk | barley | 1
+RUN | ./avantasy_op.bin | world.pdl | r.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | r.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | r.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | r.txt | rest
+EXPECT_OUT | REVOLT the bound rise: 21 break free and are gone, 8 soldiers are lost | they-rise-at-seventy
+RUN | ./avantasy_op.bin | world.pdl | r.txt | realm
+EXPECT_OUT | unrest=25 | afterwards
+RUN | ./avantasy_op.bin | world.pdl | r.txt | status
+EXPECT_OUT | troops=32 | the-rising-cost-soldiers
+# officers: ranks, posts, the King's limits
+RUN | ./avantasy_op.bin | world.pdl | d.txt | race | greyhouse
+RUN | ./avantasy_op.bin | world.pdl | d.txt | appoint | fields | ember
+EXPECT_EXIT | 3 | NEGATIVE-an-officer-not-yet-mustered
+RUN | ./avantasy_op.bin | world.pdl | d.txt | recruit | ember
+RUN | ./avantasy_op.bin | world.pdl | d.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | d.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | d.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | d.txt | rest
+RUN | ./avantasy_op.bin | world.pdl | d.txt | appoint | fields | ash
+EXPECT_EXIT | 3 | NEGATIVE-the-rank-and-file-hold-no-post
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-vacant-post-does-nothing
+RUN | ./avantasy_op.bin | world.pdl | d.txt | appoint | fields | ember
+RUN | ./avantasy_op.bin | world.pdl | d.txt | appoint | metals | ember
+EXPECT_EXIT | 3 | NEGATIVE-one-post-an-officer
+RUN | ./avantasy_op.bin | world.pdl | d.txt | budget | fields | 41
+EXPECT_EXIT | 3 | NEGATIVE-more-than-a-lieutenant-may-hold
+RUN | ./avantasy_op.bin | world.pdl | d.txt | budget | fields | 10
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 3
+EXPECT_EXIT | 3 | NEGATIVE-over-budget
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 2
+EXPECT_EXIT | 0 | within-budget
+EXPECT_HAS | d.txt | as fields ember hire barley 2 | the-act-is-written-under-the-officers-name
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 1
+EXPECT_EXIT | 3 | NEGATIVE-the-days-budget-is-spent
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | sell | grain | 1
+EXPECT_EXIT | 3 | NEGATIVE-not-that-posts-task
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | buyfolk | delve | 1
+EXPECT_EXIT | 3 | NEGATIVE-buying-people-needs-the-Kings-word
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | free | barley | 1
+EXPECT_EXIT | 3 | NEGATIVE-nobody-bound-to-free
+RUN | ./avantasy_op.bin | world.pdl | d.txt | budget | fields | 40
+RUN | ./avantasy_op.bin | world.pdl | d.txt | allow | fields | buyfolk
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | buyfolk | delve | 1
+EXPECT_EXIT | 0 | allowed-by-the-King
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 1
+EXPECT_EXIT | 0 | third-act-of-the-day
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 1
+EXPECT_EXIT | 3 | NEGATIVE-a-lieutenant-has-three-acts-a-day
+RUN | ./avantasy_op.bin | world.pdl | d.txt | when | unrest | gt | 90 | free | delve | 1
+EXPECT_EXIT | 0 | a-condition-not-met-is-no-error
+EXPECT_LACKS | d.txt | when unrest gt 90 | and-writes-nothing
+RUN | ./avantasy_op.bin | world.pdl | d.txt | dismiss | fields
+RUN | ./avantasy_op.bin | world.pdl | d.txt | as | fields | hire | barley | 1
+EXPECT_EXIT | 3 | NEGATIVE-dismissed-means-dismissed
+# scripts: the same commands, run by the house prisc VM; a bad line stops the script and says which
+WRITE | s.pal | # a script\nexec king race lampfolk\nexec king hire barley 2\nexec king sell silver 1\nexec king hire barley 5\nhalt\n
+RUN | ./avantasy_op.bin | world.pdl | s.txt | run | s.pal
+EXPECT_EXIT | 3 | NEGATIVE-the-script-reports-failure
+EXPECT_OUT | OK\p3\phire barley 2 | program-readable
+EXPECT_OUT | REFUSED\p4\psell silver 1\pnot enough to sell | the-bad-line-and-why
+EXPECT_OUT_LACKS | hire barley 5 | nothing-after-the-bad-line
+EXPECT_FILE | s.txt | race lampfolk\nhire barley 2\n | the-ledger-holds-only-what-was-done
+# delegation replays: the same orders on two fresh ledgers give the same bytes
+MKDIR | one/orders
+MKDIR | two/orders
+COPY | @.apps/avantasy/data/orders/fields.pal | one/orders/fields.pal
+COPY | @.apps/avantasy/data/orders/fields.pal | two/orders/fields.pal
+COPY | @.apps/avantasy/data/scripts/first-week.pal | one/w.pal
+COPY | @.apps/avantasy/data/scripts/first-week.pal | two/w.pal
+RUN | ./avantasy_op.bin | world.pdl | one/l.txt | run | one/w.pal
+EXPECT_EXIT | 0 | the-sample-week-runs
+EXPECT_OUT | OK\p3\pas fields when food lt 150 hire barley 2 | the-steward-acted
+EXPECT_OUT | SKIP\p4\pas fields when unrest gt 39 free delve 2 | and-held-back-where-the-order-says
+RUN | ./avantasy_op.bin | world.pdl | two/l.txt | run | two/w.pal
+RUN | cmp | one/l.txt | two/l.txt
+EXPECT_EXIT | 0 | delegated-play-replays-to-the-same-bytes
+RUN | ./avantasy_op.bin | world.pdl | one/l.txt | realm
+CAPTURE | first
+RUN | ./avantasy_op.bin | world.pdl | two/l.txt | realm
+EXPECT_OUT_IS | $first | and-the-same-realm
 CLEAN |

@@ -31,6 +31,20 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "provision")) verb = v;
     else if (!strcmp(v, "rest")) verb = v;
     else if (!strcmp(v, "clash")) verb = v;
+    else if (!strcmp(v, "orders")) verb = v;
+    else if (!strcmp(v, "as")) verb = v;
+    else if (!strcmp(v, "forbid")) verb = v;
+    else if (!strcmp(v, "allow")) verb = v;
+    else if (!strcmp(v, "budget")) verb = v;
+    else if (!strcmp(v, "dismiss")) verb = v;
+    else if (!strcmp(v, "appoint")) verb = v;
+    else if (!strcmp(v, "enlist")) verb = v;
+    else if (!strcmp(v, "free")) verb = v;
+    else if (!strcmp(v, "take")) verb = v;
+    else if (!strcmp(v, "buyfolk")) verb = v;
+    else if (!strcmp(v, "hire")) verb = v;
+    else if (!strcmp(v, "sell")) verb = v;
+    else if (!strcmp(v, "buy")) verb = v;
     if (!verb) { fprintf(stderr, "avantasy_page_op: unknown verb %s\n", v); return 2; }
     char house[PATH_MAX], app[PATH_MAX + 32], play[PATH_MAX + 64], op[PATH_MAX + 64], world[PATH_MAX + 64], ledger[PATH_MAX + 96], pick[PATH_MAX + 128], arg[128] = "";
     if (!find_house(house, sizeof house)) { fprintf(stderr, "avantasy_page_op: no house (xyzfs) above the working directory\n"); return 4; }

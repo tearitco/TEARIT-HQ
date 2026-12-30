@@ -57,3 +57,30 @@ MARK | file | 0 | 0 | 0 | F | rank and file
 MARK | lieutenant | 0 | 0 | 0 | T | lieutenant
 MARK | general | 0 | 0 | 0 | G | general
 MARK | heir | 0 | 0 | 0 | H | heir
+ROW | fields | ################
+ROW | fields | #,,,,,,,,,,,,,,#
+ROW | fields | #,""""",""""",,#
+ROW | fields | #,""""",""""",,#
+ROW | fields | #,,,,,,,,,,,,,,#
+ROW | fields | D,,,,,,,,,,,,,,#
+ROW | fields | #,""""",""""",,#
+ROW | fields | #,""""",""""",,#
+ROW | fields | #,,,,,,,,,,,,~~#
+ROW | fields | ################
+ROW | mine | ^^^^^^^^^^^^^^^^
+ROW | mine | ^....oo....^^^^^
+ROW | mine | ^...........^oo^
+ROW | mine | ^.^^..........o^
+ROW | mine | ^oo^...........^
+ROW | mine | ^..............D
+ROW | mine | ^....^^....oo..^
+ROW | mine | ^..............^
+ROW | mine | ^^oo.......^^^^^
+ROW | mine | ^^^^^^^^^^^^^^^^
+SPOT | fields | army | 3 | 5
+SPOT | fields | work | 2 | 4
+SPOT | mine | army | 3 | 5
+SPOT | mine | work | 2 | 7
+MARK | hired | 80 | 120 | 190 | W | hired workers
+MARK | bound | 120 | 100 | 100 | N | bound workers
+MARK | freed | 110 | 170 | 110 | V | freed workers

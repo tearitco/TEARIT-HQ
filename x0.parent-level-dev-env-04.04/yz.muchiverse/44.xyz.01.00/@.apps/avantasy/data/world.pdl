@@ -107,3 +107,4 @@ EXIT | saltstair | north | bellvault
 EXIT | bellvault | south | saltstair
 # FOE | room | name | troops | formation | gold   (an unbeaten foe bars every exit but the way back south)
 FOE | saltstair | the Brine Warden | 60 | wedge | 50
+INCLUDE | economy.pdl
