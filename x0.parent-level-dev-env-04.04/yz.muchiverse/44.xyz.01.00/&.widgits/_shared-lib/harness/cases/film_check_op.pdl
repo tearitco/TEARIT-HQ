@@ -1,0 +1,30 @@
+# film_check_op (2026-12-30, JB: a pet was drawn in the wrong colour): the fact check of a film_op film. Fixtures only: two tiny sprites and ledgers written here.
+# A correct row set of ONE pet still fails the "8 pets" rule, so each check reads its own FAIL line. Negative controls: a wrong sprite, a wrong number, a wrong spoken number.
+RESULTS | ../results/film_check_op.txt
+CASE    | check
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/c.+x | $HOUSE/&.widgits/_shared-lib/ops/film_check_op.c | -lm
+EXPECT_EXIT | 0 | builds-from-source
+MKDIR | in/sprites/teru_10_brown/001
+MKDIR | in/sprites/teru_04_green/001
+WRITE | in/sprites/teru_10_brown/001/sprite.csv | # resolution=1\n150,90,50,255\n
+WRITE | in/sprites/teru_04_green/001/sprite.csv | # resolution=1\n80,160,60,255\n
+WRITE | in/dubu.ledger | 1\pw\ptrain\n2\pw\ptrain\n3\pw\ppass\n
+WRITE | in/dubu.status | level=1 stage=Egg xp=45 hunger=7 waste=3\n
+WRITE | in/battles.ledger | 1\pvoid\pnil\pvoid\n
+WRITE | good.pdl | INPUTS \p in\nART \p dubu \p teru_10_brown \p brown\nPET \p dubu \p teru_10_brown \p 1 \p 45 \p 7 \p 3 \p train \p 2 \p 0 \p 0 \p 1 \p 0\nSCENE \p d \p pet \p portrait \p dubu\nSAY \p level \p Dubu, level 1, 45 points, hunger 7.\n
+WRITE | green.pdl | INPUTS \p in\nART \p dubu \p teru_04_green \p brown\nPET \p dubu \p teru_04_green \p 1 \p 45 \p 7 \p 3 \p train \p 2 \p 0 \p 0 \p 1 \p 0\n
+WRITE | number.pdl | INPUTS \p in\nART \p dubu \p teru_10_brown \p brown\nPET \p dubu \p teru_10_brown \p 1 \p 55 \p 7 \p 3 \p train \p 2 \p 0 \p 0 \p 1 \p 0\n
+WRITE | spoken.pdl | INPUTS \p in\nART \p dubu \p teru_10_brown \p brown\nPET \p dubu \p teru_10_brown \p 1 \p 45 \p 7 \p 3 \p train \p 2 \p 0 \p 0 \p 1 \p 0\nSCENE \p d \p pet \p portrait \p dubu\nSAY \p level \p Dubu has 999 points.\n
+RUN | sh | -c | ./c.+x good.pdl; echo rc=$?
+EXPECT_OUT | checks | the-check-really-ran
+EXPECT_OUT | failed 1 | a-correct-pet-has-only-the-eight-pets-fail
+RUN | sh | -c | ./c.+x green.pdl; echo rc=$?
+EXPECT_OUT | dubu wears the wrong sprite teru_04_green | wrong-sprite-is-caught
+EXPECT_OUT | dubu sprite pixels read as green | wrong-pixel-colour-is-caught
+RUN | sh | -c | ./c.+x number.pdl; echo rc=$?
+EXPECT_OUT | dubu XP 55 is not the ledger sum | wrong-number-is-caught
+EXPECT_OUT | rc=1 | a-fail-exits-1
+RUN | sh | -c | ./c.+x spoken.pdl; echo rc=$?
+EXPECT_OUT | dubu line says 999 | wrong-spoken-number-is-caught
+END

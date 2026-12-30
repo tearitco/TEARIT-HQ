@@ -1,0 +1,22 @@
+# crowd_synth (2026-12-30): the stadium crowd from rows. Levels are measured with ffmpeg volumedetect: sound where a row is, silence where none is, a roar louder than a murmur, same rows same bytes.
+RESULTS | ../results/crowd_synth.txt
+ENV | LC_ALL | C
+CASE | crowd
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/c.+x | $HOUSE/&.widgits/_shared-lib/ops/crowd_synth.c | -lm
+EXPECT_EXIT | 0 | builds-from-source
+WRITE | r.pdl | END \p 6000\nCROWD \p 2000 \p 2000 \p roar \p 1.0\n
+WRITE | m.pdl | END \p 6000\nCROWD \p 2000 \p 2000 \p murmur \p 0.5\n
+WRITE | bad.pdl | END \p 6000\nCROWD \p 2000 \p 2000 \p yodel \p 1.0\n
+RUN | ./c.+x | r.pdl | a.wav
+RUN | ./c.+x | r.pdl | b.wav
+RUN | cmp | a.wav | b.wav
+EXPECT_EXIT | 0 | same-rows-same-bytes
+RUN | ./c.+x | m.pdl | m.wav
+RUN | sh | -c | v(){ ffmpeg -nostdin -ss $2 -t $3 -i $1 -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(-*[0-9]*\).*/\1/p'; }; q=$(v a.wav 0 1.9); r=$(v a.wav 2.2 1.5); m=$(v m.wav 2.2 1.5); echo "quiet=$q roar=$r murmur=$m"; [ $q -lt -60 ] && echo silent-before; [ $r -gt -30 ] && echo roar-heard; [ $r -gt $m ] && echo roar-over-murmur
+EXPECT_OUT | silent-before | nothing-before-the-row
+EXPECT_OUT | roar-heard | the-row-makes-sound
+EXPECT_OUT | roar-over-murmur | kinds-differ
+RUN | sh | -c | ./c.+x bad.pdl x.wav; echo rc=$?
+EXPECT_OUT | rc=2 | unknown-kind-is-refused
+END

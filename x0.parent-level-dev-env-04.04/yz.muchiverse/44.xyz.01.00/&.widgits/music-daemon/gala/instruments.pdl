@@ -1,0 +1,12 @@
+# gala instruments (2026-12-30) - INST | name | role | wave | A | D | S | R | lowpass_hz | gain   (waves brass..timpani need gala_synth)
+INST | strings   | pad   | strings   | 0.25  | 0.30 | 0.8  | 0.50 | 2600 | 0.45
+INST | choir     | pad   | choir     | 0.35  | 0.30 | 0.85 | 0.60 | 0    | 0.40
+INST | brass     | lead  | brass     | 0.04  | 0.12 | 0.75 | 0.15 | 3800 | 0.50
+INST | brasspad  | pad   | brass     | 0.08  | 0.25 | 0.6  | 0.20 | 2200 | 0.30
+INST | accordion | lead  | accordion | 0.04  | 0.08 | 0.85 | 0.10 | 3200 | 0.42
+INST | ostinato  | arp   | strings   | 0.008 | 0.10 | 0.25 | 0.05 | 3400 | 0.55
+INST | musette   | arp   | accordion | 0.01  | 0.10 | 0.3  | 0.08 | 2600 | 0.28
+INST | celesta   | bells | fmbell    | 0.002 | 0.90 | 0.0  | 0.40 | 0    | 0.35
+INST | timpani   | bass  | timpani   | 0.002 | 0.50 | 0.0  | 0.20 | 0    | 0.90
+INST | lowbass   | bass  | triangle  | 0.01  | 0.20 | 0.7  | 0.12 | 600  | 0.80
+INST | drums     | drums | drum      | 0.001 | 0.10 | 0.0  | 0.02 | 0    | 0.60

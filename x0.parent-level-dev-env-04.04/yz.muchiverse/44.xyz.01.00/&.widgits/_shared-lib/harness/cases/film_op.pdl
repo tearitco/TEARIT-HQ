@@ -1,0 +1,26 @@
+# film_op (2026-12-30): the renderer. One title scene, one tiny film written here: the plan follows the voice length, a highlight/frame still is written, a PET row with the wrong sprite and a SAY without voice are refused.
+RESULTS | ../results/film_op.txt
+ENV | LC_ALL | C
+CASE | plan
+SCRATCH |
+RUN | sh | -c | gcc -std=gnu11 -O2 -w -o f.+x "$HOUSE/&.widgits/_shared-lib/ops/film_op.c" $(pkg-config --cflags --libs freetype2) -lm && echo built
+EXPECT_OUT | built | builds-from-source
+MKDIR | in/sprites/mime_169
+MKDIR | out/voice
+WRITE | in/sprites/mime_169/sprite.csv | # resolution=1\n200,200,200,255\n
+WRITE | in/battles.ledger | 1\pvoid\pnil\pvoid\n
+RUN | ffmpeg | -v | error | -y | -nostdin | -f | lavfi | -i | sine=frequency=300:duration=2:sample_rate=24000 | -c:a | pcm_s16le | out/voice/say_000.wav
+WRITE | f.pdl | INPUTS \p in\nOUT \p out\nHOUSE \p $HOUSE\nSCENE \p t \p title \p gala\nSAY \p title \p Hello. \p cheer\n
+RUN | ./f.+x | plan | f.pdl
+# HAND: title lead 1500 + (2000 ms wav + 220) + 300 tail = 4020 (pauses were tightened after this check was first written)
+EXPECT_OUT | plan: 1 scenes, 1 lines, 4020 ms | timing-follows-the-wav
+EXPECT_HAS | out/crowd.pdl | cheer | the-crowd-row-is-written
+RUN | ./f.+x | still | f.pdl | a.png | 2500
+EXPECT_FILE | a.png | a-frame-is-written
+WRITE | bad.pdl | INPUTS \p in\nOUT \p out\nHOUSE \p $HOUSE\nART \p dubu \p teru_10_brown \p brown\nPET \p dubu \p teru_04_green \p 1 \p 45 \p 7 \p 3 \p train \p 2 \p 0 \p 0 \p 1 \p 0\nSCENE \p t \p title \p gala\n
+RUN | sh | -c | ./f.+x plan bad.pdl 2>&1; echo rc=$?
+EXPECT_OUT | rc=2 | a-pet-row-with-another-sprite-is-refused
+WRITE | mute.pdl | INPUTS \p in\nOUT \p out\nHOUSE \p $HOUSE\nSCENE \p t \p title \p gala\nSAY \p title \p one\nSAY \p title \p two\n
+RUN | sh | -c | ./f.+x plan mute.pdl 2>&1; echo rc=$?
+EXPECT_OUT | no voice for a SAY row | a-missing-voice-is-refused
+END

@@ -1,0 +1,18 @@
+# film_mix_op (2026-12-30): music must sit about 18 dB under speech and swell between lines. Tone fixtures; the music stem is measured by ffmpeg. Negative control: with the duck level set to the swell level the check reads about 8 dB, not 18.
+RESULTS | ../results/film_mix_op.txt
+ENV | LC_ALL | C
+CASE | mix
+SCRATCH |
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/x.+x | $HOUSE/&.widgits/_shared-lib/ops/film_mix_op.c | -lm
+EXPECT_EXIT | 0 | builds-from-source
+RUN | ffmpeg | -v | error | -y | -nostdin | -f | lavfi | -i | sine=frequency=300:duration=2:sample_rate=24000 | -c:a | pcm_s16le | v.wav
+RUN | ffmpeg | -v | error | -y | -nostdin | -f | lavfi | -i | sine=frequency=1000:duration=3:sample_rate=44100 | -c:a | pcm_s16le | m.wav
+WRITE | mix.pdl | END \p 8000\nVOICE \p v.wav \p 3000\nMUSIC \p m.wav \p 0 \p 8000\n
+WRITE | flat.pdl | END \p 8000\nLEVEL \p under \p -8\nVOICE \p v.wav \p 3000\nMUSIC \p m.wav \p 0 \p 8000\n
+RUN | ./x.+x | mix.pdl | o.wav | s
+EXPECT_OUT | (music 18.0 under | music-is-18-dB-under-speech
+RUN | sh | -c | v(){ ffmpeg -nostdin -ss $1 -t 1 -i s.music.wav -af volumedetect -f null - 2>&1 | sed -n 's/.*mean_volume: \(-*[0-9]*\).*/\1/p'; }; a=$(v 1); b=$(v 3.5); echo "gap=$a under=$b"; [ $((a-b)) -ge 9 ] && echo swells-between-lines
+EXPECT_OUT | swells-between-lines | music-swells-in-the-gap
+RUN | ./x.+x | flat.pdl | f.wav
+EXPECT_OUT | (music 8.0 under | control-a-shallow-duck-reads-shallow
+END
