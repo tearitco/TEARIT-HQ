@@ -69,6 +69,8 @@ static void ofm_requested(void) {
 /* a press on the picture: a right press opens the menu of the desk under it; any other press closes it. 1 = the press was the menu's */
 static int of_menu_click(int px, int py, int button) {
     int was = ofm_open_now; ofm_close();
+    if (button == 1 && ofm_org && !(of_terra_on() && of_terra_pose(of_terra_flag).pov % 5)) for (int i = 0; i < ofm_org->nn; i++) { const OlRect *r = &ofm_box[i];      /* the one you may be: arrows and camera are yours (JB 2026-12-30) */
+        if (px >= r->x && px < r->x + r->w && py >= r->y && py < r->y + r->h && of_terra_may(ofm_org->n[i].id)) { char dir[PL + 8]; snprintf(dir, sizeof dir, "%s", g_ui); char *q = strrchr(dir, '/'); if (q) { *q = 0; of_terra_possess(dir, ofm_org->n[i].id); } return 1; } }
     if (of_terra_on() && of_terra_pose(of_terra_flag).pov % 5) return 1;      /* in 3D the chart's desk boxes are not where the figures are */
     if (button == 1 && ofm_org && !of_terra_on()) for (int i = 0; i < ofm_org->nn; i++) { const OlRect *r = &ofm_box[i];      /* the green one is the door to My Terra */
         if (!strcmp(ofm_org->n[i].id, of_terra_door) && px >= r->x && px < r->x + r->w && py >= r->y && py < r->y + r->h) { char dir[PL + 8]; snprintf(dir, sizeof dir, "%s", g_ui); char *q = strrchr(dir, '/'); if (q) { *q = 0; of_terra_toggle(dir); } return 1; } }

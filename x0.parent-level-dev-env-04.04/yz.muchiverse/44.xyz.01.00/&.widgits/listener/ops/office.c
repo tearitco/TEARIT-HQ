@@ -127,10 +127,21 @@ static void of_own(const char *who, const char *band, int x, int y, int u) {
         const unsigned char *s = px + 4 * (j * u + i); if (s[3] < 128 || x + i < 0 || y + j < 0 || x + i >= of_w || y + j >= of_h) continue;
         unsigned char *q = of_px + 4 * ((size_t)(y + j) * of_w + x + i); q[0] = s[0]; q[1] = s[1]; q[2] = s[2]; q[3] = 255; }
 }
+/* the swirl frame (STYLE frame "swirl", JB 2026-12-30): purple, blue and pink turning around the middle. Still, not animated: it costs nothing to keep */
+#include <math.h>
+static unsigned of_swirl_at(int dx, int dy) {
+    static const unsigned c[3] = { 0xb46bff, 0x4f8dff, 0xff6bd6 };
+    double t = (atan2((double)dy, (double)dx) / 6.283185307 + 0.5) * 2 + sqrt((double)dx * dx + (double)dy * dy) / 34.0; t -= floor(t);
+    int i = (int)(t * 3), j = (i + 1) % 3; double f = t * 3 - i; unsigned out = 0;
+    for (int s = 16; s >= 0; s -= 8) out |= (unsigned)((c[i % 3] >> s & 255) * (1 - f) + (c[j] >> s & 255) * f) << s;
+    return out;
+}
+static void of_swirl(int x, int y, int w, int h) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) of_rect(x + i, y + j, 1, 1, of_swirl_at(i - w / 2, j - h / 2)); }
 static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgRole *rl, const OrgMachine *mc, int top) {
     int x = r->x, y = r->y, bw = r->w, bh = r->h, cx = x + bw / 2, lh = 7 * ts + 4, green = !strcmp(st->frame, "green");
     of_rect(x, y, bw, bh, a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
+    if (!strcmp(st->frame, "swirl")) { of_swirl(x, y, bw, bh); of_rect(x + 6, y + 6, bw - 12, bh - 12, 0x241a38); }
     of_blit("SF_Inside_c/037", cx - u / 2, y + 4 - 8 * u / 48, u, u);                /* chair: back, then seat */
     of_blit("SF_Inside_c/053", cx - u / 2, y + 4 + 40 * u / 48, u, u / 2);
     if (st->art[0] == '@') of_own(st->art + 1, st->band, cx - u / 2, y + 4 + 2 * u / 48, u);
@@ -195,7 +206,7 @@ static void office(void) {
     int roamers = 0; for (i = 0; i < o.nn; i++) roamers += side[i] == 3;
     unsigned long walk = roamers && ob.roam_s > 0 ? (unsigned long)(time(NULL) / ob.roam_s) : 0;      /* the pets take a step */
     unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working && !of_terra_on() ? (unsigned long)of_frame() * 7919UL + 1 : 0) + (unsigned long)of_terra_on() * 1000003UL;
-    if (of_terra_on()) { OfPose tp = of_terra_pose(of_terra_flag); h = h * 33 + (unsigned long)(tp.pov * 7 + (long)(tp.x * 100) * 131 + (long)(tp.z * 100) * 8191 + (long)tp.yaw * 65537); }      /* idle office: the same signature, nothing redrawn */
+    if (of_terra_on()) { OfPose tp = of_terra_pose(of_terra_flag); h = h * 33 + (unsigned long)(tp.pov * 7 + (long)(tp.x * 100) * 131 + (long)(tp.z * 100) * 8191 + (long)tp.yaw * 65537 + (long)tp.pitch * 524287); h = of_hash(h, tp.who); }      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
     if (h == sig && W == ow && H == oh && access(p, R_OK) == 0) return;
@@ -227,7 +238,7 @@ static void office(void) {
         int span = W - bw - 8; if (span < 1) span = 1;
         long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)(W - (roamers * (bw + 32) - 32)) / 2 - 4 + (long)seat * (bw + 32);      /* still: centred (JB), so never near an edge */
         L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
-    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); int pv = of_terra_pose(of_terra_flag).pov; if (pv == 0) of_terra_2d(&o, L.box, st); else if (pv == 5) of_terra_draw(&o, L.box, st); else of_terra_3d(&o, L.box, st, W, H, shape); }      /* the same desks, from above */
+    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); static OlRect at[ORG_MAX]; of_terra_settle(&o, L.box, at, W, H); int pv = of_terra_pose(of_terra_flag).pov; if (pv == 0) of_terra_2d(&o, at, st); else if (pv == 5) of_terra_draw(&o, at, st); else of_terra_3d(&o, at, st, W, H, shape); }      /* the same desks, from above */
     else {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);

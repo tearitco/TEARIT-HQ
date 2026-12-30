@@ -107,7 +107,7 @@ STYLE | eden-seed | ../mypal/terumon/teru_04_green/001 | - | green | roam | yes 
 # JB 2026-12-30: the cursword is here too, on the free row (art: the house cursword, never a user folder)
 # special project (JB): no care, no pet rules, nobody assigned, never watched for busy
 NOWATCH | cursword
-STYLE | cursword | ../org/cursword | - | plain | roam | yes | ai
+STYLE | cursword | ../org/cursword | - | swirl | roam | yes | ai
 STYLE | phone | @hazel | - | plain | below | yes | master
 STYLE | butler | @buckingham | - | plain | below | yes | master
 STYLE | terumon-brown | ../mypal/terumon/teru_10_brown/001 | - | plain | below | yes | ai

@@ -3,6 +3,8 @@
 # KEYS (JB 2026-12-30: the view switches ALWAYS work, from the chart too): y first person, u third, i free roam, o bird's eye, p 2D RPG Maker <-> 3D,
 # backtick Chinese characters, q e turn, w s a d walk, Shift+? the chart of lines and hierarchy (and back).
 DOOR | eden-seed
+# POSSESS | id : click that desk and you are them: arrows move, q e a d turn, w s r t tilt, y u i o p views, Esc lets go
+POSSESS | cursword
 # TILE | floor or wall | an RPG Maker tile of the house (the 2D picture, key p)
 TILE | floor | Inside_a2/001
 TILE | wall | SF_Inside_a4/040
