@@ -50,6 +50,10 @@ int main(int argc, char **argv) {
     else if (!strcmp(v, "deed")) verb = v;
     else if (!strcmp(v, "offer")) verb = v;
     else if (!strcmp(v, "restart")) verb = v;
+    else if (!strcmp(v, "convert")) verb = v;
+    else if (!strcmp(v, "execute")) verb = v;
+    else if (!strcmp(v, "release")) verb = v;
+    else if (!strcmp(v, "ransom")) verb = v;
     else if (!strcmp(v, "rise")) verb = v;
     else if (!strcmp(v, "pay")) verb = v;
     else if (!strcmp(v, "decline")) verb = v;

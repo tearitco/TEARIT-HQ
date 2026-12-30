@@ -1,0 +1,10 @@
+# Behavior Bank entry, hand-written 2026-12-29 (Lord Greybeard). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.avantasy_captives
+KIND | spoke
+KEYWORDS | avantasy, prisoner, captive, ransom, convert, release, execute, will, temperament, train, teach, favour, unrest, revenge, quarter
+SENTENCE | avantasy_captives: after a victory some foes are held; ransom, convert, release or execute with lasting cost; training and will points by temperament.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/avantasy_captives.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/avantasy_captives.pdl
+SOURCE | hand-authored 2026-12-29 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

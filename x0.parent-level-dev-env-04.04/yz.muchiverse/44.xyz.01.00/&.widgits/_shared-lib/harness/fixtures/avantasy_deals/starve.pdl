@@ -1,0 +1,4 @@
+# prisoners who cannot be fed
+RULE | capture_pct | 100
+RULE | captive_ration | 100
+INCLUDE | world.pdl

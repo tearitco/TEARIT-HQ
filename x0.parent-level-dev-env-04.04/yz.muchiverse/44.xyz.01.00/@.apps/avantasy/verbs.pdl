@@ -43,3 +43,7 @@ VERB | accept | yes | ui | accept.pick | take an offer made to you
 VERB | decline | yes | ui | decline.pick | turn an offer down, or withdraw yours
 VERB | pay | yes | ui | pay.pick | pay what you owe another player
 VERB | rise | yes | ui | rise.pick | in a shared world, begin again after your army is gone
+VERB | ransom | yes | ui | ransom.pick | let them be bought back
+VERB | release | yes | ui | release.pick | let them go, and be spoken well of
+VERB | execute | yes | ui | execute.pick | a grave act: favour, unrest, revenge, and no quarter for you
+VERB | convert | yes | ui | convert.pick | ask them to join your banner (once a day)

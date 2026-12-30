@@ -10,6 +10,7 @@ COPY | @.apps/avantasy/ops/levels.h | levels.h
 COPY | @.apps/avantasy/ops/deals.h | deals.h
 COPY | @.apps/avantasy/ops/players.h | players.h
 COPY | @.apps/avantasy/ops/trade.h | trade.h
+COPY | @.apps/avantasy/ops/captives.h | captives.h
 COPY | &.widgits/_shared-lib/ops/sig_op.c | sig.c
 COPY | &.hq-apps/tear-offline/ops/tear_chain_op.c | chain.c
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
@@ -20,6 +21,7 @@ COPY | @.apps/avantasy/data/factions.pdl | factions.pdl
 COPY | @.apps/avantasy/data/economy.pdl | economy.pdl
 COPY | @.apps/avantasy/data/words.pdl | words.pdl
 COPY | @.apps/avantasy/data/contracts.pdl | contracts.pdl
+COPY | @.apps/avantasy/data/captives.pdl | captives.pdl
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_op.+x | a.c | -lm
 EXPECT_EXIT | 0 | game-builds-strict
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | avantasy_chain_op.+x | c.c

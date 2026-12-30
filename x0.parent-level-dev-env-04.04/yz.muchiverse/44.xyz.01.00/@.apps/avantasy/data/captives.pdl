@@ -1,0 +1,27 @@
+# PRISONERS. Every number is a GAME CONVENTION (balance), not a fact. All captives are adults. No harm is described anywhere.
+# CAPTIVE | room of the foe | id | people | temperament | ransom a head | % to join at standing 0 | will
+CAPTIVE | fields | raiders | Bog Raiders | greedy | 6 | 60 | 40
+CAPTIVE | mine | wights | Delve Wights | stubborn | 4 | 30 | 70
+CAPTIVE | saltstair | wardens | Brine guards | proud | 10 | 25 | 60
+CAPTIVE | bellvault | drowned | Drowned oarsmen | wary | 8 | 40 | 50
+RULE | capture_pct | 20
+RULE | captive_ration | 1
+RULE | convert_standing_div | 2
+RULE | convert_hunger_pen | 20
+RULE | betray_pct | 25
+RULE | betray_gold | 3
+RULE | release_favour | 5
+RULE | execute_favour | -20
+RULE | execute_unrest | 20
+RULE | no_quarter_pct | 25
+RULE | revenge_pct | 25
+# those who join serve in their own unit; they are not recruited
+UNIT | turned | turned | Turned Blades | file | 20 | 100 | 0 | 1 | 1 | 999
+UNIT | turned | broken | Broken Recruits | file | 8 | 130 | 0 | 1 | 1 | 999
+HIRE | turned | sworn | convert
+UNIFORM | turned | file | patched black | #3a3a3a | their old coats | padded coats | ringed coats
+HELP | captives | captives | the prisoners you hold
+HELP | ransom | ransom <who> | let them be bought back
+HELP | release | release <who> | let them go, and be spoken well of
+HELP | execute | execute <who> yes | a grave act: favour, unrest, revenge, and no quarter for you
+HELP | convert | convert <who> | ask them to join your banner (once a day)

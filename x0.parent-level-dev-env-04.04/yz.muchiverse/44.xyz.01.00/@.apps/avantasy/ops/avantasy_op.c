@@ -24,7 +24,7 @@ typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, 
 static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
 static int cur, shared_world;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken; } S;
+    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken, capn[FOES], will[FOES], harshed[FOES], parleyed[FOES], starved, no_quarter, revenge; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -120,12 +120,15 @@ static void land_dawn(int say);
 static void start(void);
 static int guards_of_others(void);
 static int rise(int say);
+static void capture(const Row *f, int say);
+static void captives_dawn(int say);
 static void titles_show(void);
+static void captives_show(void);
 static void deals_dawn(int say);
 static int away(void);
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); }
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); captives_dawn(say); }
 /* a roaming foe comes back: FOE column 6 is how many dawns it stays away */
-static void respawn(int say) { int k = 0, day = S.t / watches() + 1; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { if (k < FOES && atoi(W[i].f) > 0 && S.down_at[k] && day - S.down_at[k] >= atoi(W[i].f)) { S.foe[i] = atoi(W[i].c); S.down_at[k] = 0; S.clashes[k] = 0; S.foe_fell[k] = 0; memset(S.fell[k], 0, sizeof S.fell[k]); if (say) printf("RETURNED %s are back in the %s\n", W[i].b, W[i].a); } k++; } }
+static void respawn(int say) { int k = 0, day = S.t / watches() + 1; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { if (k < FOES && atoi(W[i].f) > 0 && S.down_at[k] && day - S.down_at[k] >= atoi(W[i].f)) { S.foe[i] = atoi(W[i].c) * (100 + (S.revenge ? rule("revenge_pct") * S.revenge : 0)) / 100; S.down_at[k] = 0; S.clashes[k] = 0; S.foe_fell[k] = 0; memset(S.fell[k], 0, sizeof S.fell[k]); if (say) printf("RETURNED %s are back in the %s\n", W[i].b, W[i].a); } k++; } }
 static void faction_dawn(int say);
 static void pass(const char *cmd, int say) { Row *c = find("COST", cmd);
     for (int i = c ? atoi(c->b) : 0; i > 0; i--) if (++S.t % watches() == 0) { dawn(say); respawn(say); faction_dawn(say); } }
@@ -192,8 +195,10 @@ static void dump(void) {
 }
 #include "factions.h"
 static void offer(const char *cmd, const char *arg, const char *label);
+static void captive_choices(void);
 #include "deals.h"
 #include "trade.h"
+#include "captives.h"
 static int fact(const char *k, int *out);
 static int holds(const char *k, const char *how, int n);
 /* one accepted command. say=0 while replaying. */
@@ -223,6 +228,7 @@ static int act(const char *cmd, const char *arg, int say) {
         else for (int i = 0; i < nw && !u; i++) if (is(&W[i], "UNIT") && !strcmp(W[i].a, S.race->a) && atoi(rank_of(&W[i])->c) == 1 && S.n[i] + S.pend[i] < atoi(W[i].j)) u = &W[i];
         if (!u) { if (say) puts(*arg ? "REFUSED no such unit in your army" : "REFUSED your rank and file is at its limit: no more can be mustered (type muster to see each limit)"); return 3; }
         { Row *h = find("HIRE", u->a); if (h && !strcmp(h->c, "enlist")) return no(say, "that levy is raised by enlisting the freed"); }
+        { Row *h = find("HIRE", u->a); if (h && !strcmp(h->c, "convert")) return no(say, "they join only by being converted"); }
         if (atoi(rank_of(u)->c) > 1 && locked("officers", say)) return 3;
         if (strcmp(rank_of(u)->d, "yes")) { if (say) printf("REFUSED %s commands the army and is not mustered\n", u->c); return 3; }
         int at = (int)(u - W);
@@ -267,6 +273,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (beats(S.form, f->d)) mine = mine * (rule("advantage_pct") + ability("banner")) / 100;
         mine = mine * (100 + ally_bonus()) / 100;
         if (beats(f->d, S.form)) his = his * rule("advantage_pct") / 100;
+        if (S.no_quarter) his = his * (100 + rule("no_quarter_pct")) / 100;
         Row *ph = phase_now(); mine = mine * atoi(ph->b) / 100; his = his * atoi(ph->c) / 100;
         if (S.unfed) mine = mine * rule("hungry_strike_pct") / 100;
         guard += guards_of_others();
@@ -288,6 +295,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (say) { printf("CLASH you strike %d, you lose %d. Yours %d, theirs %d\n", mine, before - S.troops, S.troops, S.foe[at]);
             if (!S.troops) puts("DEFEAT your army is gone. The game is over: type restart to begin again (the old story is kept); in a shared world type rise."); else if (!S.foe[at]) printf("VICTORY %s is routed\n", f->b); }
         pass(cmd, say);
+        if (!S.foe[at] && S.troops > 0) capture(f, say);
         return 0;
     }
     if (!strcmp(cmd, "when")) { char f[64] = "", how[8] = "", c[64] = ""; int n = 0, used = 0; if (sscanf(arg, "%63s %7s %d %63s %n", f, how, &n, c, &used) < 4) return no(say, "when <fact> lt|gt|eq <number> <command>");
@@ -312,6 +320,7 @@ static int act(const char *cmd, const char *arg, int say) {
         return rc; }
     { int rc = deal_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = trade_act(cmd, arg, say); if (rc >= 0) return rc; }
+    { int rc = captive_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = faction_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
@@ -333,6 +342,7 @@ static void choices(void) {
     offer("clash", "", "Fight the foe here");
     offer("open", "chest", "Open the chest");
     deal_choices();
+    captive_choices();
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) { snprintf(t, sizeof t, "Claim the deed: %.80s", W[i].c); offer("deed", W[i].a, t); }
     if (!strcmp(W[S.room].a, "lamphall")) for (int i = 0; i < nw; i++) if (is(&W[i], "FACTION")) for (int j = 0; j < nw; j++) if (is(&W[j], "TERM") && strcmp(W[j].a, "war") && strcmp(W[j].a, "demand")) { char x[80]; snprintf(x, sizeof x, "%.30s %.30s", W[i].a, W[j].a); snprintf(t, sizeof t, "Offer %.40s: %.60s", W[i].b, W[j].e); offer("offer", x, t); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, W[S.room].a)) { Row *to = find("ROOM", W[i].c); snprintf(t, sizeof t, "March %s to %s", W[i].b, to ? to->b : W[i].c); offer("go", W[i].b, t); }
@@ -463,6 +473,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (shared_world && (!strcmp(cmd, "restart") || !strcmp(cmd, "run") || !strcmp(cmd, "orders"))) { puts("REFUSED that is not done in a shared world"); return 3; }
     if (S.race && !strcmp(cmd, "who")) { who_show(); return 0; }
     if (S.race && !strcmp(cmd, "titles")) { titles_show(); return 0; }
+    if (S.race && !strcmp(cmd, "captives")) { captives_show(); return 0; }
     if (S.race && !strcmp(cmd, "offers")) { offers_show(); return 0; }
     if (!strcmp(cmd, "restart")) { char old[4200]; if (access(ledger, F_OK)) { puts("There is no story to set aside yet."); return 3; }
         if (S.race && S.troops + coming() + away() > 0 && strcmp(arg, "yes")) { puts("REFUSED your army still stands: type restart yes to set this story aside"); return 3; }
