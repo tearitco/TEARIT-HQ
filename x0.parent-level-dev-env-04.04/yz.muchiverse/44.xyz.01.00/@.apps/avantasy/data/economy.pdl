@@ -78,5 +78,5 @@ PETITION | widow | A widow of the salt stair | My roof is gone and the winter is
 PETITION | miller | The miller | Lend me twenty rations and I will pay you eight gold. | 8,-20,0 | 0,0,0
 PETITION | smith | A smith from the delve road | Pay me fifteen gold and my family's food shall be yours this year. | -15,40,0 | 0,0,0
 PETITION | elder | An elder of the workers | Give the fields a feast day. It costs food, and it is remembered. | 0,-30,-20 | 0,0,10
-HELP | answer | answer yes | answer the petitioner who waits (yes or no)
+HELP | answer | answer yes | answer the petitioner (yes or no), or a call to defend (answer c1)
 HELP | petition | petition | hear the petitioner again

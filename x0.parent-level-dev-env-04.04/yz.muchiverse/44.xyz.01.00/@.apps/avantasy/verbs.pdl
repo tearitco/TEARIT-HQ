@@ -28,3 +28,10 @@ VERB | forbid | yes | ui | forbid.pick | narrow a post
 VERB | as | yes | ui | as.pick | an officer acts
 VERB | orders | yes | ui | - | officers act on their standing orders
 VERB | answer | yes | ui | answer.pick | answer the petitioner
+VERB | rent | yes | ui | rent.pick | send soldiers as guards for pay
+VERB | claim | yes | ui | claim.pick | buy the title to a land
+VERB | lease | yes | ui | lease.pick | let your land for pay
+VERB | forsake | yes | ui | forsake.pick | refuse a call to defend
+VERB | collect | yes | ui | collect.pick | send for a debt
+VERB | forgive | yes | ui | forgive.pick | let a debt go
+VERB | press | yes | ui | press.pick | take a debt by force of arms

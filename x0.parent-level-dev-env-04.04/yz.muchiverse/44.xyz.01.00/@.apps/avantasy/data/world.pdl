@@ -113,3 +113,5 @@ INCLUDE | start.pdl
 INCLUDE | level.pdl
 INCLUDE | roam.pdl
 INCLUDE | factions.pdl
+INCLUDE | contracts.pdl
+INCLUDE | contracts.pdl

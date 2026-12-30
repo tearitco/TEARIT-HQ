@@ -15,8 +15,16 @@ typedef struct { char k[16], a[64], b[200], c[200], d[200], e[32], f[32], g[32],
 #define MAXR 600
 static Row W[MAXR]; static int nw;
 #define FOES 8
+#define DEALS 32
+#define MAXP 4
+enum { GUARD = 1, LEASE, GOODSDEAL, TITLEDEAL };
+enum { OFFERED = 1, ACTIVE, OWED, CLOSED };
+typedef struct { int state, kind, owner, buyer, row, unit, soldiers, days, pay, danger, called, due, late, tried, qty; char hirer[16]; } Deal;
+/* what every player shares */
+static struct { Deal deal[DEALS]; char name[MAXP][24]; int players, ignored; } G;
+static int cur;
 static struct { int room, troops, gold, t, food, unfed, pend[MAXR], wait[MAXR], unpaid[MAXR], kit[MAXR], foe[MAXR], n[MAXR], wound[MAXR]; char form[64]; Row *race;
-    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition; } S;
+    char opened[MAXR]; int clashes[FOES], fell[FOES][MAXR], foe_fell[FOES]; char fform[FOES][64]; int stand[8], trade[8], ally[8], lent[8]; char done[MAXR], beaten[FOES]; int came, down_at[FOES], xp[MAXR]; long king_xp; int good[MAXR], folk[MAXR][3], part[MAXR], unrest, officer[8], budget[8], spent[8], acts[8]; char grant[8][96], ban[8][96]; int petition, title[MAXR], kept, broken; } S;
 static void trim(char *s) { char *p = s; while (*p == ' ') p++; memmove(s, p, strlen(p) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static int rule(const char *k) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "RULE") && !strcmp(W[i].a, k)) return atoi(W[i].b); fprintf(stderr, "missing RULE %s\n", k); exit(2); }
 static Row *find(const char *k, const char *a) { for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, k) && !strcmp(W[i].a, a)) return &W[i]; return NULL; }
@@ -109,7 +117,9 @@ static void pay_line(void) { int v = 0; for (int k = 0; k < nw; k++) if (is(&W[k
 static int watches(void) { int n = 0; for (int i = 0; i < nw; i++) n += is(&W[i], "PHASE"); return n; }
 static Row *phase_now(void) { int k = S.t % watches(); for (int i = 0; i < nw; i++) if (is(&W[i], "PHASE") && !k--) return &W[i]; return NULL; }
 static void land_dawn(int say);
-static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); }
+static void deals_dawn(int say);
+static int away(void);
+static void dawn(int say) { if (say) printf("DAWN day %d\n", S.t / watches() + 1); eat(say); pay(say); arrive(say); land_dawn(say); deals_dawn(say); }
 /* a roaming foe comes back: FOE column 6 is how many dawns it stays away */
 static void respawn(int say) { int k = 0, day = S.t / watches() + 1; for (int i = 0; i < nw; i++) if (is(&W[i], "FOE")) { if (k < FOES && atoi(W[i].f) > 0 && S.down_at[k] && day - S.down_at[k] >= atoi(W[i].f)) { S.foe[i] = atoi(W[i].c); S.down_at[k] = 0; S.clashes[k] = 0; S.foe_fell[k] = 0; memset(S.fell[k], 0, sizeof S.fell[k]); if (say) printf("RETURNED %s are back in the %s\n", W[i].b, W[i].a); } k++; } }
 static void faction_dawn(int say);
@@ -176,6 +186,8 @@ static void dump(void) {
     for (int i = 0; S.race && i < nw; i++) if (standing(&W[i])) printf("unit|%s|%s|%d|%s|%s\n", W[i].b, W[i].c, S.n[i], W[i].d, uniform_of(&W[i])->d);
 }
 #include "factions.h"
+static void offer(const char *cmd, const char *arg, const char *label);
+#include "deals.h"
 static int fact(const char *k, int *out);
 static int holds(const char *k, const char *how, int n);
 /* one accepted command. say=0 while replaying. */
@@ -189,7 +201,7 @@ static int act(const char *cmd, const char *arg, int say) {
         return 0;
     }
     if (!S.race) { if (say) { puts("REFUSED choose a race first: race <id>"); races(); } return 3; }
-    if (S.troops + coming() <= 0) { if (say) puts("REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
+    if (S.troops + coming() + away() <= 0) { if (say) puts("REFUSED your army is gone: the game is over. Type restart to begin again."); return 3; }
     if (!strcmp(cmd, "go")) {
         for (int i = 0; i < nw; i++) if (!strcmp(W[i].k, "EXIT") && !strcmp(W[i].a, W[S.room].a) && !strcmp(W[i].b, arg)) {
             if (foe_here() && (int)(find("ROOM", W[i].c) - W) != S.came) { if (say) printf("REFUSED %s bars the way\n", foe_here()->b); return 3; }
@@ -210,7 +222,7 @@ static int act(const char *cmd, const char *arg, int say) {
         if (strcmp(W[S.room].d, "yes")) { if (say) { printf("REFUSED no muster here: recruiting is done in"); for (int i = 0; i < nw; i++) if (is(&W[i], "ROOM") && !strcmp(W[i].d, "yes")) printf(" %s", W[i].b); puts(""); } return 3; }
         if (S.n[at] + S.pend[at] >= atoi(u->j)) { if (say) printf("REFUSED %s is at its limit (most %s%s)\n", u->c, u->j, atoi(u->j) == 1 ? ": one named person" : ""); return 3; }
         int got = atoi(u->h), room = atoi(u->j) - S.n[at] - S.pend[at], join = atoi(contract_of(u)->g); if (got > room) got = room;
-        { int space = command_cap() - S.troops - coming(); if (space <= 0) { if (say) printf("REFUSED the King can command %d soldiers at level %d: win battles to lead more\n", command_cap(), king_level()); return 3; } if (got > space) got = space; }
+        { int space = command_cap() - S.troops - coming() - away(); if (space <= 0) { if (say) printf("REFUSED the King can command %d soldiers at level %d: win battles to lead more\n", command_cap(), king_level()); return 3; } if (got > space) got = space; }
         int cost = atoi(u->i); for (int t = 1; t <= S.kit[at]; t++) cost += kit_price(u, t, got);   /* new heads are dressed like the rest */
         if (S.gold < cost) { if (say) puts("REFUSED not enough gold"); return 3; }
         S.gold -= cost; if (join) { S.pend[at] += got; S.wait[at] = join; } else S.n[at] += got;
@@ -290,6 +302,7 @@ static int act(const char *cmd, const char *arg, int say) {
         rc = act(c, rest, say);
         if (!rc) { S.acts[k]++; if (cost > 0) S.spent[k] += cost; }
         return rc; }
+    { int rc = deal_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = kingdom_act(cmd, arg, say); if (rc >= 0) return rc; }
     { int rc = faction_act(cmd, arg, say); if (rc >= 0) return rc; }
     if (say) puts("REFUSED unknown command");
@@ -301,7 +314,7 @@ static void split_line(char *ln, char **cmd, char **arg) { ln[strcspn(ln, "\r\n"
 typedef struct { char cmd[64], label[200]; } Choice;
 static Choice CH[64]; static int nch;
 static void offer(const char *cmd, const char *arg, const char *label) {
-    static __typeof__(S) keep; keep = S; int rc = act(cmd, arg, 0); S = keep;
+    static __typeof__(S) keep; static __typeof__(G) shared; keep = S; shared = G; int rc = act(cmd, arg, 0); S = keep; G = shared;
     if (rc || nch >= 64) return;
     snprintf(CH[nch].cmd, sizeof CH[nch].cmd, "%s%s%s", cmd, *arg ? " " : "", arg); snprintf(CH[nch].label, sizeof CH[nch].label, "%.199s", label); nch++;
 }
@@ -310,6 +323,7 @@ static void choices(void) {
     if (!S.race) { for (int i = 0; i < nw; i++) if (is(&W[i], "RACE")) { snprintf(t, sizeof t, "Lead %s: %s", W[i].b, W[i].c); offer("race", W[i].a, t); } return; }
     offer("clash", "", "Fight the foe here");
     offer("open", "chest", "Open the chest");
+    deal_choices();
     for (int i = 0; i < nw; i++) if (is(&W[i], "DEED")) { snprintf(t, sizeof t, "Claim the deed: %.80s", W[i].c); offer("deed", W[i].a, t); }
     if (!strcmp(W[S.room].a, "lamphall")) for (int i = 0; i < nw; i++) if (is(&W[i], "FACTION")) for (int j = 0; j < nw; j++) if (is(&W[j], "TERM") && strcmp(W[j].a, "war") && strcmp(W[j].a, "demand")) { char x[80]; snprintf(x, sizeof x, "%.30s %.30s", W[i].a, W[j].a); snprintf(t, sizeof t, "Offer %.40s: %.60s", W[i].b, W[j].e); offer("offer", x, t); }
     for (int i = 0; i < nw; i++) if (is(&W[i], "EXIT") && !strcmp(W[i].a, W[S.room].a)) { Row *to = find("ROOM", W[i].c); snprintf(t, sizeof t, "March %s to %s", W[i].b, to ? to->b : W[i].c); offer("go", W[i].b, t); }
@@ -379,7 +393,7 @@ static void show_map(const char *self, const char *world, const char *ledger) {
     int st = 0; if (p > 0) waitpid(p, &st, 0); if (p < 0 || !WIFEXITED(st) || WEXITSTATUS(st)) puts("(no map)");
 }
 static void start(void);
-static int load_ledger(const char *path) { start(); FILE *l = fopen(path, "r"); char ln[200], *c, *a;
+static int load_ledger(const char *path) { memset(&G, 0, sizeof G); strcpy(G.name[0], "king"); G.players = 1; cur = 0; start(); FILE *l = fopen(path, "r"); char ln[200], *c, *a;
     if (l) { while (fgets(ln, sizeof ln, l)) { char raw[200]; snprintf(raw, sizeof raw, "%s", ln); split_line(ln, &c, &a); if (!*c) continue;
             if (act(c, a, 0)) { printf("LEDGER REFUSED at: %s", raw); fclose(l); return 4; } } fclose(l); } return 0; }
 /* SCRIPTS. A script is a PAL file run by the house prisc VM; each line `exec king <command...>` is one typed command under the same rules.
@@ -429,7 +443,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (*cmd && strspn(cmd, "0123456789") == strlen(cmd)) { choices(); int k = atoi(cmd); if (k < 1 || k > nch) { printf("There is no choice %s. Choose 1 to %d.\n", cmd, nch); return 3; }
         static char c[64]; snprintf(c, sizeof c, "%s", CH[k-1].cmd); char *sp = strchr(c, ' '); if (sp) *sp++ = 0; printf("> %s%s%s\n", c, sp ? " " : "", sp ? sp : ""); cmd = c; arg = sp ? sp : ""; }
     if (!strcmp(cmd, "restart")) { char old[4200]; if (access(ledger, F_OK)) { puts("There is no story to set aside yet."); return 3; }
-        if (S.race && S.troops + coming() > 0 && strcmp(arg, "yes")) { puts("REFUSED your army still stands: type restart yes to set this story aside"); return 3; }
+        if (S.race && S.troops + coming() + away() > 0 && strcmp(arg, "yes")) { puts("REFUSED your army still stands: type restart yes to set this story aside"); return 3; }
         int n = 1; do snprintf(old, sizeof old, "%s.%d", ledger, n++); while (!access(old, F_OK)); if (rename(ledger, old)) { perror(old); return 2; }
         start(); printf("RESTARTED. Your old story is kept in %s\n", old); return 0; }
     if (!strcmp(cmd, "races")) { races(); return 0; }
@@ -439,6 +453,7 @@ static int perform(const char *self, const char *world, const char *ledger, cons
     if (!strcmp(cmd, "hint")) { hints(); return 0; }
     if (!strcmp(cmd, "map")) { show_map(self, world, ledger); return 0; }
     if (!strcmp(cmd, "run")) { int r = run_script(self, world, ledger, arg, 1); load_ledger(ledger); return r; }
+    if (S.race && !strcmp(cmd, "jobs")) { deals_show(); return 0; }
     if (S.race && !strcmp(cmd, "factions")) { factions_show(); return 0; }
     if (S.race && !strcmp(cmd, "realm")) { realm(); return 0; }
     if (S.race && !strcmp(cmd, "petition")) { petition_show(); return 0; }
