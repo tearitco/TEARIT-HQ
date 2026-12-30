@@ -2,7 +2,7 @@
  * you grant the charter and draw a due from its takings. Takings grow with the families who live on your land.
  * SHOP: a=id b=name c=room d=price to found e=crown|folk f=keeper g=wage a day h=stock a day i=takings with no families j=takings added a family. RULE takings_cap. */
 static int shop_takings(const Row *s) { int v = atoi(s->i) + atoi(s->j) * S.arc.families, cap = rule("takings_cap"); if (v > cap) v = cap; return v * (100 + trust("profit")) / 100; }
-static int folk_due(void) { return rule("folk_due_pct"); }
+static int folk_due(void) { return atoi(levy_row()->d); }
 static void trades_dawn(int say) {
     for (int i = 0; i < nw; i++) if (is(&W[i], "SHOP")) { int k = arc_no(&W[i], SHOPS); if (!S.arc.shop[k]) continue; int took = shop_takings(&W[i]);
         if (!strcmp(W[i].e, "folk")) { int due = took * folk_due() / 100; S.gold += due; if (say) printf("TRADE %s takes %d; your due is %d\n", W[i].b, took, due); continue; }

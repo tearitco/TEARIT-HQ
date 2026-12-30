@@ -5,6 +5,7 @@ static int arc_on(void) { return find("RULE", "arc_on") != NULL; }
 static int arc_no(const Row *r, int cap) { int k = 0; for (int i = 0; i < nw && &W[i] != r; i++) k += is(&W[i], r->k); if (k >= cap) { fprintf(stderr, "too many %s rows\n", r->k); exit(2); } return k; }
 #include "loyalty.h"
 #include "farms.h"
+#include "taxes.h"
 #include "trades.h"
 #include "castle.h"
 #include "families.h"
@@ -21,6 +22,7 @@ static int arc_fact(const char *k, int *out) {
     if (trades_fact(k, out)) return 1;
     if (castle_fact(k, out)) return 1;
     if (families_fact(k, out)) return 1;
+    if (levy_fact(k, out)) return 1;
     return 0; }
 static void arc_next(void) { if (!arc_on() || !S.race) return;
     for (int i = 0; i < nw; i++) if (is(&W[i], "NEXT") && holds(W[i].a, W[i].b, atoi(W[i].c))) { printf("NEXT %s\n", W[i].d); return; } }
@@ -32,6 +34,7 @@ static int arc_act(const char *cmd, const char *arg, int say) { if (!arc_on()) r
     if ((rc = trades_act(cmd, a, say)) >= 0) return rc;
     if ((rc = castle_act(cmd, a, say)) >= 0) return rc;
     if ((rc = families_act(cmd, a, say)) >= 0) return rc;
+    if ((rc = levy_act(cmd, a, b, say)) >= 0) return rc;
     return -1; }
 static int arc_show(const char *cmd) { if (!arc_on()) return 0;
     if (!strcmp(cmd, "followers")) { followers_show(); return 1; }
@@ -42,4 +45,4 @@ static int arc_show(const char *cmd) { if (!arc_on()) return 0;
     if (!strcmp(cmd, "next")) { arc_next(); return 1; }
     return 0; }
 static void arc_choices(void) { if (!arc_on()) return;
-    loyalty_choices(); farms_choices(); trades_choices(); castle_choices(); families_choices(); }
+    loyalty_choices(); farms_choices(); trades_choices(); castle_choices(); families_choices(); levy_choices(); }

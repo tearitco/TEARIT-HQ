@@ -25,6 +25,7 @@ NEXT | sown | lt | 1 | Sow your land: plant meadow turnip (type farms to see wha
 NEXT | families | lt | 1 | Bring families to your land: settle 2. They work it, buy from your shops and will pay tax.
 NEXT | shops | lt | 1 | Start a trade: in the Lamp Hall type: found alehouse (type shops to see them all).
 NEXT | discontent | gt | 29 | Your families are restless: feed them, guard them (castle or soldiers), or they flee (type people).
+NEXT | gold | lt | 10 | The treasury is nearly empty: sell grain (sell grain 1), open a trade, or raise the tax (tax families heavy).
 NEXT | building | eq | 1 | The castle is being built: keep hands hired (labour 10) and rest until it stands (castle shows the work).
 NEXT | stage | lt | 1 | Raise a palisade: buy timber 2, then build, then labour 10.
 HELP | followers | followers | who serves you, why they stay, and their loyalty
@@ -52,7 +53,6 @@ HELP | plant | plant <plot> <crop> | sow a plot; the seed is paid in rations
 HELP | harvest | harvest | reap everything that is ripe
 # 3. BUSINESSES. takings = base + per family (not above takings_cap), then +profit help of a trusted follower
 RULE | takings_cap | 30
-RULE | folk_due_pct | 30
 # SHOP | id | name | room | price | crown or folk | keeper | wage | stock | takings base | takings a family
 SHOP | alehouse | the alehouse | lamphall | 25 | crown | Bett | 2 | 2 | 6 | 1
 SHOP | mill | the mill | fields | 40 | crown | Dunn the miller | 3 | 1 | 2 | 2
@@ -90,3 +90,10 @@ RULE | harvest_pct_most | 50
 CARE | mara | discontent | lt | 30 | 1 | 5 | the households are at peace | the households are restless
 HELP | settle | settle <number> | bring families to live on your land
 HELP | people | people | your families, their houses and their temper
+# 6. TAXES. LEVY | id | gold a day from ten fed families | discontent a day | percent due from a family trade | words
+LEVY | fair | 10 | 0 | 25 | the old rate; they grumble and stay
+LEVY | none | 0 | -5 | 0 | they bless your name, and your purse gets nothing
+LEVY | heavy | 20 | 12 | 40 | more now; restless within the week
+LEVY | cruel | 35 | 25 | 60 | much now; they will run or riot
+RULE | riot_at | 80
+HELP | tax | tax families <rate> | what you take from your families: none, fair, heavy or cruel

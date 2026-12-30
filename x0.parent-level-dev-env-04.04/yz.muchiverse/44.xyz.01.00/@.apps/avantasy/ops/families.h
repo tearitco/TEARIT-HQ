@@ -11,7 +11,10 @@ static void families_dawn(int say) {
     if (!fed) by += rule("hungry_discontent");
     if (!ok) by += rule("unsafe_discontent");
     if (fed && ok) by -= rule("calm_discontent");
+    by += atoi(levy_row()->c);
     discontent_by(by);
+    { int take = fed ? n * atoi(levy_row()->b) / 10 : 0; S.gold += take; if (say) printf("TAX %s: %d families pay %d gold\n", levy_row()->a, n, take); }
+    if (S.arc.discontent >= rule("riot_at")) { int lost = S.gold / 2; S.gold -= lost; if (say) printf("RIOT your families storm the treasury: %d gold is gone\n", lost); }
     if (say) printf("FAMILIES %d: %s, %s, discontent %d\n", n, fed ? "fed" : "HUNGRY", ok ? "safe" : "NOT SAFE (a castle, or more soldiers)", S.arc.discontent);
     if (S.arc.discontent >= rule("flee_at")) { int gone = (n * rule("flee_pct") + 99) / 100; S.arc.families -= gone; S.arc.content = 0; if (say) printf("FLED %d families leave your land\n", gone); return; }
     if (!fed || !ok || S.arc.discontent >= rule("flee_at") / 2) { S.arc.content = 0; return; }
