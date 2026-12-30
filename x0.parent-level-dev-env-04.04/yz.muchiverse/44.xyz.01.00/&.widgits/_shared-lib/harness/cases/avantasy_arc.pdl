@@ -15,6 +15,7 @@ COPY | @.apps/avantasy/ops/school.h | school.h
 COPY | @.apps/avantasy/ops/arc.h | arc.h
 COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
 COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/start.pdl | start.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/level.pdl | level.pdl
 COPY | &.widgits/_shared-lib/harness/fixtures/avantasy_classic/afield.pdl | afield.pdl
@@ -51,7 +52,7 @@ RUN | ./a.bin | t.pdl | a.txt | rest
 RUN | ./a.bin | t.pdl | a.txt | rest
 # 100-5-8-10 = 77, wages 4 = 73 gold. Mara fed +2; Tobin purse over 14 +2; Hesk paid +2, no victory -1
 EXPECT_OUT | LOYALTY Mara the reaper 62 (+2): the people are fed | fed-raises
-EXPECT_OUT | LOYALTY Tobin the reckoner 57 (+2) | purse-raises
+EXPECT_OUT | LOYALTY Tobin the reckoner 56 (+1): the purse is sound; there is no trade | purse-raises
 EXPECT_OUT | LOYALTY Hesk the old sergeant 51 (+1): the army can be paid; no victory lately | two-reasons
 # hungry from the first dawn: 60, 50, 40, 30 (wavering), gift +10 = 40, 30, 20, 10 = gone
 WRITE | h.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 0\nINCLUDE \p world.pdl\n
@@ -145,3 +146,27 @@ EXPECT_OUT | Barley is not sown in winter | NEGATIVE-no-barley-in-winter
 WRITE | y.txt | race lampfolk\ngo east\nbuyland meadow\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nplant meadow barley\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nplant meadow rye\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./a.bin | w.pdl | y.txt | rest
 EXPECT_OUT | ROTTED the Winter rye on the Water Meadow | unreaped-crops-rot
+# ---- 3. BUSINESSES. No families yet: alehouse takes 6, wage 2, stock 2 = +2. mill takes 2, 3+1 = -2. loom due 30% of 4 = 1
+WRITE | b.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | b.txt | race lampfolk\nfound alehouse\nfound loom\nrest\nrest\nrest\n
+RUN | ./a.bin | b.pdl | b.txt | found | mill
+EXPECT_OUT | it is founded in The Barley Fields | NEGATIVE-found-where-it-stands
+RUN | ./a.bin | b.pdl | b.txt | rest
+EXPECT_OUT | SHOP the alehouse took 6, wage 2, stock 2: +2 gold | a-crown-shop-profits
+EXPECT_OUT | TRADE the weaving shed takes 4; your due is 1 | a-family-trade-pays-its-due
+# 100-25-15 = 60, wages 4 = 56, +2 +1 = 59
+RUN | ./a.bin | b.pdl | b.txt | status
+EXPECT_OUT | gold=59 | purse-adds-up
+RUN | ./a.bin | b.pdl | b.txt | shut | alehouse
+EXPECT_OUT | CLOSED the alehouse | shut
+RUN | ./a.bin | b.pdl | b.txt | shut | alehouse
+EXPECT_OUT | it is not open | NEGATIVE-shut-once
+# the mill loses 2 a day; with an empty purse it shuts
+WRITE | m.pdl | RULE \p start_gold \p 40\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | m.txt | race lampfolk\ngo east\nfound mill\nrest\nrest\n
+RUN | ./a.bin | m.pdl | m.txt | rest
+EXPECT_OUT | SHUT the mill: you cannot pay Dunn the miller | a-losing-shop-shuts
+# Tobin trusted: the alehouse takes 6 * 1.25 = 7, profit 3
+WRITE | t2.txt | race lampfolk\nwin tobin\nfound alehouse\nrest\nrest\nrest\n
+RUN | ./a.bin | b.pdl | t2.txt | rest
+EXPECT_OUT | took 7, wage 2, stock 2: +3 gold | the-reckoner-lifts-profit

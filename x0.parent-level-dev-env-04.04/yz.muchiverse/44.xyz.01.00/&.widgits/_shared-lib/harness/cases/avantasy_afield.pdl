@@ -15,6 +15,7 @@ COPY | @.apps/avantasy/ops/school.h | school.h
 COPY | @.apps/avantasy/ops/arc.h | arc.h
 COPY | @.apps/avantasy/ops/loyalty.h | loyalty.h
 COPY | @.apps/avantasy/ops/farms.h | farms.h
+COPY | @.apps/avantasy/ops/trades.h | trades.h
 COPY | @.apps/avantasy/data/world.pdl | world.pdl
 COPY | @.apps/avantasy/data/start.pdl | start.pdl
 COPY | @.apps/avantasy/data/level.pdl | level.pdl

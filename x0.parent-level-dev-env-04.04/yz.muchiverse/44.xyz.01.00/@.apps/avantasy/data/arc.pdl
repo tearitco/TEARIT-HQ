@@ -22,6 +22,7 @@ NEXT | ripe | gt | 0 | A crop is ripe: type harvest before it rots.
 NEXT | followers | lt | 1 | Find your first loyal follower: march east to the Barley Fields and type: win mara
 NEXT | plots | lt | 1 | Buy land: in the Barley Fields type: buyland meadow
 NEXT | sown | lt | 1 | Sow your land: plant meadow turnip (type farms to see what each season allows).
+NEXT | shops | lt | 1 | Start a trade: in the Lamp Hall type: found alehouse (type shops to see them all).
 HELP | followers | followers | who serves you, why they stay, and their loyalty
 HELP | win | win <follower> | take someone into your service, in the room where they are
 HELP | gift | gift <follower> | gold to raise a follower's loyalty, once a day
@@ -45,3 +46,14 @@ HELP | farms | farms | your land, the crops, and the season
 HELP | buyland | buyland <plot> | buy a piece of land, in the room where it is sold
 HELP | plant | plant <plot> <crop> | sow a plot; the seed is paid in rations
 HELP | harvest | harvest | reap everything that is ripe
+# 3. BUSINESSES. takings = base + per family (not above takings_cap), then +profit help of a trusted follower
+RULE | takings_cap | 30
+RULE | folk_due_pct | 30
+# SHOP | id | name | room | price | crown or folk | keeper | wage | stock | takings base | takings a family
+SHOP | alehouse | the alehouse | lamphall | 25 | crown | Bett | 2 | 2 | 6 | 1
+SHOP | mill | the mill | fields | 40 | crown | Dunn the miller | 3 | 1 | 2 | 2
+SHOP | loom | the weaving shed | lamphall | 15 | folk | the Ashby weavers | 0 | 0 | 4 | 1
+CARE | tobin | shops | gt | 0 | 3 | 1 | trade goes on | there is no trade
+HELP | shops | shops | the trades you can found, their keepers and their profit
+HELP | found | found <shop> | open a trade, in the room where it stands
+HELP | shut | shut <shop> | close a trade
