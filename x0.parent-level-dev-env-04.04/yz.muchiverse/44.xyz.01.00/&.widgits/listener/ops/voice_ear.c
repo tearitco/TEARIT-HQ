@@ -106,7 +106,7 @@ static void topbar(char *b, size_t cap) {
 static void light(const char *cls, const char *head, int bar) {
     static char old[6000]; static double when; char b[6000], tmp[PL + 8]; int i, n;
     double t = now(); static char ocls[24]; if (!strcmp(cls, ocls) && t - when < 0.25) return;        /* at most 4 writes a second in one state */
-    n = snprintf(b, sizeof b, "vl_cls=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, head, g_last);
+    n = snprintf(b, sizeof b, "vl_cls=%s\nvl_arm=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, strcmp(cls, "vl-off") ? "armed-mark" : "", head, g_last);
     for (i = 0; i < 12; i++) n += snprintf(b + n, sizeof b - (size_t)n, "%s", i < bar ? "\xE2\x96\x88" : "\xE2\x96\x91");
     n += snprintf(b + n, sizeof b - (size_t)n, "\n");
     clock_line(b + n, sizeof b - (size_t)n); n += (int)strlen(b + n);

@@ -58,7 +58,7 @@
         <cli_io id="dm" target_id="dm" class="ov-line" label="${dm_label}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm send" show="${dm_visible}"/>
         <item id="dmx" class="ov-line" label="cancel message" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' dm close" show="${dm_visible}"/>
         <!-- above the typing line (JB 2026-12-30): the live light and meter; it is also the microphone's on/off button -->
-        <item id="ear" class="ov-line ov-foot one-click ${vl_cls}" label="${vl_head}  ${vl_bar}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' mic"/>
+        <item id="ear" class="ov-line ov-foot one-click ${vl_cls} ${vl_arm}" label="${vl_head}  ${vl_bar}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' mic"/>
         <cli_io id="say" target_id="say" class="ov-line ov-foot vl-say-line" label="&gt; " action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' say"/>
       </row>
       <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->

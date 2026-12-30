@@ -507,6 +507,7 @@ void elem_cursor_prefix(const Elem *e, int focus_nav, int is_active_scope, char 
     if (e && e->nav_index == 0 && focus_nav == 0) { for (int zi = 0; zi < e->n_classes; zi++) if (strcmp(e->classes[zi], "nav-zero") == 0) { snprintf(out, outsz, "[>]"); return; } }      /* the bar's nav-zero cell, focused by typing 0 (2026-11-15) */
     if (!e || e->nav_index <= 0) { snprintf(out, outsz, "[ ]"); return; }
     if (is_active_scope) { snprintf(out, outsz, "[^]"); return; }
+    for (int ai = 0; ai < e->n_classes; ai++) if (strcmp(e->classes[ai], "armed-mark") == 0) { snprintf(out, outsz, "[^]"); return; }      /* opt-in: a switch that is ON wears the armed cursor, as a typing line does */
     if (e->nav_index == focus_nav) { snprintf(out, outsz, "[>]"); return; }
     snprintf(out, outsz, "[ ]");
 }

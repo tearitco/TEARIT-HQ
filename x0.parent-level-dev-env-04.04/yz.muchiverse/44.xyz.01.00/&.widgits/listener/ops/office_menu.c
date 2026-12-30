@@ -52,6 +52,7 @@ static void ofm_open(int i, int px, int py) {
         } } }
     if (!strcmp(a->style, "cat")) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Open last file's folder\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' reveal last\"/>\n");
     n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Message\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm open %s\"/>\n", a->id);
+    if (of_terra_may(a->id)) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Enter My Terra\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx possess %s\"/>\n", a->id);
     if (ofm_dir(a->id, folder, sizeof folder)) n += snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Dir\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx dir %s\"/>\n", a->id);
     snprintf(m + n, sizeof m - (size_t)n, "  <item class=\"tm-row\" label=\"Close\" action=\"'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' ctx close\"/>\n</page></window>\n");
     if (px > of_w - 240) px = of_w - 240;
@@ -102,6 +103,7 @@ static int ofm_dm(int c, char **v) {
 /* `voice_ear ctx dir <id> | ctx close`: the menu's rows */
 static int ofm_cmd(int c, char **v) {
     char d[1100]; ofm_put("ctx.txt", "ctx_visible=0\n");
+    if (c > 3 && !strcmp(v[2], "possess") && of_terra_may(v[3])) { char dir[PL + 8]; snprintf(dir, sizeof dir, "%s", g_ui); char *q = strrchr(dir, '/'); if (q) { *q = 0; of_terra_possess(dir, v[3]); } ofm_put("ctx.txt", "ctx_visible=0\ndm_visible=0\n"); return 0; }
     if (c > 3 && !strcmp(v[2], "dir") && !strchr(v[3], '/') && ofm_dir(v[3], d, sizeof d)) of_calendar_open(d);
     return 0;
 }
