@@ -150,18 +150,19 @@ static int fast(const char *self, const char *text, const char *voice, const cha
     }
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); snprintf(led, sizeof led, "%.4000s/ledger.txt", dd);
     lfd = open(lock, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); for (i = 0; lfd >= 0 && flock(lfd, LOCK_EX | LOCK_NB) != 0 && i < 900; i++) usleep(100000);
-    int mine = lfd >= 0 && i < 900; long ms = 0;
+    int mine = lfd >= 0 && i < 900, shown = 0, rang = 0; long ms = 0;
     for (i = 0; i < n; i++) {
         int st = 1; pid_t got = kid[i] < 0 ? -1 : waitpid(kid[i], &st, WNOHANG);
         if (got == 0) { if (mine && i) unlink(mark); got = waitpid(kid[i], &st, 0); }   /* silent while the next sentence is still being made: do not say "talking" */
         if (got <= 0 || st != 0) { bad++; unlink(w[i]); continue; }
         if (!i) { clock_gettime(CLOCK_MONOTONIC, &t1); ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000); }
-        if (mine && !i) {
+        if (mine && !shown) {      /* the first piece that really plays, not piece 0: a failed first piece was heard without a chat row (JB 2026-12-29) */
+            shown = 1;
             int talked = wait_turn(dd);
             if (g_answers && (talked || newer_speech(dd))) { for (int j = 0; j < n; j++) { if (j > i) waitpid(kid[j], &st, 0); unlink(w[j]); } FILE *f = fopen(led, "a"); if (f) { fprintf(f, "DROP | %ld | newer speech\n", (long)time(NULL)); fclose(f); } print_newer(dd); return 7; }
             say_row(dd, text);
         }
-        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!i) chime(dd, player, "before"); char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
+        if (mine) { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } if (!rang) { rang = 1; chime(dd, player, "before"); } char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", vol * 65536 / 100); char *a3[] = { (char *)player, vol == 100 ? w[i] : vs, vol == 100 ? NULL : w[i], NULL }; if (run_to(NULL, a3) != 0) bad++; }
         unlink(w[i]);
     }
     if (mine) { chime(dd, player, "your_turn"); unlink(mark); }
