@@ -158,9 +158,9 @@ EXPECT_OUT | it is founded in The Barley Fields | NEGATIVE-found-where-it-stands
 RUN | ./a.bin | b.pdl | b.txt | rest
 EXPECT_OUT | SHOP the alehouse took 6, wage 2, stock 2: +2 gold | a-crown-shop-profits
 EXPECT_OUT | TRADE the weaving shed takes 4; your due is 1 | a-family-trade-pays-its-due
-# 100-25-15 = 60, wages 4 = 56, +2 +1 = 59
+# 100-15-15 = 70, wages 4 = 66, +2 +1 = 69
 RUN | ./a.bin | b.pdl | b.txt | status
-EXPECT_OUT | gold=59 | purse-adds-up
+EXPECT_OUT | gold=69 | purse-adds-up
 RUN | ./a.bin | b.pdl | b.txt | shut | alehouse
 EXPECT_OUT | CLOSED the alehouse | shut
 RUN | ./a.bin | b.pdl | b.txt | shut | alehouse
@@ -174,7 +174,7 @@ EXPECT_OUT | SHUT the mill: you cannot pay Dunn the miller | a-losing-shop-shuts
 WRITE | t2.txt | race lampfolk\nwin tobin\nfound alehouse\nrest\nrest\nrest\n
 RUN | ./a.bin | b.pdl | t2.txt | rest
 EXPECT_OUT | took 7, wage 2, stock 2: +3 gold | the-reckoner-lifts-profit
-# ---- 4. CASTLES. 200 gold: meadow 20, timber 2 lots 16. 10 hands = 5 gold and 10 work-days a dawn; palisade is 20
+# ---- 4. CASTLES. 200 gold: meadow 10, timber 2 lots 16. 10 hands = 5 gold and 10 work-days a dawn; palisade is 20
 WRITE | c.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
 WRITE | c.txt | race lampfolk\nbuy timber 2\n
 RUN | ./a.bin | c.pdl | c.txt | build
@@ -200,12 +200,12 @@ RUN | ./a.bin | c.pdl | c.txt | rest
 EXPECT_OUT | RAISED Palisade stands | stage-finished
 RUN | ./a.bin | c.pdl | c.txt | build
 EXPECT_OUT | the Stone Keep takes 10 timber, 30 stone, 5 iron | NEGATIVE-materials
-# no gold, no work: 36 = land 20 + timber 16
-WRITE | n.pdl | RULE \p start_gold \p 36\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+# no gold, no work: 26 = land 10 + timber 16
+WRITE | n.pdl | RULE \p start_gold \p 26\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
 WRITE | n.txt | race lampfolk\nbuy timber 2\ngo east\nbuyland meadow\nbuild\nlabour 10\nrest\nrest\n
 RUN | ./a.bin | n.pdl | n.txt | rest
 EXPECT_OUT | NO PAY 5 gold owed to 10 hands | unpaid-hands-do-nothing
-# ---- 5. FAMILIES. meadow holds 4; settling 3 costs 12; 3 eat 6 a day; fed and safe calms; three content dawns add one
+# ---- 5. FAMILIES. meadow holds 4; settling 3 costs 6; 3 eat 6 a day; fed and safe calms; three content dawns add one
 WRITE | p.pdl | RULE \p start_gold \p 200\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
 WRITE | p.txt | race lampfolk\ngo east\n
 RUN | ./a.bin | p.pdl | p.txt | settle | 3
@@ -214,7 +214,7 @@ RUN | ./a.bin | p.pdl | p.txt | buyland | meadow
 RUN | ./a.bin | p.pdl | p.txt | settle | 5
 EXPECT_OUT | there are houses for 4 more | NEGATIVE-no-more-than-the-houses
 RUN | ./a.bin | p.pdl | p.txt | settle | 3
-EXPECT_OUT | SETTLED 3 families for 12 gold | settled
+EXPECT_OUT | SETTLED 3 families for 6 gold | settled
 WRITE | q.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
 RUN | ./a.bin | p.pdl | q.txt | rest
 EXPECT_OUT | FAMILIES 3: fed, safe, discontent 0 | fed-and-safe
@@ -241,12 +241,12 @@ EXPECT_OUT | FAMILIES 3: fed, safe | a-castle-makes-them-safe
 WRITE | h2.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nplant meadow turnip\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./a.bin | p.pdl | h2.txt | harvest
 EXPECT_OUT | +69 rations of Turnips | families-work-the-land
-# ---- 6. TAXES. 3 families: fair 3 gold, heavy 6, cruel 10 a dawn. 200-20-12 = 168, wages 4 = 164, +3 = 167
+# ---- 6. TAXES. 3 families: fair 3 gold, heavy 6, cruel 10 a dawn. 200-10-6 = 184, wages 4 = 180, +3 = 183
 WRITE | t0.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
 RUN | ./a.bin | p.pdl | t0.txt | rest
 EXPECT_OUT | TAX fair: 3 families pay 3 gold | fair-rate
 RUN | ./a.bin | p.pdl | t0.txt | status
-EXPECT_OUT | gold=167 | taxes-reach-the-purse
+EXPECT_OUT | gold=183 | taxes-reach-the-purse
 RUN | ./a.bin | p.pdl | p.txt | tax | families | fair
 EXPECT_OUT | that is the rate already | NEGATIVE-same-rate
 RUN | ./a.bin | p.pdl | p.txt | tax | families | robbery
@@ -265,7 +265,7 @@ EXPECT_OUT | RIOT your families storm the treasury | hunger-and-cruelty-riot
 # words longer than 31 letters must come out whole
 RUN | ./a.bin | p.pdl | p.txt | followers
 EXPECT_OUT | She stays while there is coin and stone to lay. | long-words-are-whole
-# ---- 7. WARS. 40 wardens in a wall beat the Reeve's wedge: strike 40*20% = 8, x1.5 = 12; the Reeve's 30 strike 6
+# ---- 7. WARS. 40 wardens, loose, against the Reeve's wedge: strike 20% of those standing (8, 7, 6); his 14 strike 2, x1.5 = 3
 WRITE | w.pdl | RULE \p start_gold \p 300\nRULE \p start_food \p 1000\nINCLUDE \p world.pdl\n
 WRITE | w.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\n
 RUN | ./a.bin | w.pdl | w.txt | siege
@@ -275,26 +275,25 @@ EXPECT_OUT | CAUSE against the Bog Reeve: his riders drive off your families' ca
 RUN | ./a.bin | w.pdl | w.txt | declare | varn
 EXPECT_OUT | you have no cause | NEGATIVE-no-cause-needs-yes
 RUN | ./a.bin | w.pdl | w.txt | declare | reeve
-EXPECT_OUT | WAR declared on the Bog Reeve. Their walls 20, garrison 30 | war-declared
+EXPECT_OUT | WAR declared on the Bog Reeve. Their walls 10, garrison 14 | war-declared
 RUN | ./a.bin | w.pdl | w.txt | declare | varn | yes
 EXPECT_OUT | you are already at war | NEGATIVE-one-war
-RUN | ./a.bin | w.pdl | w.txt | form | wall
 RUN | ./a.bin | w.pdl | w.txt | peace | tribute
 EXPECT_OUT | they will not pay while their walls stand | NEGATIVE-no-tribute-behind-walls
 RUN | ./a.bin | w.pdl | w.txt | siege
-EXPECT_OUT | you strike 12 at the walls, you lose 6. Yours 34, walls 8, garrison 30 | walls-take-the-strike
+EXPECT_OUT | you strike 8 at the walls, you lose 3. Yours 37, walls 2, garrison 14 | walls-take-the-strike
 RUN | ./a.bin | w.pdl | w.txt | siege
 EXPECT_OUT | BREACH their walls are broken | breach
 RUN | ./a.bin | w.pdl | w.txt | siege
-EXPECT_OUT | you strike 7 at the garrison, you lose 6. Yours 22, walls 0, garrison 23 | then-the-garrison-falls
+EXPECT_OUT | you strike 6 at the garrison, you lose 3. Yours 31, walls 0, garrison 8 | then-the-garrison-falls
 RUN | ./a.bin | w.pdl | w.txt | peace | truce
 EXPECT_OUT | before day 3 of the war | NEGATIVE-truce-takes-days
 RUN | ./a.bin | w.pdl | w.txt | peace | tribute
-EXPECT_OUT | Gold +40 | tribute-paid
+EXPECT_OUT | Gold +30 | tribute-paid
 RUN | ./a.bin | w.pdl | w.txt | declare | reeve
 EXPECT_OUT | that quarrel is settled | NEGATIVE-peace-holds
 RUN | ./a.bin | w.pdl | w.txt | status
-EXPECT_OUT | troops=22 gold=307 | losses-and-gold-add-up
+EXPECT_OUT | troops=31 gold=313 | losses-and-gold-add-up
 WRITE | c.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\n
 RUN | ./a.bin | w.pdl | c.txt | callup | 4
 EXPECT_OUT | not so many families to call | NEGATIVE-only-the-families-you-have
@@ -305,7 +304,7 @@ EXPECT_OUT | HOME 4 of the 4 called to arms go back to their fields: 2 household
 EXPECT_OUT | Gold -30 | peace-can-be-bought
 WRITE | d.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./a.bin | w.pdl | d.txt | rest
-EXPECT_OUT | RAID by the Bog Reeve: 6 soldiers fall, 30 rations burn, a family is driven off | raids-cost
+EXPECT_OUT | RAID by the Bog Reeve: 2 soldiers fall, 30 rations burn, a family is driven off | raids-cost
 WRITE | g.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\nrest\n
 RUN | ./a.bin | w.pdl | g.txt | rest
 EXPECT_OUT | WAR the Bog Reeve will wait no longer | ignored-causes-become-wars
@@ -319,4 +318,15 @@ EXPECT_OUT | Hesk the old sergeant, loyalty 40 | followers-doubt-you
 WRITE | k.pdl | RULE \p start_gold \p 300\nRULE \p start_food \p 3000\nBEGIN \p warden \p 200\nINCLUDE \p world.pdl\n
 WRITE | k.txt | race lampfolk\ngo east\nbuyland meadow\nsettle 3\nrest\nrest\nrest\ndeclare reeve\nsiege\n
 RUN | ./a.bin | k.pdl | k.txt | siege
-EXPECT_OUT | WON the Bog Reeve is beaten. You take 40 gold. | war-won
+EXPECT_OUT | WON the Bog Reeve is beaten. You take 30 gold. | war-won
+# ---- several players: a plot has one owner; errands, lands and school stay each player's own
+WRITE | z.pdl | RULE \p start_gold \p 100\nRULE \p start_food \p 500\nINCLUDE \p world.pdl\n
+WRITE | z.txt | @alice race lampfolk\n@bob race stonekin\n@alice go east\n@bob go east\n@alice buyland meadow\n@alice win mara\n
+ENV | AVANTASY_PLAYER | bob
+RUN | ./a.bin | z.pdl | z.txt | buyland | meadow
+EXPECT_OUT | another lord owns that land | NEGATIVE-one-owner-a-plot
+RUN | ./a.bin | z.pdl | z.txt | followers
+EXPECT_OUT | Mara the reaper, not yet yours | followers-are-each-players-own
+ENV | AVANTASY_PLAYER | alice
+RUN | ./a.bin | z.pdl | z.txt | followers
+EXPECT_OUT | Mara the reaper, loyalty 60 | and-kept-by-their-owner
