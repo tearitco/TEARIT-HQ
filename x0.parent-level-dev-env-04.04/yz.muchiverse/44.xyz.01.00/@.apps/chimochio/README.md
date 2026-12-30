@@ -21,3 +21,6 @@ in addition to not being a map.txt W wall. Floorless "0,0" tiles are the
 painted black void (374 tiles; 25 original spawns sit on them, mostly the
 east wing - those units may walk OFF onto floor but never back onto void).
 `chim_move_op` refuses VOID; `chim_board_op` prints FLOORLESS count.
+
+## One game, two programs (JB, 2026-12-30)
+This desktop version and the web page `&.hq-apps/tearit-web/docs/soulpen.html` are the same game. Before changing a rule or control, read skill `.claude/skills/one-game-two-programs/SKILL.md`.
