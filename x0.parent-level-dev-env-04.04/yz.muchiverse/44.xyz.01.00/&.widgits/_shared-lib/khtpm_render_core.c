@@ -202,7 +202,7 @@ typedef struct Elem {
      * reference's own real "target_id-keyed gui_state.txt" design so
      * multiple cli_io fields in one window never collide. Empty/unused
      * = zero behavior change for every existing consumer. */
-    char input_buffer[256];
+    char input_buffer[2048];      /* what a typing line can hold (raised from 256, 2026-12-30) */
     char target_id[64];
     /* REAL, NEW 2026-09-04 - generic "Interact Mode" capability (ports
      * tpmos chtpm_parser_pal.c's own onClick="INTERACT"/active_index

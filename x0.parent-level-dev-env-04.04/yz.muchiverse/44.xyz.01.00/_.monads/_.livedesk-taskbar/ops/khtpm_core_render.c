@@ -4969,7 +4969,7 @@ static void kh_serialize_frame_elem(FILE *f, Elem *e) {
      * consumer of this frame-file format from before this change simply
      * never had a cli_io element to serialize (the tag didn't exist
      * yet) - not a compatibility break for anything real. */
-    char target_id_esc[64 * 2], input_buffer_esc[256 * 2];
+    char target_id_esc[64 * 2], input_buffer_esc[2048 * 2];
     frame_field_escape_pipe(e->target_id, target_id_esc, sizeof(target_id_esc));
     frame_field_escape_pipe(e->input_buffer, input_buffer_esc, sizeof(input_buffer_esc));
     /* REAL FIX 2026-09-05, live bug (csv-hq's own real grid: a row
@@ -6368,13 +6368,13 @@ static int kh_cli_grow_rows(const Elem *t, int colw, int pad4) {
     int pad = st.has_padding ? st.padding : 4;
     XGlyphInfo badge;
     XftTextExtentsUtf8(dpy, font, (const FcChar8 *)"[^]99. ", 7, &badge);     /* generous: the nav badge eats width */
-    char text[256 + 300];
+    char text[2048 + 300];
     snprintf(text, sizeof(text), "%s%s", t->label, t->input_buffer);
     int lines = wrap_line_count(font, text, colw - 2 * pad4 - 2 * pad - badge.xOff);
     int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
     line_h += 4;                                                              /* same line height the draw uses */
     int r = (lines * line_h + ROW_H - 1) / ROW_H;
-    return r < 1 ? 1 : (r > 12 ? 12 : r);
+    return r < 1 ? 1 : (r > 30 ? 30 : r);      /* 30 rows holds a full field */
 }
 
 static int kh_ov_text_rows(const Elem *t, int colw, int pad4) {
@@ -11421,19 +11421,19 @@ static void default_cli_io_save(Elem *e) {
     if (!key[0]) return;
     char path[PATH_BUF];
     default_cli_io_state_path(path, sizeof(path));
-    char lines[64][512];
-    int wide = elem_has_class(e, "cli-grow");
+    char lines[64][2048 + 96];
+    (void)e;
     int n = 0;
     FILE *f = fopen(path, "r");
     if (f) {
-        char line[512];
-        while (n < 64 && fgets(line, wide ? (int)sizeof(line) : 256, f)) {
+        char line[2048 + 96];
+        while (n < 64 && fgets(line, (int)sizeof(line), f)) {
             line[strcspn(line, "\r\n")] = '\0';
             char *eq = strchr(line, '=');
             if (!eq) continue;
             *eq = '\0';
             if (strcmp(line, key) == 0) continue; /* real value replaced below */
-            snprintf(lines[n], wide ? sizeof(lines[n]) : 128, "%s=%s", line, eq + 1);
+            snprintf(lines[n], sizeof(lines[n]), "%s=%s", line, eq + 1);
             n++;
         }
         fclose(f);
@@ -11558,11 +11558,11 @@ static void kh_find_step(int dir) {
 
 static void default_cli_io_run_action(const char *action, const char *value) {
     if (!action || !action[0]) return;
-    char val_esc[600];
+    char val_esc[2048 * 4];
     { size_t o = 0; for (const unsigned char *p = (const unsigned char *)value; *p && o + 5 < sizeof(val_esc); p++) {
         if (*p == '\'') { memcpy(val_esc + o, "'\\''", 4); o += 4; } else val_esc[o++] = (char)*p;
     } val_esc[o] = '\0'; }
-    char cmd[PATH_BUF * 3 + 700];
+    char cmd[PATH_BUF * 3 + 2048 * 4];
     /* REAL FIX 2026-09-28, same bug class as kh_cliio_result()/
      * xdnd_handle_selection() (see those functions' own header
      * comments) - g_package_dir is the shared .xhtpm template's own
@@ -11657,8 +11657,8 @@ static void kh_cli_io_reload(Elem *root) {
             default_cli_io_state_path(path, sizeof(path));
             FILE *f = fopen(path, "r");
             if (f) {
-                char line[512];
-                while (fgets(line, elem_has_class(root, "cli-grow") ? (int)sizeof(line) : 256, f)) {
+                char line[2048 + 96];
+                while (fgets(line, (int)sizeof(line), f)) {
                     line[strcspn(line, "\r\n")] = '\0';
                     char *eq = strchr(line, '=');
                     if (!eq) continue;
@@ -12046,7 +12046,7 @@ static void default_cli_io_handle_key(KeySym ks, char ch) {
      * single-line composer has nowhere to move to. */
     /* a wrapped typing line: Up/Down go to the row above or below, to the nearest spot across. On the first row Up goes to the start, on the last Down to the end */
     if (!is_area && (ks == XK_Up || ks == XK_Down) && g_cliw_font) {
-        char all[1200]; int lab = (int)strlen(e->label), cuts[64][2], n, row = 0;
+        char all[2048 + 300]; int lab = (int)strlen(e->label), cuts[64][2], n, row = 0;
         snprintf(all, sizeof(all), "%s%s", e->label, buf);
         n = wrap_line_bounds(g_cliw_font, all, g_cliw_avail, cuts, 64); if (n > 64) n = 64;
         kh_text_clamp_cursor(buf, &e->cursor);
@@ -13928,7 +13928,7 @@ static void handle_key(KeySym ks, char ch) {
     /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Documents/temp is de-duplicated (dump_keep_copy). */
     if (ks == XK_F8) { dump_frame_png(); return; }
     /* an armed wrapping line owns Up/Down: they walk its rows (2026-12-30) */
-    if ((ks == XK_Up || ks == XK_Down) && !g_key_ctrl && g_default_input_elem && strcmp(g_default_input_elem->tag, "cli_io") == 0 && elem_has_class(g_default_input_elem, "cli-grow")) { default_cli_io_handle_key(ks, ch); redraw(); return; }
+    if ((ks == XK_Up || ks == XK_Down) && !g_key_ctrl && g_default_input_elem && strcmp(g_default_input_elem->tag, "cli_io") == 0 && g_cliw_font) { default_cli_io_handle_key(ks, ch); redraw(); return; }
     /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
      * a run ends the run. Found by testing, not by reading: a plain digit
      * nav moved focus without clearing the anchor, so the next Shift+Down

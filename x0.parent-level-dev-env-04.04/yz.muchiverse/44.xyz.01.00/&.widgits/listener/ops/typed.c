@@ -3,10 +3,10 @@
  *   /command    -> a row of &.widgits/listener/commands.pdl; never a shell. The line and its result show in chat as said- rows, which nothing obeys as speech.
  * Every line and its result also go to <data>/typed.txt (`epoch|line|result`, private, 0600); full = the oldest rows move to typed-archive.txt, never dropped. */
 static void typed_log(const char *line, const char *result) {
-    char p[PL + 24], row[900]; snprintf(p, sizeof p, "%s/typed.txt", g_data); snprintf(row, sizeof row, "%ld|%.600s|%.200s\n", (long)time(NULL), line, result);
+    char p[PL + 24], row[2600]; snprintf(p, sizeof p, "%s/typed.txt", g_data); snprintf(row, sizeof row, "%ld|%.2100s|%.200s\n", (long)time(NULL), line, result);
     rows_append(p, row);
 }
-static void typed_chat(const char *who, const char *text) { char row[1200]; snprintf(row, sizeof row, "%ld|%s|%.1100s\n", (long)time(NULL), who, text); char p[PL + 16]; snprintf(p, sizeof p, "%s/heard.txt", g_data); rows_append(p, row); }
+static void typed_chat(const char *who, const char *text) { char row[2400]; snprintf(row, sizeof row, "%ld|%s|%.2200s\n", (long)time(NULL), who, text); char p[PL + 16]; snprintf(p, sizeof p, "%s/heard.txt", g_data); rows_append(p, row); }
 /* letters apart (JB 2026-12-30: "it should respond even in misspelling"): inserts, drops and swaps of single letters */
 static int typed_apart(const char *a, const char *b) {
     int m = (int)strlen(a), n = (int)strlen(b), row[40]; if (m > 31 || n > 31) return 99;
@@ -45,14 +45,14 @@ static const char *typed_run(const char *line, char *res, size_t cap) {
     return res;
 }
 static int typed_line(const char *raw) {
-    char t[600], res[200]; size_t n = 0;
+    char t[2100], res[200]; size_t n = 0;
     while (*raw == ' ') raw++;
     for (; *raw && n + 1 < sizeof t; raw++) { unsigned char c = (unsigned char)*raw; if (c >= 128 && c < 192) continue; t[n++] = c < 32 || c == '|' ? ' ' : c > 126 ? '?' : (char)c; }
     while (n && t[n - 1] == ' ') n--;
     t[n] = 0; if (!n) return 0;
     mkdir(g_data, 0700); pick(0);      /* the chat shows the newest session, where the line lands */
     if (t[0] == '/') { typed_run(t, res, sizeof res); typed_log(t, res); return 0; }
-    char who[40], row[700]; who_is(t, who, sizeof who); if (who[0] == '-') strcpy(who, "claude");
+    char who[40], row[2200]; who_is(t, who, sizeof who); if (who[0] == '-') strcpy(who, "claude");
     snprintf(row, sizeof row, "[typed] %s", t); typed_chat(who, row);
     snprintf(res, sizeof res, "sent to %s", who); typed_log(t, res); return 0;
 }

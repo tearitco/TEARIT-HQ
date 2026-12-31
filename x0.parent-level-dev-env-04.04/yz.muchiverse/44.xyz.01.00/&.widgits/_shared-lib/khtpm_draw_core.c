@@ -2472,7 +2472,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
      * with a real cursor glyph while it's the currently focused (armed)
      * field - zero per-app code needed for any consumer of this shared
      * draw path. */
-    char cli_io_shown[256 + 300];
+    char cli_io_shown[2048 + 300];
     static char text_area_shown[4096 + 300]; /* static: too big for this function's own stack budget alongside everything else already declared here */
     /* REAL FIX 2026-09-23, direct live report (co-lab-hai long messages
      * STILL cutting off after both the Elem.label[] cap and the
@@ -3378,6 +3378,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
              * positioning is exactly the harder half of work this
              * plan hands to <text_area>, not silently guessed at
              * here for cli_io. */
+            if (strcmp(e->tag, "cli_io") == 0 && cli_io_armed) g_cliw_font = NULL;
             if (strcmp(e->tag, "cli_io") == 0 && cli_io_armed && draw_label == shown_label) {
                 int label_len = (int)strlen(e->label);
                 int cursor_off = label_len + e->cursor;

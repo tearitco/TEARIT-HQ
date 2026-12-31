@@ -154,7 +154,7 @@ static void drop(const char *why, int n, double peak, double fl) {
 }
 /* one row onto <data>/heard.txt or typed.txt, under <data>/heard.lock. At 200 rows the oldest are moved to <name>-archive.txt first (golden rule, JB 2026-12-29: never just trim) and the newest 100 stay. */
 static int rows_append(const char *path, const char *row) {
-    char lp[PL + 16], tmp[PL + 48], ar[PL + 48], rows[200][1200]; int n = 0, i, rc = 0; FILE *f;
+    char lp[PL + 16], tmp[PL + 48], ar[PL + 48], rows[200][2300]; int n = 0, i, rc = 0; FILE *f;
     snprintf(lp, sizeof lp, "%s/heard.lock", g_data); int lk = open(lp, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (lk >= 0) flock(lk, LOCK_EX);
     if ((f = fopen(path, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
     if (n < 199) { int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0600); if (fd < 0 || write(fd, row, strlen(row)) < 0) rc = 1; if (fd >= 0) close(fd); }
@@ -170,7 +170,7 @@ static int rows_append(const char *path, const char *row) {
 }
 /* child: one piece of sound to one row */
 static void piece(const char *wav, int follow) {
-    char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], last[1200] = "", row[1400]; int k = 0; FILE *f;
+    char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], last[2300] = "", row[1400]; int k = 0; FILE *f;
     snprintf(cl, sizeof cl, "%s.c.wav", wav); snprintf(txt, sizeof txt, "%s.txt", wav); snprintf(sub, sizeof sub, "%s/ear", g_data);
     char *a[] = { "ffmpeg", "-loglevel", "error", "-y", "-i", (char *)wav, "-af", "highpass=f=100,dynaudnorm=f=200:g=21:m=30", "-ar", "16000", "-ac", "1", cl, NULL };
     char *h[] = { "nice", "-n", "19", g_hear, cl, "--threads", "2", "--consent", "owner", "--quick", "--data", sub, NULL };
@@ -189,13 +189,13 @@ words:
     if (k < 2) _exit(3);                                                                              /* 3 = a noise, no words: main() backs off */
     who_is(t, who, sizeof who); if (who[0] == '-' && follow) strcpy(who, "reply");
     snprintf(heard, sizeof heard, "%s/heard.txt", g_data);
-    if ((f = fopen(heard, "r"))) { char l[1200]; while (fgets(l, sizeof l, f)) strcpy(last, l); fclose(f); }
+    if ((f = fopen(heard, "r"))) { char l[2300]; while (fgets(l, sizeof l, f)) strcpy(last, l); fclose(f); }
     if (last[0] && (who[0] == '-' || !strcmp(who, "reply"))) { char pw[40], x[40]; long e; int at = 0; if (sscanf(last, "%ld|%39[a-z]|%n", &e, pw, &at) == 2 && at && time(NULL) - e <= 8 && bare_call(last + at)) { who_is(last + at, x, sizeof x); if (!strcmp(x, pw)) snprintf(who, sizeof who, "%s", pw); } }   /* a name, a pause, then the request: the request keeps the name */
     snprintf(row, sizeof row, "%ld|%s|%.1100s\n", (long)time(NULL), who, t);
     _exit(rows_append(heard, row));
 }
 static void last_row(void) {
-    char p[PL + 16], l[1200], keep[1200] = ""; snprintf(p, sizeof p, "%s/heard.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
+    char p[PL + 16], l[2300], keep[2300] = ""; snprintf(p, sizeof p, "%s/heard.txt", g_data); FILE *f = fopen(p, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) strcpy(keep, l);
     fclose(f); char *q = strchr(keep, '|'); if (q) q = strchr(q + 1, '|'); if (!q) return;
     q[strcspn(q, "\n")] = 0; snprintf(g_last, sizeof g_last, "%.70s%s", q + 1, strlen(q + 1) > 70 ? "..." : "");
@@ -227,7 +227,7 @@ static int path_in(const char *s, char *out, size_t cap) {
 }
 static int reveal(const char *which) {
     if (!strcmp(which, "last")) { of_cat_open(); return 0; }
-    char p[PL + 16], l[1200], file[PL]; snprintf(p, sizeof p, "%s/heard.txt", g_data); long at = atol(which); FILE *f = fopen(p, "r"); if (!f) return 1;
+    char p[PL + 16], l[2300], file[PL]; snprintf(p, sizeof p, "%s/heard.txt", g_data); long at = atol(which); FILE *f = fopen(p, "r"); if (!f) return 1;
     while (fgets(l, sizeof l, f)) { if (atol(l) != at || !path_in(l, file, sizeof file)) continue; fclose(f);
         const char *x = strrchr(file, '.');      /* JB 2026-12-30: "isn't opening screen when i click": a video plays in the house player, other files are shown in their folder */
         if (x && (!strcasecmp(x, ".mp4") || !strcasecmp(x, ".webm") || !strcasecmp(x, ".mkv"))) { char sh[PL + 80]; snprintf(sh, sizeof sh, "%s/&.hq-apps/video-player-hq/open_video_player_hq.sh", g_house); of_view("sh", sh, file); }
@@ -237,7 +237,7 @@ static int reveal(const char *which) {
 }
 /* the side panel's list and the chosen session's last 60 rows, as key=value lines for the window; long lines are cut at a space into rows of their own */
 static void chat(int live) {
-    static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[1200]; static char rows[MAXR][1200]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
+    static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[2300]; static char rows[MAXR][2300]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
     long want = picked();
     snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st)) st.st_size = 0;
     if (st.st_size == old && live == was && want == wsel) return;
@@ -257,7 +257,7 @@ static void chat(int live) {
     char who[64] = ""; int alt = 0;      /* JB 2026-12-30: two messages in a row by one speaker look like one, so every other one gets a slightly different hue */
     int from = ns ? start[sel] : 0, to = ns && sel + 1 < ns ? start[sel + 1] : n;
     for (i = to - from > 60 ? to - 60 : from; i < to; i++) {
-        char r[700]; snprintf(r, sizeof r, "%s", rows[i]);
+        char r[2300]; snprintf(r, sizeof r, "%s", rows[i]);
         char *a = strchr(r, '|'), *b = a ? strchr(a + 1, '|') : NULL, when[8]; time_t t = (time_t)atol(r); int first = 1; if (!b) continue;
         *b++ = 0; a++; b[strcspn(b, "\n")] = 0; strftime(when, sizeof when, "%H:%M", localtime(&t)); int said = !strncmp(a, "said-", 5); if (said) a += 5;
         char found[PL]; int link = path_in(b, found, sizeof found);
@@ -265,7 +265,7 @@ static void chat(int live) {
         if (!said && !strncmp(b, "[typed] ", 8)) b += 8;      /* the mark is for whoever reads heard.txt */
         const char *sp = said ? a : "JB"; alt = !strcasecmp(sp, who) ? !alt : 0; snprintf(who, sizeof who, "%s", sp);
         /* JB 2026-12-30: a file shows as its NAME only, on one line of its own (the click reads the whole path from the saved message) */
-        char nb[800]; int nameat = -1, namelen = 0;
+        char nb[2400]; int nameat = -1, namelen = 0;
         if (link) { char *t1 = strstr(b, "~/"), *t2 = strstr(b, "/home/"), *fp = t1 && (!t2 || t1 < t2) ? t1 : t2;
             if (fp) { char *end = fp + strcspn(fp, " "), *nm, name[48]; while (end > fp + 2 && strchr(".,;:)!?/", end[-1])) end--;
                 for (nm = end; nm > fp && nm[-1] != '/';) nm--;
@@ -317,7 +317,7 @@ int main(int c, char **v) {
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
     if (c > 1 && !strcmp(v[1], "mic")) { char p[PL + 16]; snprintf(p, sizeof p, "%s/mic.off", g_data); mkdir(g_data, 0700); if (unlink(p)) { FILE *f = fopen(p, "w"); if (f) fclose(f); } return 0; }      /* the listening strip: microphone off and on. The ear stays running (never drop the listener); while off, what it reads is thrown away unheard */
-    if (c > 4 && !strcmp(v[1], "say")) return typed_line(v[c - 1]);                          /* the cli_io: `voice_ear say <package> <house> <text>` */
+    if (c > 4 && !strcmp(v[1], "say")) { snprintf(g_ui, sizeof g_ui, "%.3000s/state/ui.txt", v[2]); return typed_line(v[c - 1]); }                          /* the cli_io: `voice_ear say <package> <house> <text>` */
     if (c > 1 && !strcmp(v[1], "help")) return typed_line("/help");
     if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
     if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
