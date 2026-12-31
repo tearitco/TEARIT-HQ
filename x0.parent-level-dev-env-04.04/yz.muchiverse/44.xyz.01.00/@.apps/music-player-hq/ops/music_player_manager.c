@@ -375,6 +375,7 @@ static void open_song_dir(void) {
         snprintf(dir_note, sizeof(dir_note), "this song has no folder path");
         return;
     }
+    char file[PATHLEN]; snprintf(file, sizeof(file), "%s", tracks[cur_index].path);   /* shown highlighted in the file manager */
     *slash = '\0';                             /* dir = the song's folder */
     if (opener_pid > 0) {
         snprintf(dir_note, sizeof(dir_note), "the folder is already opening");
@@ -389,6 +390,8 @@ static void open_song_dir(void) {
         setsid();                              /* own group: pgid == pid */
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
+        char *sel[] = { "nautilus", "--select", file, NULL };
+        execvp(sel[0], sel);                  /* no nautilus: just the folder, below */
         char *av[] = { "xdg-open", dir, NULL };   /* dir is one argv element */
         execvp("xdg-open", av);
         _exit(127);

@@ -59,7 +59,7 @@
         <item id="volup" class="tp-btn" action="MUS_VOL_UP" label="vol +"/>
         <item id="shuffle" class="tp-btn ${shuffle_cls}" action="MUS_SHUFFLE_TOGGLE" label="shuffle"/>
         <item id="stop" class="tp-btn" action="MUS_STOP" label="stop"/>
-        <item id="dirbtn" class="tp-btn" action="MUS_OPEN_DIR" label="Dir"/>
+        <item id="dirbtn" class="tp-btn" action="MUS_OPEN_DIR" label="File"/>
       </row>
       <text label="${dir_note}" class="quiet"/>
     </panel>
