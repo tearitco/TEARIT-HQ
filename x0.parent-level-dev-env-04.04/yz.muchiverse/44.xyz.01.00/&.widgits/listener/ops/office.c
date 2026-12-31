@@ -16,6 +16,8 @@ static unsigned char *of_px; static int of_w, of_h;
 /* The machine badge says where a worker was SEEN running, not what its job title says (JB 2026-12-30: "make that more automated and free"): busy-truth.sh writes
  * <data>/at/<id> (jb or mac) from the process list each minute. A sighting under 10 minutes old wins; a desk typed jb or mac with no sighting wears no badge
  * (both are watched, so it is not running there); other machines (win) cannot be watched this way and keep the typed one. */
+/* JB 2026-12-31: the Boss wears "zzz" while OZ (the free-model second boss) is holding the desk */
+static int of_asleep(void) { char p[PL + 32]; snprintf(p, sizeof p, "%.3000s/standin/asleep", g_data); return access(p, F_OK) == 0; }
 static void of_where(Org *o) {
     time_t now = time(NULL);
     for (int i = 0; i < o->nn; i++) {
@@ -213,7 +215,7 @@ static void of_chat_faces(const Org *o, const OrgStyle *st) {
     char d[PL + 96], p[PL + 120]; snprintf(d, sizeof d, "%.3000s/chat-face", g_data); mkdir(d, 0700);
     for (int i = 0; i < o->nn; i++) { const OrgNode *a = &o->n[i]; if (!a->id[0] || strchr(a->id, '/') || a->id[0] == '.') continue;
         snprintf(d, sizeof d, "%.3000s/chat-face/%.60s", g_data, a->id); mkdir(d, 0700); ofm_sprite(&st[i], d);
-        const char *tag = !strcmp(a->id, "jb") ? "OWNER" : !strcmp(a->id, "boss") ? "BOSS" : (strstr(a->job, "PET") || strstr(a->job, "pet")) ? "PET" : !strcmp(a->machine, "mac") ? "MAC" : !strcmp(a->machine, "win") ? "WIN" : !strcmp(a->machine, "jb") ? "JB-PC" : "BOT";
+        const char *tag = !strcmp(a->id, "jb") ? "OWNER" : !strcmp(a->id, "boss") ? (of_asleep() ? "zzz" : "BOSS") : !strcmp(a->id, "oz") ? "" : (strstr(a->job, "PET") || strstr(a->job, "pet")) ? "PET" : !strcmp(a->machine, "mac") ? "MAC" : !strcmp(a->machine, "win") ? "WIN" : !strcmp(a->machine, "jb") ? "JB-PC" : "BOT";
         snprintf(p, sizeof p, "%s/tag.txt", d); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s\n", tag); fclose(f); } }
 }
 static void office(void) {
@@ -230,7 +232,7 @@ static void office(void) {
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
     org_derive(&o, g_house, g_data); of_slack(&o); of_where(&o);
-    unsigned char side[ORG_MAX] = { 0 }; unsigned long shape = 5381, art = 0;
+    unsigned char side[ORG_MAX] = { 0 }; unsigned long shape = 5381, art = (unsigned long)of_asleep();
     for (i = 0; i < o.nn; i++) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
         shape = of_hash(of_hash(of_hash(of_hash(shape, a->id), a->label), a->job), a->style);

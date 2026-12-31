@@ -2,6 +2,8 @@
 # STYLE | name | art (@private or a tile under &.widgits/palettes/sprites/rmmv, - none) | headband tint rrggbb or - | frame green or plain | place below, side (right of its parent) or side-left (several per side stand in ledger order, nearest first) | in bottom bar | role (a ROLE row below, - none). Flip a role by editing this one field.
 STYLE | jb | @jb | - | green | below | no | founder
 STYLE | boss | @boss | - | green | below | yes | founder
+# OZ: the second Boss (JB 2026-12-31), free models; stands right beside the Boss. Art is private.
+STYLE | oz | @oz | - | green | side-near | yes | founder
 STYLE | luna | dir_characters/Actor2/106 | - | plain | side | yes | master
 STYLE | emma | @emma | - | plain | below | yes | slave
 STYLE | emma-white | @emma | ffffff | plain | below | yes | slave
@@ -81,6 +83,7 @@ BUSYFILE | nil | busy/nil | 200
 BUSYFILE | nebuli | busy/nebuli | 200
 BUSYFILE | dubu | busy/dubu | 200
 BUSYFILE | cat | busy/cat | 200
+BUSYFILE | oz | busy/oz | 200
 BUSYFILE | zurg | busy/zurg | 200
 BUSYFILE | zurg-cube | busy/zurg-cube | 200
 BUSYFILE | zurg-aide | busy/zurg-aide | 200

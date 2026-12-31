@@ -40,3 +40,4 @@ EQ | cursword | 0 | -30 | 2
 EQ | * | -8 | -14 | -8
 LEVEL | * | -5
 LEVEL | cursword | 0
+SPEAKER | oz | oz-voice | 0 | plain

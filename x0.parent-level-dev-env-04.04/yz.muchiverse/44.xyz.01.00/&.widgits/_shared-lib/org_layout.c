@@ -33,7 +33,10 @@ static int of_lines(const OrgNode *a, int fit, char out[][32]) {
 static int ol_height(int i) { char line[12][32]; int n = of_lines(&ol_org->n[i], (ol->bw - 6 + ol->ts) / (6 * ol->ts), line); return 64 * ol->u / 48 + (n ? n : 1) * (7 * ol->ts + 4) + 6; }
 #define OL_RAIL 12              /* headroom for the rail to the outer side desks */
 /* the children of i that stand beside it on side s (1 right, 2 left), nearest first */
-static int ol_beside(int i, int s, int *k) { int n = 0; for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == s) k[n++] = c; return n; }
+static int ol_beside(int i, int s, int *k) { int n = 0; for (int c = 0; s == 1 && c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == 4) k[n++] = c;
+    /* "side-near" (4) hugs the parent on the right, whenever hired */
+    for (int c = 0; c < ol_org->nn; c++) if (ol_org->n[c].parent == i && ol_side[c] == s) k[n++] = c;
+    return n; }
 /* the children of i that stand BELOW it: all but those beside it */
 static int ol_kids(int i, int *k) {
     int n = 0;
@@ -114,6 +117,8 @@ static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int
     if (draw) {
         for (int k = 0, at = x; k < n; at += q[k].w + gap, k++) ol_column(id[k], give[k], at, y + rail, 1, depth + (k != me));
         OlRect *m = &ol->box[i];
+        if (nr && ol_side[right[0]] == 4) {      /* twins: a "side-near" desk is joined on to its parent's right edge (JB 2026-12-31) */
+            OlRect *t = &ol->box[right[0]]; t->x = m->x + m->w; t->y = m->y; }
         if (rail && ol_org->n[i].parent >= 0) ol_seg(m->x + m->w / 2, y, m->x + m->w / 2, m->y);      /* the drop from above reaches the lowered desk */
         for (int s = -1; s <= 1; s += 2) for (int k = me + s; k >= 0 && k < n; k += s) {
             OlRect *z = &ol->box[id[k]]; int my = m->y + (m->h < z->h ? m->h : z->h) / 2, edge = s > 0 ? m->x + m->w : m->x - 1;
