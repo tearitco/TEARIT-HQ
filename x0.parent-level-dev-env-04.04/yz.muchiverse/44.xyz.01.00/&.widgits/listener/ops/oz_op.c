@@ -73,7 +73,7 @@ static int pdl_edit(const char *name, const char *key, const char *val, char *r,
 }
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
-    regmatch_t m[5]; char a[120], b[600], p[PL + 120];
+    regmatch_t m[8]; char a[120], b[600], p[PL + 120];
     char *s = low; while (rx(s, "^ *(hai|hey|please|pls|oz)[ ,:!]+", m, 1)) s += m[0].rm_eo;
     if (rx(s, "^(set|change) ([a-z0-9_-]+) ([a-z0-9_-]+)( to)? ([a-z0-9._-]+)[.!]?$", m, 6)) { char k[40], v[80]; group(s, m[2], a, sizeof a); group(s, m[3], k, sizeof k); group(s, m[5], v, sizeof v); if (pdl_edit(a, k, v, r, cap)) return 1; }
     if (rx(s, "^(show )?([a-z0-9_-]+) settings", m, 3)) { group(s, m[2], a, sizeof a); if (pdl_edit(a, NULL, NULL, r, cap)) return 1; }
