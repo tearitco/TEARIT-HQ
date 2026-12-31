@@ -29,8 +29,11 @@ static long long dirt_botworth(const Dsr *d, int b) { long long w = d->bcash[b];
 /* your biggest holding that a rumor or a suit can reach, or -1 */
 static int dirt_biggest(const Dsr *d) { int big = -1; for (int j = 0; j < d->n; j++) { const DsrCo *c = &d->co[j]; if (c->held > 0 && c->shares && c->kind != 3 && !dsr_halted(d, j) && (big < 0 || c->held * c->price > d->co[big].held * d->co[big].price)) big = j; } return big; }
 /* the computer player controls it: a fifth of the stock or more, and more than any person or any other computer player */
-static int dirt_botruns(const Dsr *d, int i, int b) { const DsrCo *c = &d->co[i]; if (c->kind == 3 || c->shares <= 0 || c->bot[b] * 100 < c->shares * 20 || c->held >= c->bot[b]) return 0;
-    for (int o = 0; o < d->nbots && o < DSR_NPC; o++) if (o != b && c->bot[o] >= c->bot[b]) return 0;
+static int dirt_botruns(const Dsr *d, int i, int b) { const DsrCo *c = &d->co[i]; long long mine = c->bot[b] + (d->bco[b] && d->bco[b] - 1 != i ? d->co[d->bco[b] - 1].own[i] : 0);
+    if (d->bco[b] - 1 == i) return c->bot[b] * 5 >= c->shares && c->bot[b] > c->held;
+    if (d->hum > 1 ? dsr_whose(d, c) >= 0 : dsr_control(d, c)) return 0;
+    if (c->kind == 3 || c->shares <= 0 || mine * 100 < c->shares * 20 || c->held >= mine) return 0;
+    for (int o = 0; o < d->nbots && o < DSR_NPC; o++) if (o != b && c->bot[o] + (d->bco[o] ? d->co[d->bco[o] - 1].own[i] : 0) >= mine) return 0;
     return 1; }
 /* rule 12: what a computer player starts by itself against the person at the desk, at the month's end. It picks one of the other players at random, as the reference does. */
 static void dirt_rivals(Dsr *d) {

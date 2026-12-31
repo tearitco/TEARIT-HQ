@@ -139,11 +139,14 @@ static long long dsr_whocash(const Dsr *d, int a) { return a < 0 ? d->cash : d->
 /* start-up costs: a tenth of the capital up to a limit by kind. The reference's limits are 25, 100 and 200 M against a least capital of 100 M; ours keep those proportions */
 static long long dsr_startcost(const Dsr *d, long long cents, int kind, int hold) { long long cap = hold ? d->step / 2 : kind ? 4 * d->step : 2 * d->step, v = cents / 10; return v < cap ? v : cap; }
 static long long dsr_startleast(const Dsr *d) { return (d->nw_kind ? 20 : 2) * d->step; }
-static void dsr_start2(Dsr *d, int p, long long cents, int kind, const char *ind, const char *sym, const char *name) {
+/* the company itself; who owns it is the caller's to say */
+static int dsr_newco(Dsr *d, long long cents, int kind, const char *ind, const char *sym, const char *name) {
     DsrCo *s = &d->co[d->n]; int id = d->n; memset(s, 0, sizeof(*s)); snprintf(s->ind, sizeof s->ind, "%s", ind); snprintf(s->tick, sizeof s->tick, "%s", sym); snprintf(s->name, sizeof s->name, "%s", name);
     long long cost = dsr_startcost(d, cents, kind, dsr_isholdco(s));
     s->book = (cents - cost) / d->shares; if (s->book < 1) s->book = 1; s->price = s->last_price = s->omark = s->book; s->cash = cents - cost; s->shares = d->shares; s->born = d->month; s->offered = -12; s->asset_month = -1; s->sued = -100; s->afee = 6; s->since = d->month; s->nh = 1; s->hp[0] = s->hh[0] = s->hl[0] = s->price; s->hb[0] = s->book;
-    s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); cr_start(d, s); s->loan[0] = 0; s->lby = -1; d->n++;
+    s->kind = kind == 1 || kind == 2 ? kind : 0; dsr_books_open(s); cr_start(d, s); s->loan[0] = 0; s->lby = -1; d->n++; return id; }
+static void dsr_start2(Dsr *d, int p, long long cents, int kind, const char *ind, const char *sym, const char *name) {
+    int id = dsr_newco(d, cents, kind, ind, sym, name); DsrCo *s = &d->co[id];
     if (p < 0) { s->held = d->shares; s->paid = cents; d->cash -= cents; } else { DsrCo *P = &d->co[p]; dsr_cocash(P, -cents); P->book -= (cents - s->price * s->shares) / P->shares; if (P->book < 1) P->book = 1; dsr_oadd(d, p, id, cents); P->own[id] = d->shares; s->corp = d->shares; }
     d->st3 = d->st2; d->st2 = d->started; d->started = d->month; d->prev = d->pick; d->pick = id; d->who = 0; d->nw_ind[0] = 0; d->nw_land = 1; d->indg[0] = 0; snprintf(d->report, sizeof(d->report), "newland");
     snprintf(d->last, sizeof(d->last), "%s (%s) is started. %s all of it.", name, sym, p < 0 ? "You own" : "Your company owns"); }
@@ -282,6 +285,7 @@ static void dsr_divm(Dsr *d, int a, int b, int prem, int agree) {
 static int dsr_suitpending(const Dsr *d, int p, int t) { return d->month < d->suit_till[p + 1][t]; }
 static long long dsr_worth(const Dsr *d); static int dsr_halted(const Dsr *d, int i);
 #include "dsr_dirt.h"
+#include "dsr_botco.h"
 static void dsr_sue2(Dsr *d, int p, int t, long long cents) {
     if (d->rules >= 11) { dirt_sue(d, p, t, cents); return; }
     DsrCo *T = &d->co[t]; static const int out[3] = {35, 25, 15};      /* percent of cases a judge throws out at once, by law firm (OURS) */
@@ -334,7 +338,7 @@ static long long dsr_reserveroom(const Dsr *d, int i) { long long r = dsr_reserv
 
 static void dsr_corpreset(Dsr *d) {
     at_reset(d); d->n_cb = 0; memset(d->cb, 0, sizeof d->cb); memset(d->cbb, 0, sizeof d->cbb); memset(d->cbm, 0, sizeof d->cbm); memset(d->cg, 0, sizeof d->cg); memset(d->cgb, 0, sizeof d->cgb); memset(d->cgr, 0, sizeof d->cgr);
-    d->karma = d->rum_pend = 0; memset(d->bkarma, 0, sizeof d->bkarma); memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
+    d->karma = d->rum_pend = 0; memset(d->bco, 0, sizeof d->bco); memset(d->bco_at, 0, sizeof d->bco_at); memset(d->bkarma, 0, sizeof d->bkarma); memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
     for (int i = 0; i < DSR_MAX; i++) d->xdiv_at[i] = d->rs_at[i] = d->fire_at[i] = -100, d->s80[i] = -1; }
 /* once a month, after everybody has earned. Nothing here touches a game that has none of the rows above */
 static void dsr_corpmonth(Dsr *d) {

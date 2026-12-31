@@ -308,6 +308,8 @@ LINE | Game Options, New Game Setup: computer players,
 LINE | starting cash, length in years and level 1 to 4.
 LINE | Higher levels lend dearer and charge more for a
 LINE | public offer. When the years run out, the game ends.
+LINE | A computer player founds a holding company of its own
+LINE | and buys control of others with it.
 TOPIC | Several players
 LINE | New Game Setup, People: 2 to 5 of you at one desk, in
 LINE | turns. Computer players count toward the 5.

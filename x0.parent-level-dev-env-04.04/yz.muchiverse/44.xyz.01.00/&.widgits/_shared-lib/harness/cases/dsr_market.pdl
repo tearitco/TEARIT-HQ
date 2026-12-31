@@ -8054,7 +8054,7 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN     | $T/op | new | $T
 EXPECT_EXIT | 0 | a-new-game-starts
-EXPECT_HAS | state/ledger.txt | NEW\p200\p12 | under-rule-12
+EXPECT_HAS | state/ledger.txt | NEW\p200\p13 | under-rule-13
 
 # ---- company bonds that fall due (dsr_bonds.h, rule 5, 2026-12-30) ----
 CASE    | company-bonds-have-a-due-date-and-a-call-price
@@ -8938,3 +8938,107 @@ RUN | $T/op | month | $T
 RUN | $T/op | report-off | $T
 RUN | $T/op | events | $T
 EXPECT_OUT_LACKS | files a nuisance suit against NIMB | level-two-only-rumors
+
+# ---- rule 13: a computer player's own holding company (2026-12-30), ops/dsr_botco.h
+CASE    | a-computer-player-founds-its-own-company
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 13\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | bot-1 starts Bot-1 Holding Company (BOT1) and is its chief executive. | it-founds-one
+CASE    | nor-in-a-game-under-rule-12
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 12\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | Bot-1 Holding Company | older-games-keep-what-they-had
+CASE    | its-company-takes-control-of-others
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 13\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | BOT1 now controls PEPR. | it-says-so
+CASE    | its-own-shares-are-not-for-sale
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 13\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | pick-BOT1 | $T
+RUN | $T/op | buy | $T
+EXPECT_EXIT | 3 | nobody-can-buy-into-it
+CASE    | its-own-and-its-company-stock-count-together-against-you
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 13\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | buyn-200 | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | a-fifth-is-not-enough-against-its-two
+RUN | $T/op | buyn-100 | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 0 | three-tenths-is
+CASE    | two-computer-players-each-get-a-company
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 2\nBIDS | 0\nDEMAND | 0\nCASH | 100000000\nPRICES | 13\n
+MKDIR   | state
+RUN | $T/op | new | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | bot-2 starts Bot-2 Holding Company (BOT2) and is its chief executive. | the-second-too
+CASE    | at-a-shared-desk-its-two-holdings-count-together-too
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+MKDIR   | state
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 0\nBIDS | 0\nDEMAND | 0\nEVENTS | 0\nCASH | 100000000\nPRICES | 13\n
+RUN | $T/op | tsuhum | $T | $T | 2
+RUN | $T/op | tsubots | $T | $T | 1
+RUN | $T/op | new | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | bot-1 starts Bot-1 Holding Company (BOT1) and is its chief executive. | it-founds-one-here-as-well
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | buyn-200 | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 3 | a-fifth-is-not-enough-against-its-two
+RUN | $T/op | buyn-100 | $T
+RUN | $T/op | mgt-elect | $T
+EXPECT_EXIT | 0 | three-tenths-is

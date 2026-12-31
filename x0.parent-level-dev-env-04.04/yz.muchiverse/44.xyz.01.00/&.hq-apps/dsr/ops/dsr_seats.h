@@ -54,11 +54,14 @@ static const char *dsr_pname(const Dsr *d, int k) { return d->pname[k][0] ? d->p
 /* a holder's slot: a computer player, or somebody who is not at the desk */
 static const char *dsr_slotname(const Dsr *d, int b) { static char t[16][12]; static int n; if (b >= DSR_NPC) return dsr_pname(d, b - DSR_NPC); n = (n + 1) % 16; snprintf(t[n], sizeof t[n], "bot-%d", b + 1); return t[n]; }
 
+static long long dsr_botgroup(const Dsr *d, int j);      /* dsr_core.h */
+
 /* ---- control among several people: each one's stock and that of the companies each holds directly, one against the other */
 static long long dsr_holds(const Dsr *d, const DsrCo *c, int k) { return k == d->seat ? c->held : c->bot[dsr_slot(k)]; }
 static int dsr_firsthand(const Dsr *d, const DsrCo *c, int k) {
     long long mine = dsr_holds(d, c, k); if (c->kind == 3 || c->shares <= 0 || mine * 100 < c->shares * 20) return 0;
     for (int b = 0; b < DSR_NPC; b++) if (c->bot[b] >= mine) return 0;
+    if (dsr_botgroup(d, (int)(c - d->co)) >= mine) return 0;
     for (int j = 0; j < d->hum; j++) if (j != k && dsr_holds(d, c, j) >= mine) return 0;
     return 1; }
 static long long dsr_reach(const Dsr *d, int j, int k) {
@@ -69,6 +72,7 @@ static int dsr_controls(const Dsr *d, int j, int k) {
     const DsrCo *c = &d->co[j]; if (c->kind == 3 || c->shares <= 0) return 0;
     long long mine = dsr_reach(d, j, k); if (mine * 100 < c->shares * 20) return 0;
     for (int b = 0; b < DSR_NPC; b++) if (c->bot[b] >= mine) return 0;
+    if (dsr_botgroup(d, j) >= mine) return 0;
     for (int o = 0; o < d->hum; o++) if (o != k && dsr_reach(d, j, o) >= mine) return 0;
     return 1; }
 static int dsr_control(const Dsr *d, const DsrCo *c);

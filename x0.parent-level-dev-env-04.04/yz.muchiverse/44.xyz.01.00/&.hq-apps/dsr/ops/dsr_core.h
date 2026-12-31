@@ -84,6 +84,7 @@ typedef struct {
     int hum, seat, guest, hold, onwas, bid_seat, ad_seat, eshift, su_hum, iced; long long called; char pname[DSR_SEATS][24], su_name[DSR_SEATS][24]; struct DsrSeat *seats;      /* people at the desk, who sits there, the notice of a new turn, and the choice for the next game (dsr_seats.h) */
     int iq_seen, hasprev, played, qdel[2], ixf; long long ixhi;      /* assessment read; a company was picked before this one; anything done since New; the last two taken off the quotes list; index splits */
     /* running companies (dsr_corp.h): months of the last extra dividend, restructuring and dismissal, reserve added in a quarter, when a company became an 80% subsidiary, bonds sold for cash, suits running, and how bad your name is */
+    int bco[DSR_NPC]; long long bco_at[DSR_NPC]; /* each computer player's own holding company and 1, and the month it was founded (rule 13) */
     int bkarma[DSR_NPC]; /* each computer player's bad karma (rule 12, dsr_dirt.h) */
     int rum_pend;      /* the company of your last rumor and 1, until the month ends (dsr_dirt.h) */
     int karma, bond_new[DSR_MAX]; long long bond_due[DSR_MAX]; int er_n; char er_ind[DSR_NIND][20]; long long er_iv[DSR_NIND]; long long xdiv_at[DSR_MAX], rs_at[DSR_MAX], fire_at[DSR_MAX], fire_due[DSR_MAX], rsv_q[DSR_MAX], rsv_sum[DSR_MAX], s80[DSR_MAX], bond_at[DSR_MAX], bond_spr[DSR_MAX]; short suit_till[DSR_MAX + 1][DSR_MAX];
@@ -122,11 +123,15 @@ static int dsr_find(const Dsr *d, const char *tick) { for (int i = 0; i < d->n; 
 static long long dsr_cost(const Dsr *d, long long qty, long long cents) { return qty * cents + qty * cents * d->fee / 1000; }
 static long long dsr_proceeds(const Dsr *d, long long qty, long long cents) { return qty * cents - qty * cents * d->fee / 1000; }
 static int dsr_direct(const DsrCo *c, long long mine);
+/* rule 13: the most stock of company j that one computer player has, in its own hands and in its holding company's */
+static long long dsr_botgroup(const Dsr *d, int j) { long long top = 0; if (d->rules < 13) return 0;
+    for (int b = 0; b < DSR_NPC; b++) if (d->bco[b] && d->bco[b] - 1 != j) { long long v = d->co[j].bot[b] + d->co[d->bco[b] - 1].own[j]; if (v > top) top = v; }
+    return top; }
 static int dsr_control(const Dsr *d, const DsrCo *c) {      /* your stock plus what companies you control hold */
     if (d->hum > 1) return dsr_controls(d, (int)(c - d->co), d->seat);
     long long mine = c->held; int j = (int)(c - d->co);
-    for (int i = 0; i < d->n; i++) if (i != j && d->co[i].own[j] && dsr_direct(&d->co[i], d->co[i].held)) mine += d->co[i].own[j];
-    return dsr_direct(c, mine); }
+    for (int i = 0; i < d->n; i++) if (i != j && d->co[i].own[j] && dsr_direct(&d->co[i], d->co[i].held) && dsr_botgroup(d, i) < d->co[i].held) mine += d->co[i].own[j];
+    return dsr_direct(c, mine) && dsr_botgroup(d, j) < mine; }
 static int dsr_direct(const DsrCo *c, long long mine) { if (c->kind == 3 || c->shares <= 0 || mine * 100 < c->shares * 20) return 0;      /* the game help: 20% controls, unless another holds as much */
     for (int b = 0; b < (int)(sizeof(c->bot) / sizeof(c->bot[0])); b++) if (c->bot[b] >= mine) return 0;      /* against all you control, direct or through companies */
     return 1; }
@@ -591,9 +596,11 @@ static long long dsr_botheld(const DsrCo *c) { long long v = c->corp; for (int b
    anything priced a fifth above book, then buys one lot of the lowest price-to-book company that is at or below book. */
 static long long or_sell(const Dsr *d, const DsrCo *c, long long q, int kind, long long *after);      /* dsr_orders.h */
 static long long or_open(const Dsr *d, const DsrCo *c, long long q); static long long or_half(const DsrCo *c, long long bp, long long px); static long long or_bp(const DsrCo *c, long long q); static long long or_cost(const Dsr *d, long long q, long long px);
+static void dsr_botco(Dsr *d, int b);      /* dsr_botco.h */
 static void dsr_bots(Dsr *d) {
     for (int b = 0; b < d->nbots && b < DSR_BOTS; b++) {
-        for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!dsr_halted(d, i) && c->bot[b] >= d->lot && c->price * 100 > dsr_value(c) * (120 + 15 * b)) { c->bot[b] -= d->lot; if (d->rules >= 10) { long long to, px = or_sell(d, c, d->lot, 1, &to); d->bcash[b] += d->lot * px; c->price = to; } else d->bcash[b] += dsr_proceeds(d, d->lot, c->price); break; } }
+        if (d->rules >= 13 && b < DSR_NPC) dsr_botco(d, b);
+        for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i]; if (!dsr_halted(d, i) && !(b < DSR_NPC && d->bco[b] == i + 1) && c->bot[b] >= d->lot && c->price * 100 > dsr_value(c) * (120 + 15 * b)) { c->bot[b] -= d->lot; if (d->rules >= 10) { long long to, px = or_sell(d, c, d->lot, 1, &to); d->bcash[b] += d->lot * px; c->price = to; } else d->bcash[b] += dsr_proceeds(d, d->lot, c->price); break; } }
         int best = -1, taken[DSR_BOTS], nt = 0;      /* ours: each rival has its own taste (the next cheapest, and holds longer), so they are not copies */
         for (int k = 0; k <= b; k++) { best = -1;
             for (int i = 0; i < d->n; i++) { const DsrCo *c = &d->co[i]; int t = 0; while (t < nt && taken[t] != i) t++;

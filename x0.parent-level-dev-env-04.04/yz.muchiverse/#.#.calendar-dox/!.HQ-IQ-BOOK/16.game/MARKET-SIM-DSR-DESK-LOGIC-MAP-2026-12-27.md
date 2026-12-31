@@ -334,3 +334,5 @@ Added 2026-12-30, rule 10 (new games): the confirm windows of Buy, Sell, Sell St
 Added 2026-12-30, rule 11 (new games): Other Trans, Spread Rumors and Harassing Lawsuit keep their windows (`krum`, `krumy`, `ksuit`, `ksuitn`, `ksuity`); what follows a rumor comes with the month's end as headlines (`dirt_month` in `dsr_dirt.h`). A second rumor is refused until then, and a second suit against the same company until the first is over.
 
 Added 2026-12-30, rule 12 (new games): rumors and suits the computer players start come with the month's end as headlines, with no window of their own (`dirt_rivals` in `dsr_dirt.h`).
+
+Added 2026-12-30, rule 13 (new games): each computer player's turn may found or run its own holding company (`dsr_botco` in `dsr_botco.h`, called from `dsr_bots`). Its company is not for sale: nobody else holds a share.
