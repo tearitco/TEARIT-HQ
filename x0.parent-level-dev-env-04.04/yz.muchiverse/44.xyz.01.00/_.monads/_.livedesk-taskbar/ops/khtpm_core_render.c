@@ -11210,6 +11210,12 @@ static void dispatch(const char *action) {
      * no X button is drawn and a CLOSE action is ignored. */
     if (strcmp(action, "CLOSE") == 0) {
         if (g_window && elem_has_class(g_window, "no-close")) return;
+        /* opt-in (window class confirm-close): ask first (JB 2026-12-30: "sure? just in case") */
+        if (g_window && elem_has_class(g_window, "confirm-close") && !g_confirm_action[0]) {
+            snprintf(g_confirm_text, sizeof(g_confirm_text), "Sure? Click X again to close.");
+            snprintf(g_confirm_action, sizeof(g_confirm_action), "CLOSE_NOW");
+            redraw(); return;
+        }
         g_quit = 1; return;
     }
     /* REAL, NEW 2026-09-01 - the sidebar+panel chrome "!" button (see
@@ -14006,6 +14012,7 @@ static void handle_key(KeySym ks, char ch) {
         int yes = (ks == XK_Return || ks == XK_KP_Enter || ch == 13 || ch == 'y' || ch == 'Y');
         snprintf(act, sizeof(act), "%s", g_confirm_action);
         g_confirm_action[0] = 0; g_confirm_text[0] = 0;
+        if (yes && !strcmp(act, "CLOSE_NOW")) { g_quit = 1; return; }
         if (yes) dispatch_no_quit(act);
         redraw();
         return;
@@ -16572,7 +16579,15 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         }
     }
     if (ev->type == ClientMessage && (Atom)ev->xclient.data.l[0] == wm_delete) {
-        g_quit = 1;
+        dispatch("CLOSE");   /* the same question for Alt+F4 and the desktop's close */
+        return;
+    }
+    /* the close question answers to the mouse: X again = yes, any other click = no */
+    if (ev->type == ButtonPress && ev->xbutton.button == Button1 && !strcmp(g_confirm_action, "CLOSE_NOW")) {
+        Elem *x = g_default_close_elem;
+        int on_x = x && ev->xbutton.x >= x->x && ev->xbutton.x < x->x + x->w && ev->xbutton.y >= x->y && ev->xbutton.y < x->y + x->h;
+        g_confirm_action[0] = 0; g_confirm_text[0] = 0;
+        if (on_x) g_quit = 1; else redraw();
         return;
     }
     /* REAL FIX 2026-08-29 - in-process rmmv armed-brush click capture,
