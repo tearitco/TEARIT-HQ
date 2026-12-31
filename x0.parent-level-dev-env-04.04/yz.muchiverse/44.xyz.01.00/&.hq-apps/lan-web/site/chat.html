@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Live room</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="nav"><a href="index.html">Home</a> - <a href="chat.html">Live room</a> - <a href="house.html">From the house</a></div>
+<h1>Live room</h1>
+<div class="card">
+<p><input id="name" name="name" type="text" placeholder="Your name" maxlength="24"> <button id="join">Join</button></p>
+<p id="status">Type a name, then press Enter.</p>
+<p id="count">People here: 0</p>
+</div>
+<div id="log"></div>
+<p><input id="text" name="text" type="text" placeholder="Your message" maxlength="200"> <button id="send">Send</button></p>
+<p class="dim">The last 20 lines are remembered until the server stops. Your name is remembered by your own browser.</p>
+<script src="chat.js"></script>
+</body>
+</html>

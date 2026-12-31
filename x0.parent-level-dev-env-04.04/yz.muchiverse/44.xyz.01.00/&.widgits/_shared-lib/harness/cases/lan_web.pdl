@@ -1,0 +1,144 @@
+# lan_web (2026-12-30): the house's home-network web server: serves one folder, refuses the rest, keeps its limits, and two visitors can talk in the room.
+# Everything runs on 127.0.0.1, on a free port, under $T. Needs gcc, curl and openssl headers.
+RESULTS | ../results/lan_web.txt
+CASE | build
+SCRATCH |
+COPY | &.hq-apps/lan-web/ops/lan_web_op.c | server.c
+COPY | &.widgits/_shared-lib/harness/ops/lan_ws_client.c | client.c
+COPYDIR | &.hq-apps/lan-web/site | s/site
+RUN | cc | -O1 | -Wall | -Wextra | -Werror | -o | server | server.c | -lcrypto
+EXPECT_EXIT | 0 | server-builds
+RUN | cc | -O1 | -Wall | -Wextra | -Werror | -o | client | client.c
+EXPECT_EXIT | 0 | client-builds
+# things that must never come out: a secret beside the site, a symlink to it, a dot file, a wallet, a key, a folder with no index
+WRITE | s/secret.html | TOPSECRET\n
+WRITE | s/outside/secret.html | TOPSECRET\n
+WRITE | s/site/.hidden.html | TOPSECRET\n
+WRITE | s/site/wallets/w.txt | TOPSECRET\n
+WRITE | s/site/xyzfs/u.txt | TOPSECRET\n
+WRITE | s/site/id.key | TOPSECRET\n
+WRITE | s/site/server.pem | TOPSECRET\n
+WRITE | s/site/data.pdl | TOPSECRET\n
+WRITE | s/site/sub/page.html | subpage\n
+RUN | ln | -s | ../secret.html | s/site/link.html
+RUN | ln | -s | ../outside | s/site/linkdir
+RUN | truncate | -s | 3000000 | s/site/huge.txt
+
+CASE | address
+RUN | timeout | 5 | ./server | s/site | 0.0.0.0 | 0
+EXPECT_EXIT | 2 | any-address-refused
+RUN | timeout | 5 | ./server | s/site | 8.8.8.8 | 0
+EXPECT_EXIT | 2 | public-address-refused
+RUN | timeout | 5 | ./server | s/site | 172.32.0.1 | 0
+EXPECT_EXIT | 2 | just-outside-private-refused
+RUN | timeout | 5 | ./server | s/site/xyzfs | 127.0.0.1 | 0
+EXPECT_EXIT | 2 | site-under-xyzfs-refused
+RUN | timeout | 5 | ./server | s/site/wallets | 127.0.0.1 | 0
+EXPECT_EXIT | 2 | site-under-wallets-refused
+MKDIR | s/.keys/site
+WRITE | s/.keys/site/index.html | x\n
+RUN | timeout | 5 | ./server | s/.keys/site | 127.0.0.1 | 0
+EXPECT_EXIT | 2 | site-under-dot-keys-refused
+
+CASE | serve
+SPAWN | S | ./server | s/site | 127.0.0.1 | 0 | --port-file | port | --log | web.log | --for | 120
+WAIT_HAS | web.log | start 127.0.0.1: | 15000 | server-started
+SLEEP | 200
+RUN | cat | port
+CAPTURE | P
+ENV | U | http://127.0.0.1:$P
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/
+EXPECT_OUT | HTTP/1.1 200 | home-200
+EXPECT_OUT | Our house, our internet | home-is-index
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/chat.js
+EXPECT_OUT | text/javascript | script-type
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/sub/page.html?x=1
+EXPECT_OUT | subpage | subfolder-and-query
+RUN | curl | -s | -m | 5 | http://localhost:$P/house.html
+EXPECT_OUT | </html> | localhost-name-accepted
+RUN | curl | -s | -I | -m | 5 | http://127.0.0.1:$P/index.html
+EXPECT_OUT | Content-Length | head-works
+EXPECT_OUT_LACKS | <html | head-has-no-body
+
+CASE | refuse
+RUN | curl | -s | -i | -m | 5 | --path-as-is | http://127.0.0.1:$P/../secret.html
+EXPECT_OUT_LACKS | TOPSECRET | dotdot-hidden
+EXPECT_OUT | HTTP/1.1 404 | dotdot-404
+RUN | curl | -s | -i | -m | 5 | --path-as-is | http://127.0.0.1:$P/sub/../../secret.html
+EXPECT_OUT_LACKS | TOPSECRET | deep-dotdot-hidden
+RUN | curl | -s | -i | -m | 5 | --path-as-is | http://127.0.0.1:$P/%2e%2e/secret.html
+EXPECT_OUT_LACKS | TOPSECRET | encoded-dots-hidden
+EXPECT_OUT | HTTP/1.1 400 | encoded-dots-400
+RUN | curl | -s | -i | -m | 5 | --path-as-is | http://127.0.0.1:$P/..%2fsecret.html
+EXPECT_OUT | HTTP/1.1 400 | encoded-slash-400
+RUN | curl | -s | -i | -m | 5 | --path-as-is | http://127.0.0.1:$P//etc/hostname
+EXPECT_OUT | HTTP/1.1 404 | double-slash-404
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/link.html
+EXPECT_OUT_LACKS | TOPSECRET | symlink-file-hidden
+EXPECT_OUT | HTTP/1.1 404 | symlink-file-404
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/linkdir/secret.html
+EXPECT_OUT_LACKS | TOPSECRET | symlink-folder-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/.hidden.html
+EXPECT_OUT_LACKS | TOPSECRET | dot-file-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/wallets/w.txt
+EXPECT_OUT_LACKS | TOPSECRET | wallet-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/xyzfs/u.txt
+EXPECT_OUT_LACKS | TOPSECRET | xyzfs-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/id.key
+EXPECT_OUT_LACKS | TOPSECRET | key-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/server.pem
+EXPECT_OUT_LACKS | TOPSECRET | pem-hidden
+RUN | curl | -s | -m | 5 | http://127.0.0.1:$P/data.pdl
+EXPECT_OUT_LACKS | TOPSECRET | unlisted-type-hidden
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/sub/
+EXPECT_OUT | HTTP/1.1 404 | no-directory-listing
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/huge.txt
+EXPECT_OUT | HTTP/1.1 413 | big-file-refused
+RUN | curl | -s | -i | -m | 5 | -X | DELETE | http://127.0.0.1:$P/index.html
+EXPECT_OUT | HTTP/1.1 405 | delete-refused
+RUN | curl | -s | -i | -m | 5 | -d | a=1 | http://127.0.0.1:$P/index.html
+EXPECT_OUT | HTTP/1.1 405 | post-refused
+RUN | curl | -s | -i | -m | 5 | -X | GET | -d | a=1 | http://127.0.0.1:$P/index.html
+EXPECT_OUT | HTTP/1.1 413 | body-refused
+RUN | curl | -s | -i | -m | 5 | -H | Host: evil.example | http://127.0.0.1:$P/
+EXPECT_OUT | HTTP/1.1 421 | other-host-name-refused
+RUN | sh | -c | curl -s -i -m 5 -H "X-Long: $(head -c 5000 /dev/zero \p tr '\0' a)" $U/
+EXPECT_OUT | HTTP/1.1 431 | long-request-refused
+
+CASE | room
+RUN | ./client | 127.0.0.1 | $P | open:A | send:A:NAlice | wait:300 | send:A:Mbefore-Bob | wait:300 | open:B | send:B:NBob | wait:300 | send:A:Mhello-Bob | wait:300 | send:B:Mhi\tAlice | wait:300 | close:B | wait:300
+EXPECT_OUT | A status=101 accept=ok | handshake
+EXPECT_OUT | B< MAlice~before-Bob | late-visitor-gets-history
+EXPECT_OUT | A< JBob | join-announced
+EXPECT_OUT | A< C2 | count-two
+EXPECT_OUT | B< MAlice~hello-Bob | b-hears-a
+EXPECT_OUT | A< MBob~hi Alice | a-hears-b-and-tab-is-cleaned
+EXPECT_OUT | A< LBob | leave-announced
+RUN | ./client | 127.0.0.1 | $P | open:A:http://evil.example
+EXPECT_OUT | A status=403 | other-site-websocket-refused
+RUN | ./client | 127.0.0.1 | $P | open:A | send:A:Mno-name-yet | wait:300 | send:A:NFlo | wait:300 | flood:A:30 | wait:300 | big:A:600 | wait:300
+EXPECT_OUT_LACKS | no-name-yet | unnamed-cannot-talk
+EXPECT_OUT | A< Eslow down | flood-slowed
+EXPECT_OUT | A closed code=1009 | big-message-closes
+
+CASE | limits
+RUN | ./client | 127.0.0.1 | $P | idle:I
+EXPECT_OUT | I dropped on-time | idle-connection-dropped-near-10s
+RUN | ./client | 127.0.0.1 | $P | hold:12 | open:A
+EXPECT_OUT | A status=0 | thirteenth-connection-turned-away
+SLEEP | 300
+RUN | curl | -s | -i | -m | 5 | http://127.0.0.1:$P/
+EXPECT_OUT | HTTP/1.1 200 | serves-again-after
+EXPECT_ALIVE | $S | still-running
+RUN | sh | -c | for i in $(seq 1 1200); do echo url = $U/no-such-page-to-fill-the-log-up-$i.html; done > many.cfg; curl -s -o /dev/null -m 60 -K many.cfg
+EXPECT_EXISTS | web.log.1 | log-rolled-over
+RUN | stat | -c | %s | web.log
+CAPTURE | SIZE
+EXPECT_LE | $SIZE | 66000 | log-capped
+EXPECT_LACKS | web.log | Alice | log-has-no-names
+EXPECT_LACKS | web.log | hello-Bob | log-has-no-messages
+
+CASE | stop
+RUN | sh | -c | kill $S && sleep 0.5 && ! curl -s -m 3 $U/
+EXPECT_EXIT | 0 | stops-on-signal
+CLEAN |

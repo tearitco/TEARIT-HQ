@@ -1,0 +1,5 @@
+# lan_web.pal - pal harness for cases/lan_web.pdl (home-network web server: serving, refusals, limits, two visitors). Read results/lan_web.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/lan_web.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/lan_web.pdl
+exec ./ops/+x/harness_bank_op.+x cases/lan_web.pdl
+halt
