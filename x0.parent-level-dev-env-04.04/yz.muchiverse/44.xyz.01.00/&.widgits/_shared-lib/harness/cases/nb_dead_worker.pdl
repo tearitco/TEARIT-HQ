@@ -1,0 +1,32 @@
+# nb_dead_worker (2026-12-30): when the page worker dies, the manager must notice and go quiet. Before the fix it read end-of-stream as an empty frame and
+# span at a full core, flooding its log, until the 180 s load wall. The page is a local file; the worker is a stand-in that exits on the first command.
+RESULTS | ../results/nb_dead_worker.txt
+CASE | dead
+SCRATCH |
+MKDIR | h/&.hq-apps/network/ops/+x
+COPY | &.hq-apps/network/network_browser_manager.c | m/network_browser_manager.c
+COPY | &.hq-apps/network/nb_dom.c | m/nb_dom.c
+COPY | &.hq-apps/network/nb_dom.h | m/nb_dom.h
+COPY | &.hq-apps/network/nb_named_entities.inc | m/nb_named_entities.inc
+COPY | &.widgits/_shared-lib/harness/ops/nb_dead_worker.c | dead.c
+COPY | &.widgits/_shared-lib/harness/ops/tree_meter_op.c | meter.c
+RUN | cc | -std=c11 | -O1 | -w | -o | mgr | m/network_browser_manager.c | m/nb_dom.c
+EXPECT_EXIT | 0 | manager-builds
+RUN | cc | -O1 | -w | -o | h/&.hq-apps/network/ops/+x/nb_js_worker.+x | dead.c
+EXPECT_EXIT | 0 | dead-worker-builds
+RUN | cc | -O2 | -o | meter | meter.c
+EXPECT_EXIT | 0 | meter-builds
+WRITE | page.html | <html><head><title>T</title></head><body><p>hello</p><script>var a=1;</script></body></html>
+MKDIR | h/#.desktop
+SPAWN | M | sh | -c | exec ./mgr "$T/h" >"$T/mgr.log" 2>&1
+SLEEP | 800
+WRITE | h/#.desktop/network_browser_request.txt | go:file://$T/page.html
+SLEEP | 2000
+RUN | ./meter | $M | 4 | cpu.txt
+EXPECT_ALIVE | $M | manager-still-running
+EXPECT_HAS | mgr.log | worker_load called | the-worker-was-asked-to-load
+RUN | awk | /^TOTAL/{split($2,a,"="); print (a[2] < 1.0) ? "QUIET" : "SPINNING " a[2]} | cpu.txt
+EXPECT_OUT | QUIET | under-1-cpu-second-in-4-seconds
+RUN | sh | -c | test $(wc -c < mgr.log) -lt 100000 && echo SMALL \p\p echo BIG $(wc -c < mgr.log)
+EXPECT_OUT | SMALL | log-stays-small
+CLEAN |

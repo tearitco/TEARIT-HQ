@@ -38,7 +38,15 @@ int main(int argc, char **argv) {
          * NB_RECV_SHUTDOWN still ends the loop exactly as before; a budget
          * timeout is not an exit, it is a tick that is due. */
         int why = NB_RECV_SHUTDOWN;
-        if (!recv_frame_ex(tick_wait_ms(), &why)) {
+        int wait_ms = tick_wait_ms();
+        if (g_live_ctx && ws_active() && g_pb < 0) {
+            /* sleep on stdin AND the page's sockets; a message runs the page now, not at the next timer */
+            int stdin_ready = ws_wait(wait_ms);
+            ws_pump(g_live_ctx);
+            if (!stdin_ready) { if (g_tick_cap_ms > 0) tick_slice(); continue; }
+            wait_ms = -1;
+        }
+        if (!recv_frame_ex(wait_ms, &why)) {
             if (why == NB_RECV_SHUTDOWN) break;
             tick_slice();
             continue;

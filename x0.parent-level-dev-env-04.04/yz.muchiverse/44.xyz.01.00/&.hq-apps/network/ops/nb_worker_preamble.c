@@ -24,6 +24,14 @@
 #include <execinfo.h>   /* NB_CRASH_BT: fatal-signal backtrace into the worker log */
 #include <time.h>
 #include <sys/random.h>  /* getrandom(2) for nb_rand_bytes (crypto entropy) */
+#include <sys/socket.h>  /* WebSocket: nb_worker_websocket.c */
+#include <netdb.h>
+#include <arpa/inet.h>
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+#include <openssl/rand.h>
+#include <openssl/evp.h>
+#include <openssl/x509v3.h>
 #include <errno.h>       /* EINTR in nb_rand_bytes' getrandom loop */
 #include "../nb_css.h"
 #include "../nb_dom.h"

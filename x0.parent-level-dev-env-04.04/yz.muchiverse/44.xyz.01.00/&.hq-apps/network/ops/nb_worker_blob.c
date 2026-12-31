@@ -33,10 +33,36 @@ static JSValue nb_promise_resolve(JSContext *ctx, JSValue val) {
  * fabricated buffer, which is what a page reading bytes would mis-handle.
  * Installed PER INSTANCE, like slice: the constructor returns a plain object,
  * so nothing on Blob.prototype is reachable from an instance. */
+/* Binary parts (2026-12-30): an ArrayBuffer or a view used to be stored as its ToString ("[object ArrayBuffer]"). A blob with a binary part keeps the exact
+ * bytes in __nb_ab; arrayBuffer(), slice() and size read that. All-string blobs are as before. 1 = `v` is binary and *p, *n point at its bytes. */
+static int nb_blob_binary(JSContext *ctx, JSValueConst v, const uint8_t **p, size_t *n) {
+    if (!JS_IsObject(v)) return 0;
+    uint8_t *b = JS_GetArrayBuffer(ctx, n, v);
+    if (b) { *p = b; return 1; }
+    JS_FreeValue(ctx, JS_GetException(ctx));
+    JSValue ab = JS_GetPropertyStr(ctx, v, "__nb_ab");
+    if (!JS_IsUndefined(ab)) { b = JS_GetArrayBuffer(ctx, n, ab); JS_FreeValue(ctx, ab); if (!b) return 0; *p = b; return 1; }
+    ab = JS_GetPropertyStr(ctx, v, "buffer");
+    if (!JS_IsObject(ab)) { JS_FreeValue(ctx, ab); return 0; }
+    size_t total = 0; b = JS_GetArrayBuffer(ctx, &total, ab); JS_FreeValue(ctx, ab);
+    if (!b) { JS_FreeValue(ctx, JS_GetException(ctx)); return 0; }
+    uint32_t off = 0, len = 0;
+    JSValue o = JS_GetPropertyStr(ctx, v, "byteOffset"), l = JS_GetPropertyStr(ctx, v, "byteLength");
+    JS_ToUint32(ctx, &off, o); JS_ToUint32(ctx, &len, l); JS_FreeValue(ctx, o); JS_FreeValue(ctx, l);
+    if ((size_t)off + len > total) return 0;
+    *p = b + off; *n = len; return 1;
+}
 static JSValue nb_blob_text(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     return nb_promise_resolve(ctx, nb_blob_bytes(ctx, this_val));
 }
 static JSValue nb_blob_arraybuffer(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    JSValue raw = JS_GetPropertyStr(ctx, this_val, "__nb_ab");
+    if (!JS_IsUndefined(raw)) {
+        size_t rn = 0; uint8_t *rp = JS_GetArrayBuffer(ctx, &rn, raw);
+        JSValue copy = JS_NewArrayBufferCopy(ctx, rp ? rp : (const uint8_t *)"", rp ? rn : 0);
+        JS_FreeValue(ctx, raw);
+        return nb_promise_resolve(ctx, copy);
+    }
     JSValue b = nb_blob_bytes(ctx, this_val);
     size_t n = 0;
     const char *s = JS_ToCStringLen(ctx, &n, b);
@@ -66,6 +92,21 @@ static JSValue nb_blob_slice(JSContext *ctx, JSValueConst this_val, int argc, JS
         if (!JS_IsUndefined(t)) JS_SetPropertyStr(ctx, out, "type", t);
         else JS_FreeValue(ctx, t);
     }
+    {
+        JSValue raw = JS_GetPropertyStr(ctx, this_val, "__nb_ab");
+        if (!JS_IsUndefined(raw)) {
+            size_t rn = 0; uint8_t *rp = JS_GetArrayBuffer(ctx, &rn, raw);
+            int32_t ra = 0, rz = (int32_t)rn;
+            if (argc > 0) JS_ToInt32(ctx, &ra, argv[0]);
+            if (argc > 1) JS_ToInt32(ctx, &rz, argv[1]);
+            if (ra < 0) ra += (int32_t)rn;
+            if (rz < 0) rz += (int32_t)rn;
+            if (ra < 0) ra = 0; if (rz > (int32_t)rn) rz = (int32_t)rn; if (rz < ra) rz = ra;
+            JS_SetPropertyStr(ctx, out, "__nb_ab", JS_NewArrayBufferCopy(ctx, rp ? rp + ra : (const uint8_t *)"", rp ? (size_t)(rz - ra) : 0));
+            JS_SetPropertyStr(ctx, out, "size", JS_NewInt64(ctx, (int64_t)(rz - ra)));
+        }
+        JS_FreeValue(ctx, raw);
+    }
     if (s) JS_FreeCString(ctx, s);
     JS_FreeValue(ctx, b);
     return out;
@@ -74,12 +115,20 @@ static JSValue nb_blob_from_parts(JSContext *ctx, JSValueConst this_val, int arg
     JSValue out = JS_NewObject(ctx);
     JSValue parts_out = JS_NewArray(ctx);
     uint32_t o = 0;
+    uint8_t *all = NULL; size_t all_n = 0; int binary = 0;
     if (argc > 0) {
         JSValue parts = JS_GetPropertyStr(ctx, argv[0], "length");
         uint32_t n = 0; JS_ToUint32(ctx, &n, parts); JS_FreeValue(ctx, parts);
         for (uint32_t i = 0; i < n; i++) {
             JSValue el = JS_GetPropertyUint32(ctx, argv[0], i);
-            JSValue es = JS_ToString(ctx, el);
+            const uint8_t *bp = NULL; size_t bn = 0; const char *ts = NULL;
+            int bin = nb_blob_binary(ctx, el, &bp, &bn);
+            if (bin) binary = 1;
+            else { ts = JS_ToCStringLen(ctx, &bn, el); bp = (const uint8_t *)ts; if (!ts) bn = 0; }
+            uint8_t *grown = realloc(all, all_n + bn + 1);
+            if (grown) { all = grown; if (bn) memcpy(all + all_n, bp, bn); all_n += bn; }
+            if (ts) JS_FreeCString(ctx, ts);
+            JSValue es = bin ? JS_NewStringLen(ctx, (const char *)bp, bn) : JS_ToString(ctx, el);
             JS_SetPropertyUint32(ctx, parts_out, o++, es);
             JS_FreeValue(ctx, el);
         }
@@ -99,6 +148,11 @@ static JSValue nb_blob_from_parts(JSContext *ctx, JSValueConst this_val, int arg
         if (cs) JS_FreeCString(ctx, cs);
         JS_SetPropertyStr(ctx, out, "size", JS_NewInt64(ctx, (int64_t)n));
     }
+    if (binary) {
+        JS_SetPropertyStr(ctx, out, "__nb_ab", JS_NewArrayBufferCopy(ctx, all ? all : (const uint8_t *)"", all_n));
+        JS_SetPropertyStr(ctx, out, "size", JS_NewInt64(ctx, (int64_t)all_n));
+    }
+    free(all);
     JS_SetPropertyStr(ctx, out, "slice", JS_NewCFunction(ctx, nb_blob_slice, "slice", 2));
     JS_SetPropertyStr(ctx, out, "text", JS_NewCFunction(ctx, nb_blob_text, "text", 0));
     JS_SetPropertyStr(ctx, out, "arrayBuffer", JS_NewCFunction(ctx, nb_blob_arraybuffer, "arrayBuffer", 0));

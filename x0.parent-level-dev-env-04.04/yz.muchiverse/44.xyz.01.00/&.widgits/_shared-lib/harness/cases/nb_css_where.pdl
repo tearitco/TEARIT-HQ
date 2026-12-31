@@ -1,0 +1,21 @@
+# nb_css_where (2026-12-30): a stylesheet rule with a pseudo-class INSIDE :where() (discord.com/login has them) made match_compound call itself with the
+# same string until the stack was gone: the worker died by SIGSEGV and the window stayed blank. The rule must simply not match; the page must render.
+# Needles are anchored on LOG| and TEXT| (the echoed probe source matched the old needle), and the DOM is in nb_serialize format (the old one never loaded).
+RESULTS | ../results/nb_css_where.txt
+CASE | where
+SCRATCH |
+COPY | &.hq-apps/network/ops/+x/nb_js_worker.+x | w
+COPY | &.hq-apps/network/ops/nb_probe.c | np.c
+RUN | cc | -O1 | -w | -o | np | np.c
+EXPECT_EXIT | 0 | probe-builds
+WRITE | dom.txt | Q\p0\nN\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nD\nN\pbody\p\p\p0\p\p0\p\nD\nN\pp\p\pa\p5\pshown\p0\p\nN\pdiv\p\pgone\p6\phidden\p0\p\nU\nU\nU\n
+WRITE | style.css | p:where(:hover){display:none}\np:where(:not(.b)):where(:focus){display:none}\ndiv:where(.gone){display:none}\n
+WRITE | page.js | console.log('R\pran');
+WRITE | probe.js | console.log('R\palive');
+RUN | ./np | --worker | ./w | --page | page.js | --dom | dom.txt | --css | style.css | --href | https://one.test/ | --probe | probe.js | --console | c.txt | --load-timeout | 20 | --eval-timeout | 20
+EXPECT_EXIT | 0 | worker-answers-after-the-load
+EXPECT_HAS | c.txt | LOG\pR alive | worker-still-alive
+EXPECT_OUT | TEXT\pshown | unmatched-rule-leaves-text-shown
+EXPECT_OUT_LACKS | did not deserialize | the-test-page-really-loaded
+EXPECT_OUT_LACKS | TEXT\phidden | a-matching-where-rule-still-hides
+CLEAN |

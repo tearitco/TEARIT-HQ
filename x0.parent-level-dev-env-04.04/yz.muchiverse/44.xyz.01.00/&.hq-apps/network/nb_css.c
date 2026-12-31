@@ -172,10 +172,13 @@ static int match_compound(const NbNode *el, const char *tok) {
                 }
             }
         }
-        if (changed || strchr(tok, ':')) {
+        if (strcmp(work, tok) != 0) {
             if (!work[0]) return 1;   /* was only pseudos (e.g. :has alone) */
-            return match_compound(el, work);
+            return match_compound(el, work);   /* strictly shorter than tok, so this ends */
         }
+        /* 2026-12-30: a pseudo we cannot evaluate (":hover" inside :where) does not match. It used to recurse on the same string until the
+         * stack was gone (case nb_css_where). */
+        if (strchr(tok, ':')) return 0;
     }
     char clean[192];
     size_t cl = 0;

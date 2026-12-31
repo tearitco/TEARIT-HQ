@@ -383,16 +383,9 @@ static JSValue push_node(JSContext *ctx, NbNode *n);
 /* document.cookie setter binding extracted (Phase 1, single-TU include). */
 #include "nb_worker_dom_cookie_set.c"
 
-/* localStorage/sessionStorage state extracted (Phase 1, single-TU include). */
-#include "nb_worker_storage_state.c"
-/* localStorage jar/path/encoding helpers extracted (Phase 1, single-TU include). */
-#include "nb_worker_storage_jar_helpers.c"
-
 /* localStorage implementation helpers extracted (Phase 1, single-TU include). */
 #include "nb_worker_localstorage.c"
 
-/* sessionStorage implementation helpers extracted (Phase 1, single-TU include). */
-#include "nb_worker_sessionstorage.c"
 /* DOM class hierarchy notes extracted (Phase 1, single-TU include). */
 #include "nb_worker_dom_class_hierarchy_notes.c"
 /* DOM class noop constructor helper extracted (Phase 1, single-TU include). */
@@ -757,6 +750,8 @@ static double nb_ctx_num(JSContext *ctx, JSValueConst o, const char *k, double d
 /* Tick loop state and notes extracted (Phase 1, single-TU include). */
 #include "nb_worker_tick_loop_state.c"
 /* Tick loop frame/wait helpers extracted (Phase 1, single-TU include). */
+/* real WebSocket: sockets, TLS, framing and the page class (single-TU include) */
+#include "nb_worker_websocket.c"
 #include "nb_worker_tick_helpers.c"
 
 /* Main event loop drain helper extracted (Phase 1, single-TU include). */

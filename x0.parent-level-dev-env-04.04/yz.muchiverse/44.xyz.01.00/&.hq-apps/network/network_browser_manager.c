@@ -3163,7 +3163,7 @@ static int worker_recv_line_to(char *out, size_t cap, int timeout_ms) {
         else {
             ssize_t rr = read(g_worker_fd, &c, 1);
             if (rr < 0 && errno == EINTR) continue;
-            if (rr != 1) break;
+            if (rr != 1) return 0;   /* 2026-12-30: end of stream = the worker is gone. It used to read as an empty frame, and the caller retried at a full core (case nb_dead_worker). */
         }
         if (c == '\n') break;
         if (i < sizeof(lb) - 1) lb[i++] = c;
@@ -3333,6 +3333,9 @@ static void worker_spawn(void) {
         setenv("NB_COOKIES_FILE", jar, 1);
         snprintf(jar, sizeof(jar), "%s/#.desktop/nb_localstorage.txt", g_house);
         setenv("NB_LOCALSTORAGE_FILE", jar, 1);
+        /* 2026-12-30: localStorage per origin, in a private folder that ignores itself in git (it will hold sign-in tokens) */
+        snprintf(jar, sizeof(jar), "%s/#.desktop/nb_private/storage", g_house);
+        setenv("NB_STORAGE_DIR", jar, 1);
         snprintf(jar, sizeof(jar), "%s/#.desktop/nb_curl_cookies.txt", g_house);
         setenv("NB_CURL_COOKIES_FILE", jar, 1);
         /* devtools console EVAL: the worker streams console.* lines (and

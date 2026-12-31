@@ -23,6 +23,7 @@ static void dom_teardown(void) {
  * the success path so an eval:<js> snippet can run against the page; this
  * helper is the disciplined cleanup for the next LOAD, errors and QUIT. */
 static void live_teardown(void) {
+    ws_reset();   /* sockets die with the page */
     nb_canvas_reset();   /* page-local raster buffers die with the page */
 #ifdef NB_HAVE_GLES
     nb_gl_end_all();     /* EGL surfaces cannot outlive the page */

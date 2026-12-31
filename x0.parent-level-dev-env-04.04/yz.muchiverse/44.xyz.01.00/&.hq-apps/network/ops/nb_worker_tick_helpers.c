@@ -47,7 +47,8 @@ static int tick_slice(void) {
     uint64_t now = now_ms();
     uint64_t due = timer_min_due();
     int jobs = JS_IsJobPending(JS_GetRuntime(g_live_ctx));
-    if ((!due || due > now) && !jobs) return 0;            /* nothing due yet */
+    if ((!due || due > now) && !jobs && !g_ws_dirty) return 0;   /* nothing due, and no socket message ran */
+    g_ws_dirty = 0;
     if (due && due <= now) { run_due_timers(g_live_ctx, now); g_last_tick_ms = now_ms(); }
     drain_jobs(g_live_ctx);
     if (g_pending_err) return 0;

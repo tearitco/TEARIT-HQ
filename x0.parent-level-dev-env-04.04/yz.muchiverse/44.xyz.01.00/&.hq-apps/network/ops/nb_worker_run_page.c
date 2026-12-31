@@ -14,7 +14,7 @@ static void run_page(void) {
     g_nav_emit = !g_cli;
 
     /* rung-6: sessionStorage is per-LOAD — fresh session for this page. */
-    g_ss_count = 0;
+    ss_reset();
 
     /* devtools console EVAL: a previous LOAD may still have its resident
      * heap + DOM alive; tear it down before building this page. */

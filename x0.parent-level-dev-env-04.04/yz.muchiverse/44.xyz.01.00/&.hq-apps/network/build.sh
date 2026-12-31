@@ -82,7 +82,7 @@ if pkg-config --exists icu-i18n 2>/dev/null; then
 fi
 # -rdynamic: NB_CRASH_BT backtraces resolve function names instead of bare
 # addresses (backtrace_symbols_fd uses the dynamic symbol table).
-$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto $GL_LIBS $ICU_LIBS && echo "OK nb_js_worker" || exit 1
+$CC -std=gnu11 -Wall -O2 -D_GNU_SOURCE -DCONFIG_VERSION=\"2026-06-04\" -DNDEBUG -fwrapv -pthread -rdynamic -I"$JSDIR" -I"$SDIR/../../../third_party/wasm3/source" $GL_CFLAGS $ICU_CFLAGS -o "$SDIR/ops/+x/nb_js_worker.+x" "$SDIR/ops/nb_js_worker.c" "$SDIR/nb_dom.c" "$SDIR/nb_css.c" "$JSDIR/quickjs.c" "$JSDIR/cutils.c" "$JSDIR/libregexp.c" "$JSDIR/libunicode.c" "$JSDIR/dtoa.c" "$SDIR/../../../third_party/wasm3/source/libwasm3.a" -lm -lcrypto -lssl -lcrypto $GL_LIBS $ICU_LIBS && echo "OK nb_js_worker" || exit 1
 
 # 2026-12-02: V8 (Node) side-by-side worker launcher for CF/engine A/B.
 # Same framed NB protocol as nb_js_worker.+x; script selected by NB_V8_WORKER_SCRIPT.

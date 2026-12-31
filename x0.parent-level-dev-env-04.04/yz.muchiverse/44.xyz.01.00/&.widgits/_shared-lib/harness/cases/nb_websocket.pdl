@@ -1,0 +1,56 @@
+# nb_websocket (2026-12-30): a page's WebSocket really connects, over TLS, to a LOCAL server: text, binary, fragments, a 70000-byte message, ping/pong, close from the
+# server, an untrusted certificate refused, and an open quiet socket costing (almost) no CPU. Judged on the rows the window would draw (page.state) and on the server's log.
+# Real manager + real worker. Build the worker first (&.hq-apps/network/build.sh). Before the WebSocket was built the page saw readyState 3 and no event at all.
+RESULTS | ../results/nb_websocket.txt
+CASE | ws
+SCRATCH |
+MKDIR | h/&.hq-apps/network/ops/+x
+MKDIR | h/#.desktop
+COPY | &.hq-apps/network/+x/network_browser_manager.+x | mgr
+COPY | &.hq-apps/network/ops/+x/nb_js_worker.+x | h/&.hq-apps/network/ops/+x/nb_js_worker.+x
+COPY | &.widgits/_shared-lib/harness/ops/nb_ws_server.c | server.c
+COPY | &.widgits/_shared-lib/harness/ops/tree_meter_op.c | meter.c
+COPY | &.widgits/_shared-lib/harness/fixtures/nb_ws_page.html | tpl.html
+RUN | cc | -O1 | -w | -o | server | server.c | -lssl | -lcrypto
+EXPECT_EXIT | 0 | server-builds
+RUN | cc | -O2 | -o | meter | meter.c
+EXPECT_EXIT | 0 | meter-builds
+RUN | openssl | req | -x509 | -newkey | rsa:2048 | -nodes | -days | 2 | -subj | /CN=127.0.0.1 | -addext | subjectAltName=IP:127.0.0.1 | -keyout | key.pem | -out | cert.pem
+EXPECT_EXIT | 0 | trusted-cert-made
+RUN | openssl | req | -x509 | -newkey | rsa:2048 | -nodes | -days | 2 | -subj | /CN=127.0.0.1 | -addext | subjectAltName=IP:127.0.0.1 | -keyout | badkey.pem | -out | badcert.pem
+EXPECT_EXIT | 0 | untrusted-cert-made
+SPAWN | S | ./server | cert.pem | key.pem | port | server.log
+SPAWN | B | ./server | badcert.pem | badkey.pem | badport | bad.log
+SLEEP | 500
+RUN | sh | -c | sed -e "s/GOODPORT/$(cat port)/g" -e "s/BADPORT/$(cat badport)/g" tpl.html > page.html
+EXPECT_EXIT | 0 | page-written
+ENV | NB_WS_CA_FILE | $T/cert.pem
+SPAWN | M | sh | -c | exec ./mgr "$T/h" >"$T/mgr.log" 2>&1
+SLEEP | 800
+WRITE | h/#.desktop/network_browser_request.txt | go:file://$T/page.html
+WAIT_HAS | h/#.desktop/network_browser_page.state.txt | quiet-open | 30000 | page-reached-the-end
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | state:0 | connecting-before-open
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | open:1 | open-event
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | text:hello | text-frame
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | blob:4 | binary-frame-as-blob
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | blobbytes:1,2,3,250 | blob-keeps-exact-bytes
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | text:fragmented | fragments-joined
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | big:70000 | long-message
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | echo:abc | page-text-echoed
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | bin:9,8 | page-binary-echoed
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | close:1000:done:true:3 | server-close
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | bad-cert-error | untrusted-cert-errors
+EXPECT_HAS | h/#.desktop/network_browser_page.state.txt | bad-cert-close:1006 | untrusted-cert-closes
+EXPECT_LACKS | h/#.desktop/network_browser_page.state.txt | UNTRUSTED-OPENED | untrusted-cert-never-opens
+EXPECT_HAS | server.log | UPGRADE origin=null | origin-sent
+EXPECT_HAS | server.log | PONG pp | ping-answered
+EXPECT_HAS | server.log | TEXT abc | server-got-text
+EXPECT_HAS | server.log | BINARY 09 08 | server-got-binary
+EXPECT_HAS | server.log | BINARY 07 07 c8 | server-got-blob-bytes
+EXPECT_HAS | server.log | TEXT stay | quiet-socket-is-up
+SLEEP | 1000
+RUN | ./meter | $M | 5 | cpu.txt
+EXPECT_ALIVE | $M | manager-still-running
+RUN | awk | /^TOTAL/{split($2,a,"="); print (a[2] <= 0.3) ? "QUIET " a[2] : "BUSY " a[2]} | cpu.txt
+EXPECT_OUT | QUIET | open-quiet-socket-under-0.3-cpu-s-in-5-s
+CLEAN |

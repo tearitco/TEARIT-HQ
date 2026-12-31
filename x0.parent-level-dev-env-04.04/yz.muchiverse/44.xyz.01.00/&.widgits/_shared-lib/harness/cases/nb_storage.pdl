@@ -1,0 +1,27 @@
+# nb_storage (2026-12-30): localStorage is real: per origin, survives a new worker, keeps long values and many keys, has a quota, and lives in a private
+# file git ignores. Before: values cut at 4095 bytes, keys past 256 dropped, ONE jar shared by every site (one site could read another's token).
+# The console writes a | inside a message as a space, and echoes the probe source: needles are anchored on LOG| so the echo cannot pass them.
+RESULTS | ../results/nb_storage.txt
+CASE | storage
+SCRATCH |
+COPY | &.hq-apps/network/ops/+x/nb_js_worker.+x | w
+COPY | &.hq-apps/network/ops/nb_probe.c | np.c
+COPY | &.widgits/_shared-lib/harness/fixtures/nb_storage_page.js | page.js
+RUN | cc | -O1 | -w | -o | np | np.c
+EXPECT_EXIT | 0 | probe-builds
+WRITE | dom.txt | Q\p0\nN\p#document\p\p\p0\p\p0\p\nD\nN\phtml\p\p\p0\p\p0\p\nU\n
+WRITE | probe.js | 1;
+ENV | NB_STORAGE_DIR | $T/nb_private/storage
+ENV | HOME | $T/home
+RUN | ./np | --worker | ./w | --page | page.js | --dom | dom.txt | --href | https://one.test/set | --probe | probe.js | --console | c1.txt | --load-timeout | 30 | --eval-timeout | 20
+EXPECT_HAS | c1.txt | LOG\pR quota=QuotaExceededError | quota-enforced
+EXPECT_HAS | c1.txt | LOG\pR session=10000 | session-keeps-long-value
+EXPECT_HAS | c1.txt | LOG\pR /set len=302 big=10000 a=1 k299=v299 | set-and-read
+RUN | ./np | --worker | ./w | --page | page.js | --dom | dom.txt | --href | https://one.test/get | --probe | probe.js | --console | c2.txt | --load-timeout | 30 | --eval-timeout | 20
+EXPECT_HAS | c2.txt | LOG\pR /get len=302 big=10000 a=1 k299=v299 | survives-a-new-worker
+RUN | ./np | --worker | ./w | --page | page.js | --dom | dom.txt | --href | https://two.test/get | --probe | probe.js | --console | c3.txt | --load-timeout | 30 | --eval-timeout | 20
+EXPECT_HAS | c3.txt | LOG\pR /get len=0 big=0 a=null k299=null | other-site-sees-nothing
+RUN | stat | -c | %a | nb_private/storage/https%3A%2F%2Fone.test.tsv
+EXPECT_OUT_IS | 600 | file-is-private
+EXPECT_HAS | nb_private/.gitignore | * | folder-ignores-itself
+CLEAN |

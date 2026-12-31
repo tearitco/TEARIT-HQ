@@ -31,6 +31,7 @@ static int run_event_loop(JSContext *ctx) {
         uint64_t now = now_ms();
         int ran = run_due_timers(ctx, now);
         drain_jobs(ctx);
+        if (ws_pump(ctx)) continue;
         if (!ran) {
             uint64_t m = timer_min_due();
             if (!m) break;                    /* nothing scheduled — quiescent */

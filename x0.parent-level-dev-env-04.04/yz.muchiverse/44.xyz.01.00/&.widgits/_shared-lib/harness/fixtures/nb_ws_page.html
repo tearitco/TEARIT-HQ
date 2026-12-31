@@ -1,0 +1,20 @@
+<html><head><title>ws</title></head><body><p id="start">start</p><div id="out"></div><script>
+function say(t){var p=document.createElement('p');p.textContent=t;document.getElementById('out').appendChild(p);}
+var w=new WebSocket('wss://127.0.0.1:GOODPORT/x'),bins=0;
+say('state:'+w.readyState);
+w.onopen=function(){say('open:'+w.readyState);};
+w.addEventListener('message',function(e){
+  if(typeof e.data==='string'){
+    if(e.data.length>1000){say('big:'+e.data.length);w.binaryType='arraybuffer';w.send('abc');w.send(new Uint8Array([9,8]));}
+    else if(e.data==='abc'){say('echo:abc');}
+    else say('text:'+e.data);
+  }else if(e.data instanceof ArrayBuffer){say('bin:'+Array.from(new Uint8Array(e.data)).join(','));w.send('bye');}
+  else{say('blob:'+e.data.size);e.data.arrayBuffer().then(function(b){say('blobbytes:'+Array.from(new Uint8Array(b)).join(','));w.send(new Blob([new Uint8Array([7,7,200])]));});}
+});
+w.onclose=function(e){say('close:'+e.code+':'+e.reason+':'+e.wasClean+':'+w.readyState);
+  var s=new WebSocket('wss://127.0.0.1:GOODPORT/quiet');s.onopen=function(){s.send('stay');say('quiet-open');};};
+var u=new WebSocket('wss://127.0.0.1:BADPORT/x');
+u.onopen=function(){say('UNTRUSTED-OPENED');};
+u.onerror=function(){say('bad-cert-error');};
+u.onclose=function(e){say('bad-cert-close:'+e.code);};
+</script></body></html>
