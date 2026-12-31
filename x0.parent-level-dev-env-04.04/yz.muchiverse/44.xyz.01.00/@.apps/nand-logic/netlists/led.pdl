@@ -1,0 +1,5 @@
+# An LED on a logic input
+INPUT | a | 0
+OUTPUT | d1 | a
+AT | a | 1 | 1
+AT | d1 | 5 | 1 | led

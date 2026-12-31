@@ -1,21 +1,22 @@
 # halo_ez_win (2026-12-30, HALO_EZ step 1): the window's verbs at the module level, NO X window: the real halo_ez and nand_sim in a scratch house, driven by the same files the renderer writes
-# (state/cmd.txt, state/keys.txt, state/keyboard/history.txt, session/pieces/display/canvas_click.txt). Read back from state/screen.txt. The image is the default 620x440: grid cell 48, x0 22.
+# (state/cmd.txt, state/keys.txt, state/keyboard/history.txt, session/pieces/display/canvas_click.txt). Read back from state/screen.txt. The image is the default 620x440: grid cell 49, x0 16, y0 0.
 RESULTS | ../results/halo_ez_win.txt
 CASE | verbs
 SCRATCH
 COPYDIR | @.apps/nand-logic/netlists | house/@.apps/nand-logic/netlists
 COPY | @.apps/halo-ez/chips.pdl | house/@.apps/halo-ez/chips.pdl
+COPY | @.apps/halo-ez/circuitjs1/menu.pdl | house/@.apps/halo-ez/circuitjs1/menu.pdl
 COPY | _.monads/_.cursword/entities/cursword/sprite.csv | house/_.monads/_.cursword/entities/cursword/sprite.csv
 MKDIR | house/@.apps/nand-logic/ops/+x
 WRITE | house/#.desktop/hq_ui.pdl | click_two_step=1\n
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/nand-logic/ops/+x/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
 EXPECT_EXIT | 0 | nand_sim compiles
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -lm
 EXPECT_EXIT | 0 | halo_ez compiles with -Werror
 SPAWN | mgr | $T/halo_ez | $T/house | $T/house/@.apps/halo-ez
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty cursor=1,3 | 5000 | Cursword is alone at start
 EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | in=ON hand=not | In is ON and NOT is in hand
-EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | n_chip=4 | four chips
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | n_chip=7 | 5000 | seven things to put on the board
 # keys: 3 = take XOR, two arrows right, Enter stamps (history), walk to input a and Enter flips
 APPEND | house/@.apps/halo-ez/state/keys.txt | 51 1\n1001 2\n1001 3\n
 APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
@@ -35,16 +36,16 @@ WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | cursor=5,4 | 5000 | walk onto
 APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | g1 is not an input | 5000 | Enter on a gate says so
 EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip a 01\n | NEGATIVE and the circuit is not re-stamped
-# click, 2-step: input b is cell 3,6 = pixel 22+3*48+24, 6*48+24
-WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 312 620 440 1\n
+# click, 2-step: input b is cell 3,6 = pixel 16+3*49+24, 6*49+24
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 187 318 620 440 1\n
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in b 0 at 3,6 selected | 5000 | first click only selects
 EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip b 00\n | NEGATIVE one click changed no bit
-WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 312 620 440 1\n
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 187 318 620 440 1\n
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in b 1 | 5000 | second click flips
 EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out y 0 | HAND XOR 1 1 gives 0
 # the house 1-click setting
 WRITE | house/#.desktop/hq_ui.pdl | click_two_step=0\n
-WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 120 620 440 1\n
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 187 122 620 440 1\n
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in a 0 | 5000 | with click_two_step=0 one click flips
 # Esc = In OFF: keys no longer drive the scene
 APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 27\n
@@ -52,7 +53,7 @@ WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in=OFF | 5000 | Esc turns In 
 APPEND | house/@.apps/halo-ez/state/keys.txt | 1001 5\n49 6\n
 SLEEP | 500
 EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | hand=xor chip=xor cursor=3,2 | NEGATIVE with In off an arrow and a digit change nothing
-EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | interact_armed=0 | the window is told to keep its keys
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | interact_armed=0 | 5000 | the window is told to keep its keys
 RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | HAND dlatch | 7 | 8
 RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | STAMP
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=dlatch | 5000 | the button verbs HAND and STAMP
@@ -64,6 +65,71 @@ RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP d
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | strip q 00111 | 5000 | HAND the latch takes D while En is 1 and holds it after
 RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CLEAR
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty | 5000 | CLEAR leaves Cursword alone
+# ---- the left side bar: CircuitJS1's categories (circuitjs1/menu.pdl) ----
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | n_cat=10 | 5000 | ten categories
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | cat_0_label=Basic\ncat_0_act= | 5000 | Basic is first
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | cat_6_label=Logic Gates, Input and Output | 5000 | the source's own name, in its place
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CAT passive-components
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | category passive-components | 5000 | a category opens
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | cat_open=1 | 5000 | the back row shows
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | n_cat=0 | 5000 | and the category rows are swapped out
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | item_3_label=Switch\n | 5000 | Switch is filed where CircuitJS1 files it
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | item_4_label=Push Switch\n | 5000 | so is the push switch
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | item_0_label=Capacitor (not yet) | 5000 | NEGATIVE an unbuilt item says so
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CAT digital-chips
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | D latch (Latch/Register) | 5000 | the D latch is under Digital Chips
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CAT analog-and-hybrid-chips
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | cat_note=not yet | 5000 | a category with nothing built says not yet
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | BACK
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | category - | 5000 | back returns to the list
+# ---- switch: it holds ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD switch
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=switch | 5000 | the switch circuit loads
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out d1 0 at 8,3 led | the LED starts dark
+RUN | $T/halo_ez | px | $T/house/@.apps/halo-ez/state/screen.raw | 620 | 432 | 171
+EXPECT_OUT | #200000 | NEGATIVE the dark LED is not red on screen
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP s1
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | out d1 1 at 8,3 led | 5000 | closing the switch lights the LED
+RUN | $T/halo_ez | px | $T/house/@.apps/halo-ez/state/screen.raw | 620 | 432 | 171
+EXPECT_OUT | #ff0000 | the lit LED is red on screen
+SLEEP | 1500
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | in s1 1 at 4,3 switch | the switch HOLDS
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip d1 01\n | one flip, one record column
+# ---- push button: on only while pressed ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD button
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=button | 5000 | the push button circuit loads
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP p1
+SLEEP | 500
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip p1 0\n | NEGATIVE a button cannot be flipped to stay on
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | PRESS p1
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | strip d1 010\n | 5000 | pressed it lights, then goes out by itself
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | in p1 0 at 4,3 button | and the button is up again
+# held by the mouse: cell 4,3 = pixel 16+4*49+24, 3*49+24. The renderer writes canvas_release.txt when button 1 comes up.
+WRITE | house/#.desktop/hq_ui.pdl | click_two_step=0\n
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 236 171 620 440 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in p1 1 at 4,3 button | 5000 | mouse down presses
+SLEEP | 1500
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out d1 1 at 8,3 led | still lit while held, longer than a pulse
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_release.txt | 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in p1 0 at 4,3 button | 5000 | release lets go
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out d1 0 at 8,3 led | and the LED goes dark
+EXPECT_HAS | house/@.apps/halo-ez/state/ledger.txt | RELEASE | the release is a ledger row
+# ---- switch, button and LED fitted onto a gate: XOR's a, b and y ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD xor
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=xor | 5000 | XOR in the middle of the board
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | IN on
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | HAND switch
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 89 73 620 440 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | cursor=1,1 | 5000 | stand on input a
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | at 1,1 switch | 5000 | Enter with a switch in hand makes a a switch
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | HAND led
+APPEND | house/@.apps/halo-ez/state/keys.txt | 1001 20\n1001 21\n1001 22\n1001 23\n1001 24\n1001 25\n1001 26\n1001 27\n1003 28\n1003 29\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | cursor=9,3 | 5000 | walk to the output y
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | at 9,3 led | 5000 | Enter with an LED in hand makes y an LED
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP a
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | out y 1 at 9,3 led | 5000 | the fitted switch drives the gates and the LED lights
 RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | QUIT
 SLEEP | 1500
 EXPECT_DEAD | $mgr | QUIT ends the backend

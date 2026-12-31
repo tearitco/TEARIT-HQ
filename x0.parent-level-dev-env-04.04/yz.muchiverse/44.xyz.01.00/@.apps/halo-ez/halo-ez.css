@@ -1,13 +1,19 @@
 /* halo-ez.css - merged on the renderer default. Only background/border/color/font/padding/width/height apply. */
-window { width: 860px; height: 540px; background-color: #14161c; font-family: DejaVu Sans; font-size: 11px; }
-.tab-bar { background-color: #181818; border: 1px solid #444444; }
-.tab.he-tb { background-color: #232323; color: #cfe8ff; font-weight: bold; font-size: 10px; border: 1px solid #3a3a3a; width: 110px; padding: 2px; }
+window { width: 1140px; height: 660px; background-color: #222528; font-family: DejaVu Sans; font-size: 11px; }
+.tab-bar { background-color: #222528; border: 1px solid #3a3f44; }
+.tab.he-tb { background-color: #222528; color: #e6e6e6; font-weight: bold; font-size: 11px; border: 1px solid #3a3f44; width: 88px; padding: 2px; }
 .tab.he-tb.interact-active { background-color: #2a5a2a; color: #ffffff; }
-.he-side { width: 180px; background-color: #1a1c22; }
-.he-head { color: #7ec8ff; font-weight: bold; padding: 6px 4px 2px 4px; }
-.he-chip { background-color: #232838; color: #d6d9e3; font-weight: bold; width: 160px; height: 24px; border: 1px solid #3a3a3a; }
-.he-chip.active { background-color: #2f5f8f; color: #ffffff; }
-.he-row { background-color: #1c1c1c; color: #cccccc; font-weight: bold; width: 210px; height: 20px; font-size: 10px; padding: 2px; border: 1px solid #333333; }
+.he-side { width: 220px; background-color: #222528; }
+.he-cat-title { color: #ffffff; font-weight: bold; font-size: 11px; height: 24px; }
+.he-cat, .he-part, .he-notyet { background-color: #32363a; color: #e6e6e6; font-weight: bold; font-size: 10px; height: 22px; border: 1px solid #4a4f55; padding: 2px; }
+.he-back { background-color: #2a3a5a; }
+.he-notyet { background-color: #222528; color: #888888; }
+.he-note { color: #e0c060; font-weight: bold; height: 20px; }
+.he-ctl { width: 180px; background-color: #222528; }
+.he-btn { background-color: #32363a; color: #e6e6e6; font-weight: bold; height: 26px; border: 1px solid #4a4f55; }
+.he-btn.stopped { background-color: #a3342f; color: #ffffff; }
+.he-title { background-color: #222528; color: #ffffff; font-weight: bold; height: 30px; border: 1px solid #222528; }
+.he-row { background-color: #222528; color: #e6e6e6; font-weight: bold; width: 210px; height: 20px; font-size: 10px; padding: 2px; border: 1px solid #3a3f44; }
 .quiet { color: #888888; }
-.he-panel { background-color: #181818; }
+.he-panel { background-color: #000000; }
 .he-canvas { width: 640px; height: 450px; }

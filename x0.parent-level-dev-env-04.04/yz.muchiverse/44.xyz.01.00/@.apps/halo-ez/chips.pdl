@@ -1,6 +1,10 @@
-# chips.pdl - the circuits the HALO_EZ sidebar stamps (order = key 1, 2, ...). The file is under @.apps/nand-logic/ and needs AT rows.
-# CHIP | id | label | netlist
-CHIP | not | NOT | netlists/not.pdl
-CHIP | and | AND | netlists/and.pdl
-CHIP | xor | XOR | netlists/xor.pdl
-CHIP | dlatch | D latch | netlists/dlatch.pdl
+# chips.pdl - what HALO_EZ can put on the board (order = key 1, 2, ...). The netlist is under @.apps/nand-logic/ and needs AT rows.
+# The last field is the circuitjs1/menu.pdl item this is filed under: that decides its sidebar category.
+# CHIP | id | label | netlist | Falstad item
+CHIP | not | NOT | netlists/not.pdl | Add Inverter
+CHIP | and | AND | netlists/and.pdl | Add AND Gate
+CHIP | xor | XOR | netlists/xor.pdl | Add XOR Gate
+CHIP | dlatch | D latch | netlists/dlatch.pdl | Add Latch/Register
+CHIP | switch | switch | netlists/switch.pdl | Add Switch
+CHIP | button | push button | netlists/button.pdl | Add Push Switch
+CHIP | led | LED | netlists/led.pdl | Add LED

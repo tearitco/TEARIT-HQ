@@ -1,37 +1,56 @@
-<!-- halo-ez.xhtpm - HALO_EZ, the house circuit simulator, step 1. The rpg-edit window template's top bar (In, book, page, menu, db), a left sidebar of chips, one canvas. Layout only; zero per-project C.
-     The module ops/+x/halo_ez.+x draws the canvas and writes state/ui.txt. RULES: no angle brackets inside comments. -->
+<!-- halo-ez.xhtpm - HALO_EZ, the house circuit simulator, laid out like CircuitJS1: a menu row (File Edit Draw Scopes Options Circuits) with the house's In first, the black canvas, and the
+     side controls pinned on the right. Layout only; zero per-project C. The module ops/+x/halo_ez.+x draws the canvas and writes state/ui.txt. RULES: no angle brackets inside comments. -->
 <window label="${title}" class="halo-ez database-window user-resizable" vars="state/ui.txt">
   <module src="@.apps/halo-ez/ops/+x/halo_ez.+x" id="_"/>
   <page name="main">
     <tabbar id="toolbar" class="tab-bar">
       <tab id="tb-in" class="tab he-tb ${interact_class}" label="In: ${interact_label}" relay="${bv_h1},${bv_h2}" action="${in_act}"/>
-      <tab id="tb-book" class="tab he-tb" label="book: halo-ez ▾" onclick="ACTIVATE" target_id="tb-book"/>
-      <tab id="tb-page" class="tab he-tb" label="page: ${page_label} ▾" onclick="ACTIVATE" target_id="tb-page"/>
-      <tab id="tb-menu" class="tab he-tb" label="menu ▾" onclick="ACTIVATE" target_id="tb-menu"/>
-      <tab id="tb-db" class="tab he-tb" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
+      <tab id="tb-file" class="tab he-tb" label="File" onclick="ACTIVATE" target_id="tb-file"/>
+      <tab id="tb-edit" class="tab he-tb" label="Edit" onclick="ACTIVATE" target_id="tb-edit"/>
+      <tab id="tb-draw" class="tab he-tb" label="Draw" onclick="ACTIVATE" target_id="tb-draw"/>
+      <tab id="tb-scopes" class="tab he-tb" label="Scopes" onclick="ACTIVATE" target_id="tb-scopes"/>
+      <tab id="tb-options" class="tab he-tb" label="Options" onclick="ACTIVATE" target_id="tb-options"/>
+      <tab id="tb-circuits" class="tab he-tb" label="Circuits" onclick="ACTIVATE" target_id="tb-circuits"/>
     </tabbar>
+    <!-- left side bar: CircuitJS1's component categories; opening one swaps the rows for its items behind a back row (the house flow of events-hq's picker: show= gated rows, "< " first) -->
     <sidebar id="side" class="sidebar he-side">
-      <item id="bk-this" class="he-row dropdown-child" target_id="tb-book" label="halo-ez (this book)" action="void"/>
-      <item id="bk-cancel" class="he-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
-      <item id="pg-clear" class="he-row dropdown-child" target_id="tb-page" label="clear the page" action="${clear_act}"/>
-      <item id="pg-cancel" class="he-row dropdown-child quiet" target_id="tb-page" label="- cancel -" action="void"/>
-      <item id="mn-in" class="he-row dropdown-child" target_id="tb-menu" label="In on / off" action="${in_act}"/>
-      <item id="mn-clear" class="he-row dropdown-child" target_id="tb-menu" label="clear circuit" action="${clear_act}"/>
-      <item id="mn-cancel" class="he-row dropdown-child quiet" target_id="tb-menu" label="- cancel -" action="void"/>
-      <repeat count="${n_db}" bind="db"><item id="db-${db.#}" class="he-row dropdown-child" target_id="tb-db" label="${db.label}" action="void"/></repeat>
-      <item id="db-cancel" class="he-row dropdown-child quiet" target_id="tb-db" label="- cancel -" action="void"/>
-      <text label="chips" class="he-head"/>
-      <repeat count="${n_chip}" bind="chip">
-        <item id="chip-${chip.#}" class="he-chip ${chip.cls}" label="${chip.label}" action="${chip.act}"/>
-      </repeat>
-      <text label="inputs" class="he-head"/>
-      <repeat count="${n_in}" bind="in">
-        <item id="in-${in.#}" class="he-chip" label="${in.label}" action="${in.act}"/>
-      </repeat>
-      <item id="he-clear" class="he-chip" label="clear" action="${clear_act}"/>
+      <text label="${cat_title}" class="he-cat-title"/>
+      <item id="cat-back" class="he-cat he-back" show="${cat_open}" label="&lt; back" action="${back_act}"/>
+      <text label="${cat_note}" class="he-note" show="${cat_note}"/>
+      <scrolllist class="from-top">
+      <repeat count="${n_cat}" bind="cat"><item id="cat-${cat.#}" class="he-cat" label="${cat.label}" action="${cat.act}"/></repeat>
+      <repeat count="${n_item}" bind="item"><item id="part-${item.#}" class="${item.cls}" label="${item.label}" action="${item.act}"/></repeat>
+      </scrolllist>
+      <item id="fi-new" class="he-row dropdown-child" target_id="tb-file" label="new (empty board)" action="${clear_act}"/>
+      <repeat count="${n_db}" bind="db"><item id="db-${db.#}" class="he-row dropdown-child" target_id="tb-file" label="${db.label}" action="void"/></repeat>
+      <item id="fi-cancel" class="he-row dropdown-child quiet" target_id="tb-file" label="- cancel -" action="void"/>
+      <item id="ed-reset" class="he-row dropdown-child" target_id="tb-edit" label="reset inputs" action="${reset_act}"/>
+      <item id="ed-clear" class="he-row dropdown-child" target_id="tb-edit" label="clear circuit" action="${clear_act}"/>
+      <item id="ed-cancel" class="he-row dropdown-child quiet" target_id="tb-edit" label="- cancel -" action="void"/>
+      <repeat count="${n_chip}" bind="chip"><item id="dr-${chip.#}" class="he-row dropdown-child" target_id="tb-draw" label="${chip.label}" action="${chip.act}"/></repeat>
+      <item id="dr-cancel" class="he-row dropdown-child quiet" target_id="tb-draw" label="- cancel -" action="void"/>
+      <item id="sc-toggle" class="he-row dropdown-child" target_id="tb-scopes" label="${scope_label}" action="${scope_act}"/>
+      <item id="sc-clear" class="he-row dropdown-child" target_id="tb-scopes" label="clear the record" action="${record_act}"/>
+      <item id="sc-cancel" class="he-row dropdown-child quiet" target_id="tb-scopes" label="- cancel -" action="void"/>
+      <item id="op-dots" class="he-row dropdown-child" target_id="tb-options" label="${dots_label}" action="${dots_act}"/>
+      <item id="op-iec" class="he-row dropdown-child" target_id="tb-options" label="${iec_label}" action="${iec_act}"/>
+      <item id="op-names" class="he-row dropdown-child" target_id="tb-options" label="${names_label}" action="${names_act}"/>
+      <item id="op-in" class="he-row dropdown-child" target_id="tb-options" label="In on / off" action="${in_act}"/>
+      <item id="op-cancel" class="he-row dropdown-child quiet" target_id="tb-options" label="- cancel -" action="void"/>
+      <repeat count="${n_chip}" bind="chip"><item id="ci-${chip.#}" class="he-row dropdown-child" target_id="tb-circuits" label="${chip.label}" action="${chip.load}"/></repeat>
+      <item id="ci-cancel" class="he-row dropdown-child quiet" target_id="tb-circuits" label="- cancel -" action="void"/>
     </sidebar>
     <panel id="board" class="he-panel">
-      <canvas id="scene" class="he-canvas" sprite="${canvas_raw}"/>
+      <canvas id="scene" class="he-canvas release" sprite="${canvas_raw}"/>
+      <row id="ctl" class="canvas-overlay-right ov-pin ov-scroll he-ctl">
+        <item id="he-reset" class="he-btn" label="Reset" action="${reset_act}"/>
+        <item id="he-run" class="he-btn ${run_cls}" label="${run_label}" action="${run_act}"/>
+        <item id="he-speed" class="he-title" label="Current Speed" action="void"/>
+        <item id="he-slower" class="he-btn" label="slower  (${speed})" action="${slower_act}"/>
+        <item id="he-faster" class="he-btn" label="faster  (${speed})" action="${faster_act}"/>
+        <item id="he-circuit" class="he-title" label="${circuit_label}" action="void"/>
+        <repeat count="${n_in}" bind="in"><item id="in-${in.#}" class="he-btn" label="${in.label}" action="${in.act}"/></repeat>
+      </row>
     </panel>
   </page>
 </window>

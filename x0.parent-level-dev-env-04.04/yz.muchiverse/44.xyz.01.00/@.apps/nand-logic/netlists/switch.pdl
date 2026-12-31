@@ -1,0 +1,5 @@
+# A switch (it stays where you put it) lighting an LED. The optional 5th AT field is how HALO_EZ draws the part; nand_sim ignores it.
+INPUT | s1 | 0
+OUTPUT | d1 | s1
+AT | s1 | 1 | 1 | switch
+AT | d1 | 5 | 1 | led

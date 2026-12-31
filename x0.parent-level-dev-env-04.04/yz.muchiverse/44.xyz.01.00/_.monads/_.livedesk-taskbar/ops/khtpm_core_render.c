@@ -9762,6 +9762,7 @@ static int kh_canvas_hit(int px, int py) {
  * raycast. bv_render_3d reads pchq_canvas_click.txt and does the math.
  * CANVAS_CLICK on the per-pid relay is the same numbers, for the log. */
 static int g_canvas_drag = 0;                 /* button 1 went down on bare canvas (no nav item under it): motion keeps publishing the pointer (xelector follows the drag) */
+static int g_canvas_release_armed = 0;        /* a press was published for a canvas of class "release": its owner also wants to hear the button come up (a push button held down) */
 static int g_canvas_drag_px = -1000, g_canvas_drag_py = -1000;
 static int kh_nav_item_at(int px, int py) {
     for (int i = 0; i < g_n_nav; i++) {
@@ -16739,6 +16740,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     if (!kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
                     g_canvas_drag = (ev->xbutton.button == 1 && !kh_nav_item_at(ev->xbutton.x, ev->xbutton.y));
                     g_canvas_drag_px = ev->xbutton.x; g_canvas_drag_py = ev->xbutton.y;
+                    if (ev->xbutton.button == 1 && !kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) { Elem *rc = kh_canvas_at(ev->xbutton.x, ev->xbutton.y); g_canvas_release_armed = rc && elem_has_class(rc, "release"); if (g_canvas_release_armed) g_canvas_drag = 0; }   /* a held press is one press, not a drag */
                 }
             }
             if (ev->xbutton.button == 1 && cw == win && !g_dock_click_menu) {
@@ -16960,6 +16962,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
     }
     if (ev->type == ButtonRelease && ev->xbutton.button == 1) {
         g_canvas_drag = 0;
+        if (g_canvas_release_armed) { char rp[PATH_BUF]; g_canvas_release_armed = 0; if (kh_session_display_path("canvas_release.txt", rp, sizeof rp)) { FILE *rf = fopen(rp, "w"); if (rf) { fputs("1\n", rf); fclose(rf); } } }
         g_sbar_drag = -1;
         g_dock_dd_drag = 0;
         g_popup_dragging = 0;  /* REAL, NEW 2026-08-29 (TASK 1) */

@@ -1,0 +1,173 @@
+# menu.pdl - CircuitJS1's Draw menu: its component categories and item names, in its order.
+# Changed from: CircuitJS1 (https://github.com/pfalstad/circuitjs1, commit 3e80ff79), ts/Menus.ts composeMainMenu(). Copyright (C) Paul Falstad and Iain Sharp.
+# Changed 2026-12-30: turned from TypeScript calls into rows. Left out: the Drag mouse modes (not components). GPL v2 or later, see ./COPYING.
+# "Basic" is the category name the source gives its three top-level items. Subcircuits has no fixed items (the user's own).
+# CAT | id | name      ITEM | category id | name
+CAT | basic | Basic
+ITEM | basic | Add Wire
+ITEM | basic | Add Routed Wire
+ITEM | basic | Add Resistor
+CAT | passive-components | Passive Components
+ITEM | passive-components | Add Capacitor
+ITEM | passive-components | Add Capacitor (polarized)
+ITEM | passive-components | Add Inductor
+ITEM | passive-components | Add Switch
+ITEM | passive-components | Add Push Switch
+ITEM | passive-components | Add SPDT Switch
+ITEM | passive-components | Add DPDT Switch
+ITEM | passive-components | Add Make-Before-Break Switch
+ITEM | passive-components | Add Potentiometer
+ITEM | passive-components | Add Transformer
+ITEM | passive-components | Add Tapped Transformer
+ITEM | passive-components | Add Custom Transformer
+ITEM | passive-components | Add Transmission Line
+ITEM | passive-components | Add Relay
+ITEM | passive-components | Add Relay Coil
+ITEM | passive-components | Add Relay Contact
+ITEM | passive-components | Add Photoresistor
+ITEM | passive-components | Add Thermistor
+ITEM | passive-components | Add Memristor
+ITEM | passive-components | Add Spark Gap
+ITEM | passive-components | Add Fuse
+ITEM | passive-components | Add Crystal
+ITEM | passive-components | Add Cross Switch
+ITEM | passive-components | Add Gyrator
+CAT | inputs-and-sources | Inputs and Sources
+ITEM | inputs-and-sources | Add Ground
+ITEM | inputs-and-sources | Add Voltage Source (2-terminal)
+ITEM | inputs-and-sources | Add Battery
+ITEM | inputs-and-sources | Add A/C Voltage Source (2-terminal)
+ITEM | inputs-and-sources | Add Voltage Source (1-terminal)
+ITEM | inputs-and-sources | Add A/C Voltage Source (1-terminal)
+ITEM | inputs-and-sources | Add Square Wave Source (1-terminal)
+ITEM | inputs-and-sources | Add Clock
+ITEM | inputs-and-sources | Add Logic Input
+ITEM | inputs-and-sources | Add A/C Sweep
+ITEM | inputs-and-sources | Add Variable Voltage
+ITEM | inputs-and-sources | Add Antenna
+ITEM | inputs-and-sources | Add AM Source
+ITEM | inputs-and-sources | Add FM Source
+ITEM | inputs-and-sources | Add Current Source
+ITEM | inputs-and-sources | Add Noise Generator
+ITEM | inputs-and-sources | Add Audio Input
+ITEM | inputs-and-sources | Add Data Input
+ITEM | inputs-and-sources | Add External Voltage (JavaScript)
+CAT | outputs-and-labels | Outputs and Labels
+ITEM | outputs-and-labels | Add Analog Output
+ITEM | outputs-and-labels | Add Logic Output
+ITEM | outputs-and-labels | Add LED
+ITEM | outputs-and-labels | Add Lamp
+ITEM | outputs-and-labels | Add Text
+ITEM | outputs-and-labels | Add Box
+ITEM | outputs-and-labels | Add Line
+ITEM | outputs-and-labels | Add Link
+ITEM | outputs-and-labels | Add Labeled Node
+ITEM | outputs-and-labels | Add Voltmeter/Scope Probe
+ITEM | outputs-and-labels | Add Ohmmeter
+ITEM | outputs-and-labels | Add Ammeter
+ITEM | outputs-and-labels | Add Wattmeter
+ITEM | outputs-and-labels | Add Test Point
+ITEM | outputs-and-labels | Add Decimal Display
+ITEM | outputs-and-labels | Add Instruction Display
+ITEM | outputs-and-labels | Add LED Array
+ITEM | outputs-and-labels | Add Data Export
+ITEM | outputs-and-labels | Add Audio Output
+ITEM | outputs-and-labels | Add Stop Trigger
+ITEM | outputs-and-labels | Add DC Motor
+ITEM | outputs-and-labels | Add 3-Phase Motor
+ITEM | outputs-and-labels | Add Wattmeter (old)
+CAT | active-components | Active Components
+ITEM | active-components | Add Diode
+ITEM | active-components | Add Zener Diode
+ITEM | active-components | Add Transistor (bipolar, NPN)
+ITEM | active-components | Add Transistor (bipolar, PNP)
+ITEM | active-components | Add MOSFET (N-Channel)
+ITEM | active-components | Add MOSFET (P-Channel)
+ITEM | active-components | Add JFET (N-Channel)
+ITEM | active-components | Add JFET (P-Channel)
+ITEM | active-components | Add IGBT
+ITEM | active-components | Add SCR
+ITEM | active-components | Add DIAC
+ITEM | active-components | Add TRIAC
+ITEM | active-components | Add Darlington Pair (NPN)
+ITEM | active-components | Add Darlington Pair (PNP)
+ITEM | active-components | Add Varactor/Varicap
+ITEM | active-components | Add Tunnel Diode
+ITEM | active-components | Add Triode
+ITEM | active-components | Add Unijunction Transistor
+CAT | active-building-blocks | Active Building Blocks
+ITEM | active-building-blocks | Add Op Amp (ideal, - on top)
+ITEM | active-building-blocks | Add Op Amp (ideal, + on top)
+ITEM | active-building-blocks | Add Op Amp (real)
+ITEM | active-building-blocks | Add Analog Switch (SPST)
+ITEM | active-building-blocks | Add Analog Switch (SPDT)
+ITEM | active-building-blocks | Add Analog Multiplexer
+ITEM | active-building-blocks | Add Tristate Buffer
+ITEM | active-building-blocks | Add Schmitt Trigger
+ITEM | active-building-blocks | Add Schmitt Trigger (Inverting)
+ITEM | active-building-blocks | Add Delay Buffer
+ITEM | active-building-blocks | Add CCII+
+ITEM | active-building-blocks | Add CCII-
+ITEM | active-building-blocks | Add Comparator (Hi-Z/GND output)
+ITEM | active-building-blocks | Add OTA (LM13700 style)
+ITEM | active-building-blocks | Add Norton Amp (LM3900)
+ITEM | active-building-blocks | Add Controlled Voltage Source (2-terminal)
+ITEM | active-building-blocks | Add Controlled Current Source (2-terminal)
+ITEM | active-building-blocks | Add Voltage-Controlled Voltage Source (VCVS)
+ITEM | active-building-blocks | Add Voltage-Controlled Current Source (VCCS)
+ITEM | active-building-blocks | Add Current-Controlled Voltage Source (CCVS)
+ITEM | active-building-blocks | Add Current-Controlled Current Source (CCCS)
+ITEM | active-building-blocks | Add Optocoupler
+ITEM | active-building-blocks | Add Time Delay Relay
+ITEM | active-building-blocks | Add LM317
+ITEM | active-building-blocks | Add TL431
+ITEM | active-building-blocks | Add Motor Protection Switch
+ITEM | active-building-blocks | Add Subcircuit Instance
+CAT | logic-gates-input-and-output | Logic Gates, Input and Output
+ITEM | logic-gates-input-and-output | Add Logic Input
+ITEM | logic-gates-input-and-output | Add Logic Output
+ITEM | logic-gates-input-and-output | Add Bus Input
+ITEM | logic-gates-input-and-output | Add Inverter
+ITEM | logic-gates-input-and-output | Add NAND Gate
+ITEM | logic-gates-input-and-output | Add NOR Gate
+ITEM | logic-gates-input-and-output | Add AND Gate
+ITEM | logic-gates-input-and-output | Add OR Gate
+ITEM | logic-gates-input-and-output | Add XOR Gate
+ITEM | logic-gates-input-and-output | Add XNOR Gate
+CAT | digital-chips | Digital Chips
+ITEM | digital-chips | Add D Flip-Flop
+ITEM | digital-chips | Add JK Flip-Flop
+ITEM | digital-chips | Add T Flip-Flop
+ITEM | digital-chips | Add 7 Segment LED
+ITEM | digital-chips | Add 7 Segment Decoder
+ITEM | digital-chips | Add Multiplexer
+ITEM | digital-chips | Add Demultiplexer
+ITEM | digital-chips | Add Ganged Multiplexer (74157/74158)
+ITEM | digital-chips | Add SIPO shift register
+ITEM | digital-chips | Add PISO shift register
+ITEM | digital-chips | Add Universal Shift Register (74194)
+ITEM | digital-chips | Add Counter
+ITEM | digital-chips | Add Counter w/ Load (9316)
+ITEM | digital-chips | Add Counter w/ Load (74177)
+ITEM | digital-chips | Add Up/Down Counter w/ Load (74193/74192)
+ITEM | digital-chips | Add Ring Counter
+ITEM | digital-chips | Add Latch/Register
+ITEM | digital-chips | Add Addressable Latch (74259)
+ITEM | digital-chips | Add Sequence generator
+ITEM | digital-chips | Add Adder
+ITEM | digital-chips | Add Half Adder
+ITEM | digital-chips | Add Digital Comparator (7485)
+ITEM | digital-chips | Add Custom Logic
+ITEM | digital-chips | Add Static RAM
+ITEM | digital-chips | Add ROM
+ITEM | digital-chips | Add Bus Transceiver
+ITEM | digital-chips | Add Bus Splitter
+ITEM | digital-chips | Add Compact Bus Splitter
+CAT | analog-and-hybrid-chips | Analog and Hybrid Chips
+ITEM | analog-and-hybrid-chips | Add 555 Timer
+ITEM | analog-and-hybrid-chips | Add Phase Comparator
+ITEM | analog-and-hybrid-chips | Add DAC
+ITEM | analog-and-hybrid-chips | Add ADC
+ITEM | analog-and-hybrid-chips | Add VCO
+ITEM | analog-and-hybrid-chips | Add Monostable
+CAT | subcircuits | Subcircuits

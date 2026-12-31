@@ -1,0 +1,5 @@
+# A push button (on only while pressed) lighting an LED
+INPUT | p1 | 0
+OUTPUT | d1 | p1
+AT | p1 | 1 | 1 | button
+AT | d1 | 5 | 1 | led
