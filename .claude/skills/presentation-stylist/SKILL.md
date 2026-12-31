@@ -21,3 +21,16 @@ description: Use before passing any video, deck or report JB will watch (BRB, Ma
 - **TTS over ssh**: do not use `ssh -n` when the text goes through stdin (`-n` sends /dev/null and the line comes out empty or stale). Remove the old `/tmp/n.wav` on the Mac first, or a failed line looks like a good one.
 - **QC before handing over (mandatory)**: every speaker's face file exists and is visible on screen; the speaking face bobs and is bright, the others are dimmed; voices are distinct; the music is quiet under the speech (about 0.12 volume); open a contact sheet of every slide and look. A missing face is "not ready", say so.
 - Render on the render host, never on the laptop.
+
+## RULE (JB 2026-12-31): nothing is shown to JB before a second pair of eyes approves it
+1. Every video or presentation goes to **clone or mime** first. The maker never approves their own work.
+2. The reviewer watches AND listens to the whole thing: right voice per speaker, every face present and right, movement, music, polish.
+3. Fail = list what is wrong, the maker fixes it, and it is **reapproved**. Any change after approval needs a new approval.
+4. The approval is written beside the film (`<film>.approved.txt`: who, date, file checksum, "watched and listened"). No such file, do not show it.
+
+## How the Terumon pageant film was made (the standard of polish; reuse it, do not hand-roll ffmpeg)
+Film: XO `32.Dec/dec-29/0.terumon-pageant.mp4`; commit dbda565a5 (Chaewon). Tools in `44.xyz.01.00/&.widgits/_shared-lib/ops/`, how-to `film_op.HOWTO.md` (build, order of steps, row format):
+`film_check_op` (facts first) -> `film_op voice|music|plan|video|still` (scenes, cast cards, stage, captions from `.pdl` rows), `crowd_synth`, `gala_synth` (music beds and stings), `film_mix_op` (mix).
+Checker rules are pageant-specific (pet art and numbers); for another film adapt them or check by hand.
+2026-12-31 lesson: two films were hand-rolled without this skill or these tools; faces were missing and they were sent back.
+Open: the next show should use real 3D maps (JB, 2026-12-30).
