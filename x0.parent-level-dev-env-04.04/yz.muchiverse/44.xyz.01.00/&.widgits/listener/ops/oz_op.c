@@ -79,6 +79,21 @@ static int pdl_edit(const char *name, const char *key, const char *val, char *r,
 static void hai(const char *in, int ours, char *out, size_t cap);
 static void learn(const char *name, char *r, size_t cap);
 static void present(const char *topic, char *r, size_t cap);
+/* hierarchy and roles, read from the live org chart (never from a model): who = NULL for the top of the house, else one desk and who is under it */
+static int roles(const char *who, char *r, size_t cap) {
+    char cmd[PL * 2]; static char t[BIG]; if (!cfg("chart", cmd, sizeof cmd)) snprintf(cmd, sizeof cmd, "\"$H/@.apps/org-chart/ops/+x/org_op.+x\" --house \"$H\" tree 2>/dev/null");
+    sh(cmd, NULL, t, sizeof t, 30); struct { char id[40], up[40], name[48], job[120]; } n[80]; int k = 0;
+    for (char *l = t; *l && k < 80;) { char *e = strchr(l, '\n'); if (e) *e = 0; char *lb = strstr(l, " label="), *jb = strstr(l, " job="), *st = strstr(l, " style=");
+        if (lb && jb && st && sscanf(l, "NODE %39s under=%39s", n[k].id, n[k].up) == 2) { snprintf(n[k].name, 48, "%.*s", (int)(jb - lb - 7), lb + 7); snprintf(n[k].job, 120, "%.*s", (int)(st - jb - 5), jb + 5); k++; }
+        if (!e) break; l = e + 1; }
+    int me = -1; for (int i = 0; who && i < k; i++) if (!strcasecmp(n[i].id, who) || !strcasecmp(n[i].name, who)) me = i;
+    if (!k || (who && me < 0)) return 0;
+    const char *top = who ? n[me].id : "boss"; size_t at = 0;
+    if (!who) at = (size_t)snprintf(r, cap, "JB owns the house. Under JB is the Boss (SOL), with OZ (mini me) beside. Under the Boss:");
+    else { int up = -1; for (int i = 0; i < k; i++) if (!strcmp(n[i].id, n[me].up)) up = i; at = (size_t)snprintf(r, cap, "%s: %s%s%s. Under them:", n[me].name, n[me].job[0] ? n[me].job : "no job written", up >= 0 ? ", reporting to " : "", up >= 0 ? n[up].name : ""); }
+    int c = 0; for (int i = 0; i < k && at < cap - 100; i++) if (!strcmp(n[i].up, top) && strcmp(n[i].id, "oz")) at += (size_t)snprintf(r + at, cap - at, "%s %s%s%s%s", c++ ? "," : "", n[i].name, n[i].job[0] ? " (" : "", n[i].job, n[i].job[0] ? ")" : "");
+    if (!c && at < cap - 10) snprintf(r + at, cap - at, " nobody"); return 1;
+}
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
     regmatch_t m[10]; char a[120], b[600], p[PL + 120];
@@ -105,6 +120,8 @@ static int tool(const char *line, char *r, size_t cap) {
     if (rx(s, "^(groz )?(review|report on) (yourself|oz)$|^groz review$", NULL, 0)) { review(); snprintf(r, cap, "Review done."); return 1; }
     if (rx(s, "^learn (the )?skill ([a-z0-9-]+)", m, 3)) { group(s, m[2], a, sizeof a); learn(a, r, cap); return 1; }
     if (rx(s, "^(present|research and present|make (a )?(presentation|slides) (about|on|of)) +(.+)$", m, 6)) { group(s, m[5], b, sizeof b); present(b, r, cap); return 1; }
+    if (rx(s, "(house )?(hierarchy|org ?chart|chain of command)|who (works|reports) (here|to whom)|(the )?roles( in the house)?[?.]*$", NULL, 0) && strlen(s) < 90 && roles(NULL, r, cap)) return 1;
+    if (rx(s, "^(who is|who's|what does|who works under|who reports to|who is under) +([a-z0-9 -]+)[?.!]*$", m, 3)) { group(s, m[2], a, sizeof a); char *e = strstr(a, " do"); if (e && !e[3]) *e = 0; if (roles(!strcmp(a, "the boss") ? "boss" : a, r, cap)) return 1; }
     if (rx(s, "what time", NULL, 0)) { time_t t = time(NULL); strftime(r, cap, "It is %H:%M on %A %B %d.", localtime(&t)); return 1; }
     if (rx(s, "^(job:|draft |research |ask a (free )?worker( to)? |have a worker )[ :]*(.+)$", m, 5)) { group(s, m[4], b, sizeof b); workers(b, r, cap); return 1; }
     return table_job(s, r, cap);
