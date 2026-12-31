@@ -2,7 +2,7 @@
  *   hum_op <datadir> <musicdir> due           prints yes|no: is the chat quiet long enough to hum?
  *   hum_op <datadir> <musicdir> once [--dry]  hum now: a short tune from the house synth + one chat row (--dry = no sound)
  *   hum_op <datadir> <musicdir> loop          the standing hummer: waits min..max seconds, hums if due
- * Settings are rows of <datadir>/cursword/hum.pdl, re-read every time: HUM | on|min|max|quiet|mood|volume | value
+ * Settings are rows of <datadir>/cursword/hum.pdl, re-read every time: HUM | on|min|max|quiet|mood|volume|notes | value
  * Files: cursword/hum/{p.txt,s.wav} are overwritten each hum (no growth). The chat row is skipped when the last row is already a hum. */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -16,12 +16,12 @@
 #include <sys/wait.h>
 #define PL 4096
 static char g_data[PL], g_music[PL];
-static int on = 1, mn = 60, mx = 120, quiet = 90, vol = 80; static char mood[32] = "calm";
+static int on = 1, mn = 60, mx = 120, quiet = 90, vol = 80, notes = 2; static char mood[32] = "calm";
 static void settings(void) {
     char p[PL + 32], l[200], k[16], v[32]; snprintf(p, sizeof p, "%s/cursword/hum.pdl", g_data); FILE *f = fopen(p, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) if (sscanf(l, "HUM | %15s | %31s", k, v) == 2) {
         if (!strcmp(k, "on")) on = atoi(v); else if (!strcmp(k, "min")) mn = atoi(v); else if (!strcmp(k, "max")) mx = atoi(v);
-        else if (!strcmp(k, "quiet")) quiet = atoi(v); else if (!strcmp(k, "volume")) vol = atoi(v); else if (!strcmp(k, "mood")) snprintf(mood, sizeof mood, "%s", v); }
+        else if (!strcmp(k, "quiet")) quiet = atoi(v); else if (!strcmp(k, "volume")) vol = atoi(v); else if (!strcmp(k, "notes")) notes = atoi(v) == 1 ? 1 : 2; else if (!strcmp(k, "mood")) snprintf(mood, sizeof mood, "%s", v); }
     fclose(f); if (mn < 10) mn = 10; if (mx < mn) mx = mn; if (vol < 0) vol = 0; if (vol > 100) vol = 100;
 }
 /* the last chat row: its time, and whether it is a hum */
@@ -37,6 +37,18 @@ static int run(const char *dir, char *const a[]) {
     if (!p) { if (dir && chdir(dir)) _exit(126); int n = open("/dev/null", O_WRONLY); if (n >= 0) { dup2(n, 1); dup2(n, 2); } execvp(a[0], a); _exit(127); }
     int st = 0; waitpid(p, &st, 0); return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
+/* a hum is one or two soft flute notes, not the whole tune (JB 2026-12-31): keep the header, take the first flute pitches of the
+ * generated phrase (so they stay in the mood's scale) and play just those. */
+static void trim_to_hum(const char *tune) {
+    static char out[8192]; char l[200]; size_t n = 0; int pit[2], k = 0, any = 0; FILE *f = fopen(tune, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) { int t, p;
+        if (sscanf(l, "NOTE track=%d pitch=%d", &t, &p) == 2) { if (!any) any = p; if (t == 2 && k < notes) pit[k++] = p; continue; }
+        if (!strncmp(l, "bars=", 5)) snprintf(l, sizeof l, "bars=1\n");
+        if (n + strlen(l) < sizeof out - 200) n += (size_t)snprintf(out + n, sizeof out - n, "%s", l); }
+    fclose(f); if (!k) pit[k++] = any ? any : 72;
+    for (int i = 0; i < k; i++) n += (size_t)snprintf(out + n, sizeof out - n, "NOTE track=2 pitch=%d start=%d len=%d vel=80\n", pit[i], i * 480, i == k - 1 ? 720 : 420);
+    if ((f = fopen(tune, "w"))) { fputs(out, f); fclose(f); }
+}
 static int once(int dry) {
     char w[PL + 32], tune[PL + 48], wav[PL + 48], seq[PL + 32], syn[PL + 32], seed[32], ph[8], v[16], pv[32];
     snprintf(w, sizeof w, "%s/cursword", g_data); mkdir(w, 0700); snprintf(w, sizeof w, "%s/cursword/hum", g_data); mkdir(w, 0700);
@@ -46,7 +58,7 @@ static int once(int dry) {
     snprintf(v, sizeof v, "1.00");   /* made at full level; the one volume control is the playback (made quiet twice = inaudible, 2026-12-31) */ snprintf(pv, sizeof pv, "--volume=%d", vol * 655);
     char *a[] = { seq, "--data", ".", "--mood", mood, "--seed", seed, "--phrase", ph, "-o", tune, NULL };
     char *b[] = { syn, "--data", ".", "--volume", v, "-o", wav, tune, NULL };
-    if (run(g_music, a) || run(g_music, b)) { fprintf(stderr, "hum_op: the synth failed\n"); return 1; }
+    if (run(g_music, a) || (trim_to_hum(tune), run(g_music, b))) { fprintf(stderr, "hum_op: the synth failed\n"); return 1; }
     int hum; last_row(&hum);
     if (!hum) {
         char lk[PL + 16], hp[PL + 16]; snprintf(lk, sizeof lk, "%s/heard.lock", g_data); snprintf(hp, sizeof hp, "%s/heard.txt", g_data);

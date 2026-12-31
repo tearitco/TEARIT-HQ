@@ -88,6 +88,12 @@ static int model_tool(const char *line, char *r, size_t cap) {
     return tool(again, r, cap);
 }
 /* concept bank -> gemma writes notes -> gemma answers from them -> plain checks. Returns 1 when the line should go to a slow model instead. */
+/* does the answer just say the owner's words back? more than half of its longer words are in the line */
+static int echoes(const char *ans, const char *line) {
+    int all = 0, same = 0; char low[900], w[40]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
+    for (const char *c = ans; *c;) { int k = 0; while (*c && !isalpha((unsigned char)*c)) c++; while (isalpha((unsigned char)*c)) { if (k < 39) w[k++] = (char)tolower((unsigned char)*c); c++; } w[k] = 0; if (k > 3) { all++; same += strstr(low, w) != NULL; } }
+    return all > 3 && same * 2 > all;
+}
 static int brain(const char *line, char *r, size_t cap) {
     char p[PL + 32], l[900], ids[3][24] = { "", "", "" }, facts[3][400] = { "", "", "" }, words[64][24]; double score[3] = { 0, 0, 0 }; int nw = 0;
     for (const char *c = line; *c && nw < 64;) { int k = 0; while (*c && !isalpha((unsigned char)*c)) c++; while (isalpha((unsigned char)*c)) { if (k < 23) words[nw][k++] = (char)tolower((unsigned char)*c); c++; } if (k) words[nw++][k] = 0; }
@@ -116,8 +122,8 @@ static int brain(const char *line, char *r, size_t cap) {
         snprintf(q, sizeof q, "You are OZ, a friendly helper. You are talking to JB.\nJB: %s\nReply in one short friendly sentence. Claim no actions and no facts.", line);
     }
     int ok = ask("gemma3:1b", q, 150, ans, sizeof ans);
-    int bad = !ok || rx(ans, "claude,|\\bjeb\\b|escalate|\\bI (have|just) (made|created|fixed|sent|started|done)|as an ai|language model", NULL, 0);
-    snprintf(r, cap, "%.500s", !bad ? ans : ids[0][0] ? all : "I hear you, JB. I do not know that yet, so I will not make it up.");
+    int bad = !ok || echoes(ans, line) || rx(ans, "claude,|\\bjeb\\b|escalate|\\bI (have|just) (made|created|fixed|sent|started|done)|as an ai|language model", NULL, 0);
+    snprintf(r, cap, "%.500s", !bad ? ans : ids[0][0] ? all : "Got it, JB. Noted.");
     return 0;
 }
 static void deep(const char *line, const char *model) {
