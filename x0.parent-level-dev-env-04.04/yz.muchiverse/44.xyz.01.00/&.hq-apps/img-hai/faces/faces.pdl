@@ -1,0 +1,7 @@
+# faces.pdl - portraits for speakers that have none (img_face, 2026-12-31). Row grammar = generator-hq's cast.pdl:
+#   CAST | id | skin | hair_style (short long mohawk none masked clown) | hair | garment | trim | body (0 slim 1 normal 2 broad) | mark (1 = gold chain and wrist)
+# Colours are read by eye off the speaker's own sprite in the house sprites folder (<id>.png). They are a proposal the owner may change; no model picked them.
+# boss = SOL (the Boss desk): silver mask, blue suit, orange eye glow, as in boss.png.
+CAST | boss | #b9c2cc | masked | #c9ced6 | #2f6fd0 | #ff9a2e | 2 | 0
+# lucky: purple hair, crimson and white clothes, red emblem, as in lucky.png.
+CAST | lucky | #e6b48a | long | #6e3a8c | #d8d8e0 | #d8323c | 1 | 0

@@ -1,0 +1,28 @@
+# img_face: portraits for speakers that have none (img-hai, 2026-12-31). Composed from parts by generator-hq's cast composer: no model, no network, no weights.
+RESULTS | ../results/img_face.txt
+ENV | LC_ALL | C
+
+CASE    | img_face
+SCRATCH |
+MKDIR | sprites
+WRITE | recipe.pdl | CAST \p boss \p #b9c2cc \p masked \p #c9ced6 \p #2f6fd0 \p #ff9a2e \p 2 \p 0\nCAST \p lucky \p #e6b48a \p long \p #6e3a8c \p #d8d8e0 \p #d8323c \p 1 \p 0\n
+RUN | $HOUSE/&.hq-apps/img-hai/ops/+x/img_face.+x | $T/recipe.pdl | $T/sprites | $T/work | $HOUSE/@.apps/generator-hq/ops/+x/generator_cast_op.+x
+EXPECT_EXIT | 0 | first-run-writes-both
+EXPECT_OUT | WROTE | says-wrote
+EXPECT_OUT | lucky.face.png 144x144 | lucky-is-144-by-144
+EXPECT_FILE | sprites/boss.face.png | boss-face-written
+EXPECT_FILE | sprites/lucky.face.png | lucky-face-written
+RUN | /usr/bin/cmp | -s | $T/sprites/boss.face.png | $T/sprites/lucky.face.png
+EXPECT_EXIT | 1 | NEGATIVE-boss-and-lucky-are-not-the-same-picture
+RUN | /bin/cp | $T/sprites/boss.face.png | $T/boss.before.png
+RUN | $HOUSE/&.hq-apps/img-hai/ops/+x/img_face.+x | $T/recipe.pdl | $T/sprites | $T/work | $HOUSE/@.apps/generator-hq/ops/+x/generator_cast_op.+x
+EXPECT_EXIT | 0 | second-run-exits-0
+EXPECT_OUT | KEPT | second-run-keeps-existing-faces
+RUN | /usr/bin/cmp | -s | $T/sprites/boss.face.png | $T/boss.before.png
+EXPECT_EXIT | 0 | NEVER-OVERWRITE-boss-face-unchanged
+WRITE | bad.pdl | GENERIC \p x \p 2 \p 1\n
+RUN | $HOUSE/&.hq-apps/img-hai/ops/+x/img_face.+x | $T/bad.pdl | $T/sprites | $T/work2 | $HOUSE/@.apps/generator-hq/ops/+x/generator_cast_op.+x
+EXPECT_EXIT | 2 | NEGATIVE-no-CAST-row-is-refused
+WRITE | badstyle.pdl | CAST \p x \p #8a5a3a \p curly \p #c0392b \p #15161a \p #ffd24a \p 1 \p 0\n
+RUN | $HOUSE/&.hq-apps/img-hai/ops/+x/img_face.+x | $T/badstyle.pdl | $T/sprites | $T/work3 | $HOUSE/@.apps/generator-hq/ops/+x/generator_cast_op.+x
+EXPECT_EXIT | 3 | NEGATIVE-composer-refuses-an-unknown-hair-style
