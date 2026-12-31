@@ -44,11 +44,38 @@
       <tab id="saveasbtn" class="tab" action="TXT_SAVEAS" label="Save As"/>
       <tab id="zoomout" class="tab" action="ZOOM_OUT" label="-"/>
       <tab id="zoomin" class="tab" action="ZOOM_IN" label="+"/>
+      <tab id="findtab" class="tab" action="GOTO:find" label="Find"/>
     </tabbar>
     <!-- empty, zero width: the shared layout fills a lone text_area only on a sidebar+panel page. The line numbers are drawn by the box itself. -->
     <sidebar id="gutter" class="lineno-gutter"></sidebar>
     <panel id="panel" class="edit-panel">
       <text_area id="editor" class="line-numbers" content="${content}" rows="20"/>
+    </panel>
+  </page>
+  <!-- Find / Find & Replace (2026-12-31), its own page: a text_area fills its panel and would cover sibling rows, so the
+       find controls live on a page of their own (GOTO:find / GOTO:main). Fields are <cli_io> (Enter arms, Enter commits,
+       Escape disarms); their typed value goes to the action as the last argument. Buttons run ops/+x/text_edit_req.+x;
+       the manager's text_edit_ui.txt bakes every action string (act_*) and the match text (findinfo). Labels are
+       self-closing: a text element with content between its tags breaks the parse (malformed template). -->
+  <page name="find">
+    <tabbar class="tab-bar">
+      <tab id="backtab" class="tab" action="GOTO:main" label="Back to text"/>
+    </tabbar>
+    <sidebar id="findside" class="sidebar">
+      <scrolllist>
+        <text class="findlabel" label="Find (Enter)"/>
+        <cli_io id="findfield" class="findin" action="${act_find}"/>
+        <item class="fbtn" action="${act_prev}" label="Prev"/>
+        <item class="fbtn" action="${act_next}" label="Next"/>
+        <text class="findlabel" label="Replace with (Enter)"/>
+        <cli_io id="replfield" class="findin" action="${act_repl}"/>
+        <item class="fbtn" action="${act_replace}" label="Replace one"/>
+        <item class="fbtn" action="${act_replall}" label="Replace all"/>
+        <item class="fbtn" action="${act_undo}" label="Undo replace"/>
+      </scrolllist>
+    </sidebar>
+    <panel id="findpanel" class="edit-panel">
+      <text class="findcount" label="${findinfo}"/>
     </panel>
   </page>
 </window>

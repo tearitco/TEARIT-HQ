@@ -5,7 +5,7 @@
 
 window {
     width: 620px;
-    height: 520px;
+    height: 600px;
 }
 
 .sidebar {
@@ -45,4 +45,30 @@ window {
     background-color: #2a2a2a;
     color: #ffffff;
     font-weight: bold;
+}
+
+/* Find bar (2026-12-31): two rows above the text box, same dark tab colours as the tab bar. */
+.findbar {
+    background-color: #1a1a1a;
+}
+
+.findlabel {
+    color: #aaaaaa;
+}
+
+.findin {
+    background-color: #111111;
+    color: #ffffff;
+    border: 1px solid #444444;
+}
+
+.fbtn {
+    background-color: #1a1a1a;
+    color: #aaaaaa;
+    border: 1px solid #444444;
+    padding: 2px 6px;
+}
+
+.findcount {
+    color: #7ec8ff;
 }

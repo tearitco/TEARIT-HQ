@@ -1,0 +1,65 @@
+# text_find (2026-12-31): the Find and Find & Replace logic of text-edit-hq, @.apps/text-edit-hq/ops/text_find_op.c (pure, one CLI op). Judged on HAND values written in the op's own spec: count, nth line and column, replace one, replace all, non-overlapping and case-sensitive matches, refusals with exit codes. A mutant (case folding in the compare) must turn the case red.
+RESULTS | ../results/text_find.txt
+ENV | LC_ALL | C
+CASE    | build
+SCRATCH |
+COPY    | @.apps/text-edit-hq/ops/text_find_op.c | text_find_op.c
+RUN     | gcc | -std=c11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/tf | $T/text_find_op.c
+EXPECT_EXIT | 0 | builds-clean
+WRITE   | a.txt | abcabcab
+WRITE   | b.txt | x\nfoo\nfoo bar
+WRITE   | c.txt | aaaa
+WRITE   | d.txt | a-b-c
+
+CASE    | count
+RUN     | $T/tf | count | $T/a.txt | abc
+EXPECT_OUT | count=2 | two-matches-of-abc
+RUN     | $T/tf | count | $T/b.txt | foo
+EXPECT_OUT | count=2 | two-matches-of-foo-over-lines
+RUN     | $T/tf | count | $T/b.txt | FOO
+EXPECT_OUT | count=0 | case-sensitive-zero
+RUN     | $T/tf | count | $T/c.txt | aa
+EXPECT_OUT | count=2 | non-overlapping-aaaa-is-two
+
+CASE    | nth
+RUN     | $T/tf | nth | $T/a.txt | abc | 2
+EXPECT_OUT | line=1 col=4 | second-abc-at-column-4
+RUN     | $T/tf | nth | $T/b.txt | foo | 2
+EXPECT_OUT | line=3 col=1 | second-foo-on-line-3
+RUN     | $T/tf | nth | $T/a.txt | abc | 3
+EXPECT_EXIT | 2 | n-past-the-count-refused
+
+CASE    | replace
+RUN     | $T/tf | replace_one | $T/a.txt | abc | X | 2 | $T/one.txt
+EXPECT_EXIT | 0 | replace-one-runs
+EXPECT_OUT | replaced=1 | replace-one-says-one
+WRITE   | one_expect.txt | abcXab
+RUN     | cmp | -s | $T/one.txt | $T/one_expect.txt
+EXPECT_EXIT | 0 | replace-one-bytes-are-abcXab
+RUN     | $T/tf | replace_all | $T/c.txt | aa | b | $T/all.txt
+EXPECT_OUT | replaced=2 | replace-all-two
+WRITE   | all_expect.txt | bb
+RUN     | cmp | -s | $T/all.txt | $T/all_expect.txt
+EXPECT_EXIT | 0 | replace-all-bytes-are-bb
+RUN     | $T/tf | replace_all | $T/d.txt | - | | $T/del.txt
+EXPECT_OUT | replaced=2 | empty-replacement-deletes
+WRITE   | del_expect.txt | abc
+RUN     | cmp | -s | $T/del.txt | $T/del_expect.txt
+EXPECT_EXIT | 0 | delete-bytes-are-abc
+
+CASE    | refusals
+RUN     | $T/tf | count | $T/a.txt |
+EXPECT_EXIT | 2 | empty-needle-refused
+RUN     | $T/tf | nth | $T/a.txt | abc | 0
+EXPECT_EXIT | 2 | n-zero-refused
+RUN     | $T/tf | frob | $T/a.txt | abc
+EXPECT_EXIT | 2 | unknown-verb-refused
+RUN     | $T/tf | count | $T/missing.txt | abc
+EXPECT_EXIT | 3 | missing-buffer-exit-3
+
+CASE    | mutant
+RUN     | sed | -i | s/memcmp(buf + i, needle, nlen) == 0/memcmp(buf + i, needle, nlen) != 0/ | $T/text_find_op.c
+RUN     | gcc | -std=c11 | -O2 | -o | $T/tf_mut | $T/text_find_op.c
+RUN     | $T/tf_mut | count | $T/c.txt | aa
+EXPECT_OUT_LACKS | count=2 | mutant-miscounts-so-the-judge-sees-it
+CLEAN   |
