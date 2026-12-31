@@ -1,0 +1,77 @@
+# party-test.pdl - the office New Year's party, a 2D test film (2026-12-31). Scene rows for &.widgits/_shared-lib/ops/office_film_op.c.
+# Build folder (render host, jb): office-party/ holds this file as scene.pdl, audio/NN.wav (one per SAY), music/bed.wav and
+# sprites/<name>.<size>.rgba (copied from the private listener folder; faces are never in git).
+# Times: "+0.6" = the end of the last speech bubble plus 0.6 s (the rhythm follows the audio); plain numbers are absolute seconds.
+# Lines are ORIGINAL (the Boss's own jokes, invented for this test); no quote or name of any real comedy show.
+# Work facts used in the lines are from the Boss handoff of 2026-12-31 (OZ 16 of 16 passed; free models passed zero coding jobs;
+# Zurg timed out; playtest rounds wait for the Mac move; Luna's thesis is in the folder). Nothing else is claimed.
+FILM      | office-party-test | 1280 | 720 | 24 | auto
+FONT      | /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+FONT      | /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+SPRITES   | sprites
+
+# the cast (feet x,y in world pixels; r = faces right). mono = black and white, the mime
+ACTOR     | boss    | boss       | 96 | The Boss    | 250  | 600 | r | color
+ACTOR     | maxine  | maxine     | 96 | Maxine      | 500  | 468 | r | color
+ACTOR     | rahweh  | rahweh     | 96 | Rahweh      | 760  | 640 | l | color
+ACTOR     | tomo    | tomo       | 72 | TOMO (Q0)   | 1050 | 470 | l | color
+ACTOR     | clone   | clonepal   | 96 | Clone       | 790  | 650 | l | color
+ACTOR     | lucky   | lucky      | 48 | Lucky       | 1110 | 650 | l | color
+ACTOR     | mime    | apprentice | 48 | Mime        | 1180 | 470 | l | mono
+
+# the room (drawn in order; walls and floor first)
+PROP      | wall      | 0    | 0   | 1280 | 300 | 2b3350
+PROP      | floor     | 0    | 300 | 1280 | 420 | 8a6a4a
+PROP      | window    | 60   | 96  | 230  | 170
+PROP      | stars     | 60   | 96  | 230  | 60
+PROP      | skyline   | 60   | 150 | 230  | 116
+PROP      | window    | 980  | 96  | 240  | 170
+PROP      | stars     | 980  | 96  | 240  | 60
+PROP      | skyline   | 980  | 150 | 240  | 116
+PROP      | banner    | 330  | 14  | 620  | 60  | HAPPY NEW YEAR, OFFICE
+PROP      | lights    | 0    | 240 | 1280 | 0
+PROP      | disco     | 640  | 150 | 26   | 0
+PROP      | balloon   | 330  | 250 | 20   | 26  | e04a6a
+PROP      | balloon   | 380  | 236 | 18   | 24  | 4aa8e0
+PROP      | balloon   | 1120 | 262 | 20   | 26  | f0c040
+PROP      | balloon   | 1170 | 240 | 18   | 24  | 9a6ae0
+PROP      | desk      | 60   | 380 | 200  | 22  | 7a5a3c
+PROP      | monitor   | 120  | 336 | 80   | 44
+PROP      | desk      | 330  | 400 | 120  | 20  | 7a5a3c
+PROP      | table     | 470  | 500 | 340  | 22  | f2f2f8
+PROP      | cake      | 600  | 464 | 80   | 36
+PROP      | table     | 1010 | 540 | 200  | 22  | 3d7a5a
+PROP      | plant     | 1230 | 600 | 30   | 40
+
+MUSIC     | music/bed.wav | 0.12 | 0
+
+# the film
+TITLE     | 0 | 4.0 | LYFEDESK OFFICE | New Year's party, 2D test film (draft)
+SAY       | 4.5 | boss | Happy New Year. Nobody has to stay late. Everybody has to stay a little bit late. | audio/01.wav
+SAY       | +0.7 | maxine | I brought the playtest notes. Nobody asked for them. They are very relaxing to read at a party. | audio/02.wav
+SAY       | +0.6 | boss | Maxine, that is the spirit. Tell everyone what is next. | audio/03.wav
+SAY       | +0.5 | maxine | Playtest rounds start again when the playtesters move to the Mac. That is next week. Probably. | audio/04.wav
+SAY       | +0.6 | rahweh | I came for the snacks, and to hear about Zurg. Zurg timed out. Zurg is not invited to the next round. | audio/05.wav
+WALK      | +0.2 | rahweh | 960 | 640 | 2.0
+CAM       | +0.2 | 1000 | 420 | 1.3 | 1.0
+SAY       | +0.4 | tomo | Happy New Year. I am the first robot. My children are running the music, so please do not ask them for a solo. | audio/06.wav
+CAM       | +0.3 | 640 | 360 | 1.0 | 1.0
+THINK     | +0.3 | mime | I am stuck in a box. Again. The cake still looks lovely. | 3.5
+GESTURE   | +0.2 | mime | sway | 1.5
+SAY       | +0.6 | boss | Rahweh, Luna's thesis is in the folder. Read it before the next meeting. | audio/07.wav
+SAY       | +0.5 | rahweh | I read the first page. Ask me about the second page in February. | audio/08.wav
+SAY       | +0.6 | clone | I did the table layout for this party. Nobody noticed. That is the job. | audio/09.wav
+SAY       | +0.5 | lucky | Luck is a team sport. The cake is also a team sport, and I am losing. | audio/10.wav
+GESTURE   | +0.1 | lucky | hop | 1.2
+SAY       | +0.8 | lucky | Party game. Two truths and a lie about your work. Everyone guesses. The Boss goes first. | audio/11.wav
+SAY       | +0.5 | boss | Fine. One: OZ passed sixteen out of sixteen. Two: the free models have passed their first coding job. | audio/12.wav
+SAY       | +0.3 | boss | Three: I am not bad at parties. | audio/17.wav
+SAY       | +0.6 | maxine | Two is the lie. Your own handoff says the free models have passed zero coding jobs. | audio/13.wav
+CAM       | +0.2 | 360 | 470 | 1.2 | 1.0
+SAY       | +1.8 | boss | It is a party, Maxine. | audio/14.wav
+CAM       | +0.2 | 640 | 360 | 1.0 | 1.0
+SAY       | +1.2 | tomo | For the record, I read the handoff. Number two is the lie, and I am not allowed to say so at parties. | audio/15.wav
+SAY       | +0.6 | lucky | Happy New Year, everyone. Remember, the lie was the free models. | audio/16.wav
+GESTURE   | +0.2 | lucky | dance | 3.0
+GESTURE   | +0.2 | clone | hop | 1.5
+TITLE     | +1.0 | 4.0 | THE END | test film, draft, not approved

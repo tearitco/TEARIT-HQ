@@ -1,0 +1,57 @@
+# office_film_op (2026-12-31): the 2D office film framework (scene rows -> frames + mixed audio -> mp4). Fixtures only: two 16x16 sprites (zero bytes = transparent),
+# a 1 s sine wav made by ffmpeg, and small scene files. Source under test: &.widgits/_shared-lib/ops/office_film_op.c
+# HAND values: the good scene's auto length = 6.5 s. By hand: SAY a at 0.5 with a 1.0 s wav ends 0.5+1.0+0.35 = 1.85; "+0.5" puts SAY b at 2.35, ends 2.35+1.35 = 3.7;
+# THINK "+0.3" at 4.0 for 1.0 s ends 5.0; auto = 5.0 + 1.5 = 6.5. The mixed audio is 6.5 x 48000 x 2 = 624000 bytes. A 320x180 still is P6: 15 header bytes + 172800.
+# Negative controls: a silent SAY, an unknown speaker, two bubbles on top of each other, a missing wav and a 5-line bubble must each FAIL (exit 1) with its own message.
+RESULTS | ../results/office_film_op.txt
+CASE    | office_film_op
+ENV     | LC_ALL | C
+SCRATCH |
+MKDIR   | in/sprites
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/ofo.+x | $HOUSE/&.widgits/_shared-lib/ops/office_film_op.c | -I/usr/include/freetype2 | -lfreetype | -lm
+EXPECT_EXIT | 0 | builds-from-source-without-warnings
+RUN | sh | -c | dd if=/dev/zero of=$T/in/sprites/a.16.rgba bs=1024 count=1 2>/dev/null; dd if=/dev/zero of=$T/in/sprites/b.16.rgba bs=1024 count=1 2>/dev/null; echo ok
+RUN | ffmpeg | -loglevel | error | -y | -f | lavfi | -i | sine=frequency=440:duration=1 | -ar | 24000 | -ac | 1 | -sample_fmt | s16 | $T/in/a.wav
+EXPECT_EXIT | 0 | the-speech-fixture-is-made
+WRITE | in/good.pdl | FILM \p good \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nACTOR \p b \p a \p 16 \p Bob \p 240 \p 150 \p l \p mono\nSAY \p 0.5 \p a \p Hello there. \p a.wav\nSAY \p +0.5 \p b \p Hi Ann. \p a.wav\nTHINK \p +0.3 \p a \p Hmm. \p 1.0\nMUSIC \p a.wav \p 0.12 \p 0\n
+WRITE | in/silent.pdl | FILM \p s \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nSAY \p 0.5 \p a \p Hello there. \p -\n
+WRITE | in/nobody.pdl | FILM \p s \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nSAY \p 0.5 \p zed \p Hello there. \p a.wav\n
+WRITE | in/overlap.pdl | FILM \p s \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nACTOR \p b \p a \p 16 \p Bob \p 150 \p 150 \p l \p color\nSAY \p 0.5 \p a \p Hello there, Bob. \p a.wav\nSAY \p 0.5 \p b \p Hi Ann. \p a.wav\n
+WRITE | in/nowav.pdl | FILM \p s \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nSAY \p 0.5 \p a \p Hello there. \p missing.wav\n
+WRITE | in/long.pdl | FILM \p s \p 320 \p 180 \p 24 \p auto\nFONT \p /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\nSPRITES \p sprites\nACTOR \p a \p a \p 16 \p Ann \p 100 \p 150 \p r \p color\nSAY \p 0.5 \p a \p one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven thirtyeight thirtynine forty fortyone fortytwo fortythree fortyfour fortyfive fortysix. \p a.wav\n
+RUN | sh | -c | $T/ofo.+x in/good.pdl --check; echo rc=$?
+EXPECT_OUT | CHECK OK | the-good-scene-passes
+EXPECT_OUT | rc=0 | the-good-scene-exits-0
+EXPECT_OUT | 6.5 s at 24 fps | HAND-the-auto-length-is-6.5-s-(see-the-header)
+RUN | sh | -c | $T/ofo.+x in/silent.pdl --check; echo rc=$?
+EXPECT_OUT | silent SAY | a-silent-SAY-is-refused
+EXPECT_OUT | rc=1 | the-refusal-exits-1
+RUN | sh | -c | $T/ofo.+x in/nobody.pdl --check; echo rc=$?
+EXPECT_OUT | unknown actor | an-unknown-speaker-is-refused
+EXPECT_OUT | rc=1 | the-unknown-speaker-exits-1
+RUN | sh | -c | $T/ofo.+x in/overlap.pdl --check; echo rc=$?
+EXPECT_OUT | bubbles 1 and 2 overlap on screen | two-bubbles-on-top-of-each-other-are-caught
+EXPECT_OUT | rc=1 | the-overlap-exits-1
+RUN | sh | -c | $T/ofo.+x in/nowav.pdl --check; echo rc=$?
+EXPECT_OUT | SAY wav missing | a-missing-wav-is-caught
+EXPECT_OUT | rc=1 | the-missing-wav-exits-1
+RUN | sh | -c | $T/ofo.+x in/long.pdl --check; echo rc=$?
+EXPECT_OUT | too long for a bubble | a-five-line-bubble-is-caught
+EXPECT_OUT | rc=1 | the-long-bubble-exits-1
+RUN | sh | -c | $T/ofo.+x in/nothere.pdl --check; echo rc=$?
+EXPECT_OUT | rc=2 | a-missing-scene-exits-2
+RUN | sh | -c | $T/ofo.+x in/good.pdl --still 1.0 $T/frame.ppm; echo rc=$?
+EXPECT_OUT | rc=0 | the-still-renders
+RUN | sh | -c | grep -c '^320 180$' $T/frame.ppm
+EXPECT_OUT | 1 | the-PPM-header-says-320-180
+RUN | sh | -c | stat -c %s $T/frame.ppm
+EXPECT_OUT | 172815 | HAND-15-header-bytes-plus-172800-pixel-bytes
+RUN | sh | -c | $T/ofo.+x in/good.pdl --render $T/out.mp4 --mix $T/mix.raw; echo rc=$?
+EXPECT_OUT | rc=0 | the-film-renders-through-ffmpeg
+RUN | sh | -c | stat -c %s $T/mix.raw
+EXPECT_OUT | 624000 | HAND-6.5-s-x-48000-x-2-bytes
+RUN | sh | -c | ffprobe -v error -show_entries stream=codec_type -of csv=p=0 $T/out.mp4 \p sort \p tr '\n' ' '
+EXPECT_OUT | audio video | the-mp4-has-a-picture-and-a-sound
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/out.mp4 \p awk '{print ($1>=6.4 && $1<=6.7)}'
+EXPECT_OUT_IS | 1 | HAND-the-mp4-is-6.5-s-within-0.2
+END
