@@ -1,0 +1,6 @@
+name=Anvilgate Tools
+price=1945
+book=2110
+industry=Machinery
+cash=253200
+sales=1901000

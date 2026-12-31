@@ -1,0 +1,6 @@
+name=Commons Market Fund
+price=2000
+book=2000
+kind=fund
+industry=Funds
+adviser=BRAM

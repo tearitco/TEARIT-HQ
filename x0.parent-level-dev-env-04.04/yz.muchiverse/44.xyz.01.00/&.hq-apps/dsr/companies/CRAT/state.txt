@@ -1,0 +1,6 @@
+name=Crateworthy Logistics
+price=1965
+book=1560
+industry=Shipping
+cash=187200
+sales=1687000

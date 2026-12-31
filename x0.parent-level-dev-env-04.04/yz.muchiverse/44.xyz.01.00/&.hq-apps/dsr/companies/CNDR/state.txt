@@ -1,0 +1,6 @@
+name=Cinder Ridge Gold
+price=1355
+book=1480
+industry=Mining
+cash=148000
+sales=1873000

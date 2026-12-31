@@ -1,0 +1,6 @@
+name=Boltham Canvas
+price=1860
+book=1970
+industry=Textiles
+cash=197000
+sales=1970000

@@ -1,0 +1,76 @@
+SECTION | KEY | VALUE
+# World news for the desk. Every event, frequency and size here is OURS (invented). Change a number and start a new game.
+# Turn them all off with the row EVENTS | 0 in companies.pdl. A game gets them when it is started (its ledger carries EVENTS|1).
+# TIMING | least months between two events | chance per month after that, in thousandths | most running at once
+TIMING | 18 | 40 | 2
+# EVENT | key | weight | months it lasts (full for the first half, then fading) | headline | headline when it is over
+EVENT | war | 3 | 30 | War breaks out abroad; fuel and food markets take fright. | The war abroad is over; markets calm down.
+EVENT | oilpeak | 2 | 72 | Oil output passes its peak; crude is running short. | New supplies ease the long oil squeeze.
+EVENT | energy | 2 | 60 | Energy breakthrough: cheap power arrives years early. | The energy boom has run its course.
+EVENT | mortgage | 2 | 30 | Mortgage crisis: home loans sour and banks write them off. | The mortgage crisis has worked itself out.
+EVENT | boom | 2 | 36 | New machines lift output across the economy. | The productivity surge levels off.
+EVENT | drought | 2 | 18 | Drought ruins harvests on two continents. | Rains return and grain supplies recover.
+EVENT | harvest | 2 | 18 | Record harvests flood the grain markets. | Grain stocks settle back to normal.
+EVENT | metals | 1 | 36 | Mine strikes spread; gold and silver run short. | The mines are working again.
+# FX | key | what | value. rate: prime, hundredths of a percent. oil gold silver wheat corn: usual price, percent. growth: monthly
+# earnings of every company, thousandths of book. debt: government debt, hundredths of a percent of GDP. spend, revenue: percent change
+# of the yearly budget. loans: percent of subprime loans written off at banks (a quarter as much of prime mortgages).
+FX | war | rate | 75
+FX | war | oil | 165
+FX | war | gold | 130
+FX | war | wheat | 130
+FX | war | corn | 120
+FX | war | growth | -1
+FX | war | spend | 8
+FX | war | debt | 500
+FX | oilpeak | oil | 250
+FX | oilpeak | rate | 50
+FX | oilpeak | growth | -1
+FX | energy | oil | 55
+FX | energy | growth | 2
+FX | energy | revenue | 3
+FX | mortgage | rate | -50
+FX | mortgage | growth | -5
+FX | mortgage | loans | 30
+FX | mortgage | gold | 125
+FX | mortgage | debt | 800
+FX | mortgage | revenue | -8
+FX | boom | growth | 3
+FX | boom | rate | 50
+FX | boom | revenue | 4
+FX | drought | wheat | 180
+FX | drought | corn | 170
+FX | harvest | wheat | 70
+FX | harvest | corn | 70
+FX | metals | gold | 135
+FX | metals | silver | 170
+# IND | key | industry | extra monthly earnings, thousandths of book
+IND | war | Shipping | -3
+IND | war | Utilities | -2
+IND | oilpeak | Shipping | -4
+IND | oilpeak | Utilities | -3
+IND | energy | Utilities | 3
+IND | energy | Shipping | 3
+IND | energy | Software | 2
+IND | mortgage | Household goods | -2
+IND | boom | Software | 3
+IND | drought | Food | -5
+IND | harvest | Food | 3
+IND | metals | Mining | 4
+# TAXRAISE | debt above, hundredths of % of GDP | and deficit above, the same | corporate points | capital gains points | corporate most | gains most | years between changes
+TAXRAISE | 2800 | 50 | 3 | 3 | 33 | 9 | 3
+# TAXCUT | debt below: with a surplus the rises are taken back one step at a time
+TAXCUT | 2400
+IND | war | Airlines | -4
+IND | war | Oil and Gas | 4
+IND | oilpeak | Airlines | -4
+IND | oilpeak | Oil and Gas | 5
+IND | oilpeak | Chemicals | -2
+IND | energy | Airlines | 3
+IND | energy | Oil and Gas | -4
+IND | mortgage | Retail | -2
+IND | mortgage | Automobiles | -2
+IND | boom | Electronics | 3
+IND | boom | Machinery | 3
+IND | drought | Beverages | -2
+IND | harvest | Beverages | 2

@@ -1,0 +1,7 @@
+name=Saltmarsh Canning
+price=690
+book=1040
+industry=Food
+cash=104000
+taxloss=104000
+sales=1040000

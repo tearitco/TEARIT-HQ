@@ -1,0 +1,6 @@
+name=Tallyfern Data
+price=2070
+book=2560
+industry=Software
+cash=256000
+sales=2560000

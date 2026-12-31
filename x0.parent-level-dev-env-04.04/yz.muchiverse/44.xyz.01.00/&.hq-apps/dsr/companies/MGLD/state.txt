@@ -1,0 +1,6 @@
+name=Marigold Air Freight
+price=2035
+book=2310
+industry=Airlines
+cash=138600
+sales=2993000

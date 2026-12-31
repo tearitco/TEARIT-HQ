@@ -1,0 +1,6 @@
+name=Volta Lane Electric Cars
+price=2640
+book=1990
+industry=Automobiles
+cash=199000
+sales=3703000

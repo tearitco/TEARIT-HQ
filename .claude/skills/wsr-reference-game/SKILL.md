@@ -11,7 +11,12 @@ Screenshots: `C:\Users\jbro8\OneDrive\Desktop\XO\12.Dec\dec-24\wsr-menu-archive\
 09 gold physical, 10-11 gold futures, 12 management (person), 13 my corporations, 14 financing (company), 15 management (company),
 16 research (company), 17 offer accepted notice. 05-16 are half size.
 Button lists and effects: `yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/16.game/MARKET-SIM-BUTTONS-AND-MENUS-CATALOG-2026-12-24.md`.
-Also 20-44 (see `INDEX.md`, which has click points). NOT captured yet: Misc menu, portfolio, futures, options, recall, chart.
+Also 20-77 (see `INDEX.md`, which has click points): 67-77 are the research menu, credit info, holdings diagram,
+industry summary, portfolio with tax basis, futures, options, recall search, the database search screen and my news.
+Misc Menu is `g6-comcast-misc.jpg`. NOT captured yet: the stock chart.
+On 2026-12-27 the Chart and Misc Menu buttons did nothing on game 50 (cause not found).
+Starting it from the shell works; it shows a quote box (OK), then a title picture (`PIX.EXE`, needs its own access
+grant) and after a load `QM.EXE` comes to the front (grant it too). Quit with File, Exit, then Yes: nothing is saved.
 
 ## If you must drive it
 - Tell the owner before taking the screen: they cannot type while it is held. Release it the moment they type.

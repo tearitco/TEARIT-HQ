@@ -1,0 +1,6 @@
+name=Longspan Lifts
+price=5465
+book=4290
+industry=Machinery
+cash=429000
+sales=4823000

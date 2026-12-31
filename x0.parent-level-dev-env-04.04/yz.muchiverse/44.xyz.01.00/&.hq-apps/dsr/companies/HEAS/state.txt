@@ -1,0 +1,6 @@
+name=Heartsease Medicines
+price=3435
+book=1860
+industry=Drugs
+cash=223200
+sales=1340000

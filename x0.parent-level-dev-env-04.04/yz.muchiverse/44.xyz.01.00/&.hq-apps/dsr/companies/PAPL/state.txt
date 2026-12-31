@@ -1,0 +1,6 @@
+name=Paperlantern Apps
+price=3275
+book=1740
+industry=Software
+cash=174000
+sales=1873000

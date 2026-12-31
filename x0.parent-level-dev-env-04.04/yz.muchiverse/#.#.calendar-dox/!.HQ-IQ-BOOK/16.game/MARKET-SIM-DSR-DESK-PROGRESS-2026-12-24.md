@@ -25,7 +25,7 @@ Living document, started 2026-12-24. The reference game's own buttons are in [th
 | 37 | Smaller / Bigger | Two desk sizes | Ours only |
 
 ## Prices
-Each day every price shakes a little (a fifth of the monthly noise). Each month it drifts toward 1.1 times book, shakes, may jump, and loan interest is charged. END TURN skips the daily shaking.
+Each day every price shakes a little (a fifth of the monthly noise). Each month it drifts toward 1.1 times book, shakes, may jump, and loan interest is charged. END TURN skips the daily shaking. (Games begun since 2026-12-29 move their prices another way, see `dsr_prices.h` and row 30 of MARKET-SIM-DSR-DIFFERENCES-FROM-CLASSIC-2026-12-28.md.)
 
 Bonds pay interest each month (long 7% a year, short 5%). Commodity and bond prices are our own starting figures.
 

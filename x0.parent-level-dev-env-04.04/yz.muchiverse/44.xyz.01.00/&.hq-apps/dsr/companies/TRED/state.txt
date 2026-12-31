@@ -1,0 +1,6 @@
+name=Treadmark Tires
+price=3560
+book=3510
+industry=Automobiles
+cash=280800
+sales=5502000

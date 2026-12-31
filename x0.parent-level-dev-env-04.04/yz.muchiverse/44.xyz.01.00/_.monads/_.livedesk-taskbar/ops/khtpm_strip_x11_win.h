@@ -116,6 +116,7 @@ extern "C" {
 #define XK_Page_Down 0xff56
 #define XK_End       0xff57
 #define XK_Delete    0xffff
+#define XK_F8        0xffc5   /* Windows shim only: F8 saves a picture of the window */
 
 /* REAL, NEW 2026-09-26 - the Latin-1 keysyms khtpm_entity.c's cursword
  * camera keys test. Real X11 derives these by arithmetic, and so does this:

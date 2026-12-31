@@ -157,6 +157,7 @@ command runs on.
 
 - `RACES-KANG-FROM-RIVA-HTML-PLAN-2026-12-24.md`: book `races`, page `kang`, a copy job from a friend's HTML racing game (plan, reuse map, milestones M0 to M6, the todo of what to appropriate into events, FSMs and concept banks, the 512-cell board limit). Source HTML must NOT be committed.
 
+- [MARKET-SIM-WORLD-SUPPLY-AND-DEMAND-PLAN-2026-12-27.md](MARKET-SIM-WORLD-SUPPLY-AND-DEMAND-PLAN-2026-12-27.md): the plan for supply and demand from real world data and a population pool; what was already written, open questions. Design only.
 - [MARKET-SIM-WSR-HELP-FILE-PARITY-NOTES-2026-12-27.md](MARKET-SIM-WSR-HELP-FILE-PARITY-NOTES-2026-12-27.md): the official help file in our own words, where the desk disagrees with it, what is not built.
 - [MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md](MARKET-SIM-PARITY-INVENTORY-WSR-VS-DSR-2026-12-24.md): first-pass feature inventory, Wall Street Raider against Desk Street Raider (DSR is display only).
 - [MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md](MARKET-SIM-FRAMEWORK-PLAYBOOK-AND-MECHANICS-2026-12-24.md): jb's way of playing the market game, the mechanics it needs, build order and open questions.

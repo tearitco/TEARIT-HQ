@@ -1,0 +1,6 @@
+name=Milkwagon Drinks
+price=3200
+book=2900
+industry=Beverages
+cash=174000
+sales=3523000

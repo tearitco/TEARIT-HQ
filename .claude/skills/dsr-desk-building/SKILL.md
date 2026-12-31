@@ -10,7 +10,7 @@ Paths are under `x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/&.hq-a
 2. `ops/dsr_core.h`: a ledger row, replayed there (the ledger is the only state). Add fields to the reset.
 3. `ops/dsr_op.c`: a verb that checks and writes the row, or a REFUSED with a plain reason.
 4. `ops/dsr_manager.c`: report lines, and `show_xx=` flags for button rows.
-5. `dsr.xhtpm`: `<repeat count="${show_xx}" bind="xx">` rows; button names exactly as the real game.
+5. `popup.xhtpm` (menus, reports, questions) or `dsr.xhtpm` (the desk itself and the top dropdowns; the map in `16.game` says how both work): `<repeat count="${show_xx}" bind="xx">` rows; button names exactly as the real game.
 6. Build both, move the old exe aside, copy as `.exe` and `.+x`:
    `gcc -std=c11 -O2 -w -D_POSIX_C_SOURCE=199309L -o /tmp/dsrb/dsr_op.exe ops/dsr_op.c` (same for manager).
 7. Test: add rows to `&.widgits/_shared-lib/harness/cases/dsr_market.pdl` (put them where the case still has
@@ -42,3 +42,16 @@ Days move with the ticker at the Settings speed; a turn is transactions, never a
 Date and time come from the house clock lc_clock (ops/dsr_clock.h). Reuse house modules before writing new ones (jb, 2026-12-25): search the design docs first.
 
 Test every change with the `dsr-test-coverage` skill before reporting it ready.
+
+- A desk with a game in progress asks "continue?" when it opens. In a TEST COPY that replaces the report you injected: create `state/no_welcome` in the copy. Never put that file in the real app folder.
+- One click must do something you can SEE. On 2026-12-28 the owner clicked File and Companies and saw nothing: clicks needed two presses and menus only changed a panel. Press each new button once, with the mouse, and look at a photo of what changed.
+- The popup is its own renderer process: its pid is a child of `dsr_manager`, and its relay file is its own. Text looks too big for the first 3 to 5 seconds after a renderer starts; that is why the popup is kept hidden and not restarted.
+
+- Before building or changing a control, write down how the reference game OPENS it (dropdown, own window, or no window) in `tests/opens.pdl`, from a picture. Same words on the button is not the same control. Then run `dsr_click_op` (see `dsr-test-coverage`).
+
+## Page layout facts (seen 2026-12-28)
+- A `<canvas>` picture must have the exact pixel size of its box (panel minus 12 each way, never under 64 high). Any other shape is scaled to cover and cropped at both ends: that hid the newest months of the desk chart at the small size for four days. Look at the picture with 3 months and with 60.
+- `canvas_raw` is one value per window. A second window with its own picture needs its own vars file (`state/pop_ui.txt`).
+- A page needs at least one `<sidebar>`; with panels only, the desk shrank to a title bar.
+- A `<cli_io>` goes to the bottom of its box unless it has class `top`. A button in the same row becomes an 18 pixel square; give it its own row.
+- `show="${var}"` drops a whole panel, so a box can exist for one report only.

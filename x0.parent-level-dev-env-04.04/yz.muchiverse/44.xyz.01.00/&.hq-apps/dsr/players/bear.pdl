@@ -1,0 +1,11 @@
+# bear - sells the dearest stock short, covers when it has fallen.
+WEIGHT | bear | pass | 75
+WEIGHT | bear | short | 20
+WEIGHT | bear | over | 1
+WEIGHT | bear | lever | -1
+WEIGHT | bear | cover | 0
+WEIGHT | bear | gain | 3
+WEIGHT | bear | bond | 10
+WEIGHT | bear | low | 1
+WEIGHT | bear | fresh | -200
+WEIGHT | bear | opt | -300

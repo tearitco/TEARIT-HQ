@@ -1,0 +1,6 @@
+name=Cogbury Looms
+price=1680
+book=1530
+industry=Machinery
+cash=153000
+sales=1658000

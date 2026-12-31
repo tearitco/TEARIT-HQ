@@ -1,0 +1,6 @@
+name=Toybox Lane
+price=2410
+book=2120
+industry=Retail
+cash=212000
+sales=5037000

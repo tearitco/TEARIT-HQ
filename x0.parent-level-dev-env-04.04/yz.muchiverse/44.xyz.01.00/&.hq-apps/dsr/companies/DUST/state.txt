@@ -1,0 +1,6 @@
+name=Dustpan and Daughters
+price=2575
+book=2920
+industry=Household goods
+cash=350400
+sales=3389000

@@ -1,0 +1,6 @@
+name=Hammerfall Forge
+price=2755
+book=2090
+industry=Machinery
+cash=125400
+sales=2473000

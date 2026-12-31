@@ -1,0 +1,6 @@
+name=Ember Hearth Gas
+price=2630
+book=2150
+industry=Utilities
+cash=215000
+sales=2150000

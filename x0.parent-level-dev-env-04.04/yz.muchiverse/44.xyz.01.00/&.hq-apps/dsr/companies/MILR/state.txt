@@ -1,0 +1,7 @@
+name=Millrace Community Bank
+price=1005
+book=1120
+kind=bank
+industry=Banking
+cash=448000
+sales=560000

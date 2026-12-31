@@ -1,0 +1,6 @@
+name=Litmus Laboratories
+price=2070
+book=2130
+industry=Chemicals
+cash=127800
+sales=2272000

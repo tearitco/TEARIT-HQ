@@ -1,0 +1,6 @@
+name=Magpie Magazines
+price=4755
+book=3260
+industry=Publishing
+cash=391200
+sales=3384000

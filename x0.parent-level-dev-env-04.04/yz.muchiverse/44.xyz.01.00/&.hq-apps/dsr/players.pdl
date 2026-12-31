@@ -1,0 +1,184 @@
+# players.pdl - how a robot plays this desk (2026-12-29). Read by _shared-lib/player_core.c, which explains every row kind. The robots themselves are the
+# files in players/, one personality each. dsr_player_op runs them; dsr_player_legal.h lists the moves and what the robot sees.
+# The state machine: answer what is waiting, look, choose, press, check the ledger, put the desk back, take note, again; then end the turn.
+STATE | wake  | must  | look | rest
+STATE | look  | look  | pick | rest
+STATE | pick  | pick  | run  | rest
+STATE | run   | run   | check | tidy
+STATE | check | check | tidy | tidy
+STATE | tidy  | tidy  | note | note
+STATE | note  | note  | wake | wake
+STATE | rest  | rest  | end  | end
+LIMIT | moves | 6
+LIMIT | fails | 3
+LIMIT | tired | 3
+LIMIT | sleep | 6
+TIDY | report-off
+# answers to what the game asks by itself
+CHAIN | notice | -
+STEP | report-off | - | stop
+CHAIN | margin | MCALL/
+STEP | mcall-stock | - | stop
+CHAIN | voteno | BVOTE/
+STEP | vote-no | - | stop
+# stock
+CHAIN | buy | TBUY/
+STEP | sel-$1 | - | stop
+STEP | report-buy | - | stop
+STEP | tbuy | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | buymore | TBUY/
+STEP | sel-$1 | - | stop
+STEP | report-buy | - | stop
+STEP | buy-self | - | stop
+STEP | tbuy | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | takeover | TBUY/
+STEP | sel-$1 | - | stop
+STEP | report-buy | - | stop
+STEP | tbuy | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | sell | TSELL/
+STEP | sel-$1 | - | stop
+STEP | report-sell | - | stop
+STEP | tsell | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | sellown | TSELL/
+STEP | sel-$1 | - | stop
+STEP | report-sell | - | stop
+STEP | sell-self | - | stop
+STEP | tsell | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | short | SHORT/
+STEP | sel-$1 | - | stop
+STEP | report-trade | - | stop
+STEP | report-short | - | stop
+STEP | tshort | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | cover | COVER/
+STEP | sel-$1 | - | stop
+STEP | report-trade | - | stop
+STEP | report-cover | - | stop
+STEP | tcover | $2 | stop
+STEP | ask-yes | - | stop
+CHAIN | call | OPTN/
+STEP | sel-$1 | - | stop
+STEP | report-trade | - | stop
+STEP | report-bcall | - | stop
+STEP | report-obc$2 | - | stop
+STEP | ask-on-bc-$2-$3 | - | stop
+STEP | ask-yes | - | stop
+CHAIN | optsell | OPT
+STEP | sel-$3 | - | stop
+STEP | report-trade | - | stop
+STEP | report-scall | - | stop
+STEP | report-olsc | - | stop
+STEP | report-oqs$1 | - | stop
+STEP | ask-ox-s-$1-$2 | - | stop
+STEP | ask-yes | - | stop
+# goods, bonds, futures: the Amount box, then the button
+CHAIN | goodbuy | ABUY/
+STEP | report-trade | - | stop
+STEP | report-goods | - | stop
+STEP | report-good$1 | - | stop
+STEP | typed | $2 | stop
+STEP | ask-abuy-$1 | - | stop
+STEP | ask-yes | - | stop
+CHAIN | bondbuy | ABUY/
+STEP | report-trade | - | stop
+STEP | report-govb | - | stop
+STEP | typed | $2 | stop
+STEP | ask-abuy-$1 | - | stop
+STEP | ask-yes | - | stop
+CHAIN | goodsell | ASELL/
+STEP | report-trade | - | stop
+STEP | report-goods | - | stop
+STEP | report-good$1 | - | stop
+STEP | typed | $2 | stop
+STEP | ask-asell-$1 | - | stop
+STEP | ask-yes | - | stop
+CHAIN | future | FUT
+STEP | report-trade | - | stop
+STEP | report-fut | - | stop
+STEP | report-fut$1 | - | stop
+STEP | report-fut$1m1 | - | stop
+STEP | typed | $3 | stop
+STEP | ask-fd-$2-$1-1 | - | stop
+STEP | ask-yes | - | stop
+# the bank
+CHAIN | borrow | BORROW/
+STEP | report-misc | - | stop
+STEP | report-borrow | - | stop
+STEP | tborrow | $1 | stop
+CHAIN | repay | REPAY/
+STEP | report-misc | - | stop
+STEP | report-repay | - | stop
+STEP | trepay | $1 | stop
+# running a company
+CHAIN | elect | MGT/
+STEP | sel-$1 | - | stop
+STEP | player | - | stop
+STEP | report-manage | - | stop
+STEP | mgt-elect | - | stop
+STEP | kely | - | skip
+CHAIN | spend | MGT/
+STEP | sel-$1 | - | stop
+STEP | report-manage | - | stop
+STEP | report-setprod | - | stop
+STEP | mset-prod | $2 | stop
+CHAIN | grow | MGT/
+STEP | sel-$1 | - | stop
+STEP | report-manage | - | stop
+STEP | report-setgrow | - | stop
+STEP | mset-growth | $2 | stop
+CHAIN | milk | XDIVT/
+STEP | sel-$1 | - | stop
+STEP | report-finance | - | stop
+STEP | fin-xdiv | - | stop
+STEP | kxdivn-$2 | - | stop
+STEP | kxdivy | - | stop
+CHAIN | float | OFFER2/
+STEP | sel-$1 | - | stop
+STEP | report-finance | - | stop
+STEP | offer-ipo | - | stop
+STEP | koffn-$2 | - | stop
+STEP | koffy | - | stop
+CHAIN | bonds | ISSUE2/
+STEP | sel-$1 | - | stop
+STEP | report-finance | - | stop
+STEP | fin-bonds | - | stop
+STEP | kbonn-$2 | - | stop
+STEP | kbony | - | stop
+CHAIN | buyback | LBO2/
+STEP | sel-$1 | - | stop
+STEP | report-trade | - | stop
+STEP | lbo | - | stop
+STEP | klbon-$2 | - | stop
+STEP | klboy | - | stop
+CHAIN | cobuy | CTRD/
+STEP | sel-$1 | - | stop
+STEP | report-buy | - | stop
+STEP | csym | $2 | stop
+STEP | tcobuy | $3 | stop
+STEP | ask-yes | - | stop
+CHAIN | cosell | CTRD/
+STEP | sel-$1 | - | stop
+STEP | report-sell | - | stop
+STEP | csel-$2 | - | stop
+STEP | tcosell | $3 | stop
+STEP | ask-yes | - | stop
+CHAIN | merge | MERGE/
+STEP | sel-$1 | - | stop
+STEP | report-trade | - | stop
+STEP | report-kmnew | - | stop
+STEP | mergesym | $2 | stop
+STEP | mergetyp | 30 | stop
+STEP | kmergey | - | stop
+STEP | kmdivn | - | skip
+CHAIN | startup | START2/
+STEP | report-finance | - | stop
+STEP | report-newco | - | stop
+STEP | report-newind | - | stop
+STEP | newind-$1 | - | stop
+STEP | newcap | $2 | stop
+STEP | newname | - | stop

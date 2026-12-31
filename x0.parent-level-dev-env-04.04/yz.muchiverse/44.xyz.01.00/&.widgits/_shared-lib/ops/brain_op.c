@@ -31,7 +31,10 @@
  * Compile-time mutation: defining BRAIN_MUT_SIGN negates every weight when
  * loading; it is used only as a negative control.
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o brain_op brain_op.c
+ * With BRAIN_LIB defined only the choosing is compiled, no main and no `play`: player_core.c includes it that way (2026-12-29).
  */
+#ifndef BRAIN_OP_C      /* games that include the chooser twice (dsr_core.h and player_core.c) get it once */
+#define BRAIN_OP_C
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,10 +42,12 @@
 #include <errno.h>
 #include <ctype.h>
 #include <stdint.h>
+#ifndef BRAIN_LIB
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#endif
 
 #define MAX_WEIGHTS 128
 #define MAX_ACTS 256
@@ -69,9 +74,11 @@ static Weight weights[MAX_WEIGHTS];
 static int n_weights;
 static Act acts[MAX_ACTS];
 static int n_acts;
+#ifndef BRAIN_LIB
 static char cap_buf[CAPTURE_MAX + 1];
 static size_t cap_len;
 static int cap_overflow;
+#endif
 
 static char *op_trim(char *s) {
     char *e;
@@ -346,6 +353,7 @@ static int cmd_pick(const char *pers_path, const char *name, const char *legal_p
     return 0;
 }
 
+#ifndef BRAIN_LIB
 /* Run prog with argv (argv[0] is prog), capture stdout into cap_buf.
  * Returns 0 when the child ran (exit_status set, -1 if signalled), -1 on
  * pipe/fork failure. Child stderr goes to /dev/null. */
@@ -596,3 +604,5 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: brain_op pick <personalities.pdl> <name> <legal.txt> <seed> | brain_op play <game_op> <dir> <personalities.pdl> <name_player1> <name_player2> <seed> <max_steps>\n");
     return 2;
 }
+#endif      /* BRAIN_LIB */
+#endif

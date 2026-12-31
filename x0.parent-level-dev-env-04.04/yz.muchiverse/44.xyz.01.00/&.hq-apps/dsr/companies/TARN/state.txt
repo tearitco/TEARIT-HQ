@@ -1,0 +1,6 @@
+name=Tarnwell Plastics
+price=3045
+book=4120
+industry=Chemicals
+cash=329600
+sales=5246000

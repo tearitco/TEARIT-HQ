@@ -1,0 +1,6 @@
+name=Ravelston Weavers
+price=2830
+book=2910
+industry=Textiles
+cash=291000
+sales=3161000

@@ -1,0 +1,7 @@
+name=Dyeworks of Pell
+price=470
+book=760
+industry=Textiles
+cash=76000
+taxloss=76000
+sales=760000

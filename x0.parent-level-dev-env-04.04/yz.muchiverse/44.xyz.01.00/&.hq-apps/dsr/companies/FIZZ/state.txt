@@ -1,0 +1,6 @@
+name=Fizzwater Bottlers
+price=2725
+book=2000
+industry=Beverages
+cash=240000
+sales=1862000

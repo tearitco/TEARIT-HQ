@@ -43,7 +43,7 @@ if ($Action -match '^(run|r|start)$') {
     $cmd = '"{0}" "{1}" "{2}"' -f $bin, $house, (Join-Path $dir "dsr.xhtpm")
     if ($dir -ne $here) {
         New-Item -ItemType Directory -Force (Join-Path $dir "state"), (Join-Path $dir "ops\+x"), (Join-Path $dir "companies") | Out-Null
-        foreach ($f in "dsr.xhtpm", "dsr.css", "companies.pdl", "help.pdl") { Copy-Item -LiteralPath (Join-Path $here $f) -Destination $dir -Force }
+        foreach ($f in "dsr.xhtpm", "popup.xhtpm", "dsr.css", "companies.pdl", "help.pdl", "universe.pdl", "events.pdl") { Copy-Item -LiteralPath (Join-Path $here $f) -Destination $dir -Force }
         Copy-Item -Path (Join-Path $here "companies\*") -Destination (Join-Path $dir "companies") -Recurse -Force
         foreach ($f in "dsr_op.exe", "dsr_op.+x") { Copy-Item -LiteralPath (Join-Path $here "ops\+x\$f") -Destination (Join-Path $dir "ops\+x") -Force }
         Copy-Item -LiteralPath (Join-Path $house "&.widgits\livedesk-clock\ops\+x\lc_clock.+x") -Destination $dir -Force

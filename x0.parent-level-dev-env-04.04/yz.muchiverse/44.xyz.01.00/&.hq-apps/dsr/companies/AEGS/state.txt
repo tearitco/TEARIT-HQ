@@ -1,0 +1,7 @@
+name=Aldergate Shield Assurance
+price=2650
+book=2940
+kind=insurer
+industry=Insurance
+cash=1029000
+sales=5292000

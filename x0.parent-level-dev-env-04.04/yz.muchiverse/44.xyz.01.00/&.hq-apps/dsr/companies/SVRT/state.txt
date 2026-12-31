@@ -1,0 +1,6 @@
+name=Silverthread Vaccines
+price=2555
+book=1400
+industry=Drugs
+cash=168000
+sales=1314000

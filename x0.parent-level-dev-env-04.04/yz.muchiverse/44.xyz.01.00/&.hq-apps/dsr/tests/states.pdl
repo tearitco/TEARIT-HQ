@@ -1,4 +1,5 @@
 # Game states the sweep presses every action in. STATE | name | actions to get there (verb or verb*times)
+STATE | justbegun | @CASH=500000000 newind-Software newcap-0 newname
 STATE | fresh |
 STATE | control | buy*2
 STATE | month3 | buy*2 end-turn*3
@@ -8,20 +9,60 @@ STATE | debt | borrow*4 buy*3 fbuy-0 fbuy-1 end-turn*8
 STATE | bank | pick-HOLW buy*2
 STATE | insurer | pick-BRAM buy*2
 STATE | second | buy*2 pick-KILN
-STATE | broke | @CASH=2000000 borrow*30 fbuy-0*60 fbuy-1*60 fbuy-2*60 fbuy-3*60 end-turn*150
+STATE | broke | @CASH=2000000 @LIVING=2000000 borrow*30 month*4
 STATE | rich | @CASH=500000000 buy*5
 STATE | wholly | @CASH=500000000 buy*10
-STATE | subsidiary | @CASH=500000000 buy*10 fin-contrib*20 pick-PEPR cbuy*10 pick-NIMB pick-PEPR
+STATE | subsidiary | @CASH=500000000 buy*10 player fin-contrib kcon-NIMB kconn-25 kcony pick-PEPR cbuy*10 pick-NIMB pick-PEPR
 STATE | holdings | @CASH=500000000 buy*2 abuy-0 abuy-1 abuy-2 abuy-3 abuy-4 abuy-5 abuy-6 fbuy-0 put-12 call-12 watch
 STATE | shorted | @CASH=500000000 short*2
 STATE | lent | @CASH=500000000 buy*5 advance swap-l-r
-STATE | bonds | @CASH=500000000 buy*5 fin-bonds bond-buy
+STATE | bonds | @CASH=500000000 buy*5 fin-bonds kbonn-100 kbony-0 bond-buy
 STATE | tycoon | @CASH=900000000000 buy*10 pick-KILN buy*10 pick-TIDE buy*10
-STATE | taxfree | @CASH=500000000 @BOTS=0 buy*10 fin-contrib*50 pick-PEPR cbuy*10
-STATE | spin | @CASH=500000000 @BOTS=0 buy*10 fin-contrib*50 pick-PEPR cbuy*10 pick-NIMB
-STATE | greenmail | @CASH=500000000 @BOTS=0 buy*5 pick-PEPR buy*3 fin-contrib*50 pick-NIMB cbuy pick-PEPR sell*3 pick-NIMB fin-contrib*50 pick-PEPR
-STATE | antitrust | @CASH=500000000 @BOTS=0 pick-KILN buy*3 fin-contrib*50
-STATE | reserve | @CASH=500000000 buy*10 ot-less
+STATE | taxfree | @CASH=500000000 @BOTS=0 buy*10 player fin-contrib kcon-NIMB kconn-25 kcony pick-PEPR cbuy*10
+STATE | spin | @CASH=500000000 @BOTS=0 buy*10 player fin-contrib kcon-NIMB kconn-25 kcony pick-PEPR cbuy*10 pick-NIMB
+STATE | greenmail | @CASH=500000000 @BOTS=0 buy*5 pick-PEPR buy*10 player fin-contrib kcon-PEPR kconn-25 kcony pick-NIMB cbuy pick-PEPR sell*10 pick-NIMB pick-PEPR
+STATE | antitrust | @CASH=500000000 @BOTS=0 pick-KILN buy*10 player fin-contrib kcon-KILN kconn-25 kcony pick-TIDE pick-KILN
+STATE | reserve | @CASH=500000000 buy*10 ot-less krsvn-100
 STATE | putmoney | pick-PEPR put-12 end-turn*60
+# the Supply and demand economy: a new game, one well on, and a lean universe much later
+STATE | world | econ-mode new
+STATE | worldlate | @CASH=500000000 econ-mode new buy*2 fbuy-0 fbuy-3 call-12 end-turn*150
+STATE | worldlean | econ-mode econ-universe econ-universe new fbuy-1 end-turn*250
+STATE | custom | econ-mode econ-people*5 econ-resources*1 new fbuy-0 end-turn*120
+# the margin call that asks, with something to sell and too much borrowed
+STATE | margincall | @CASH=2000000 abuy-1 buy*2 fbuy-2*18 borrow*25 pick-KILN buy*8 end-turn*25
 # actions whose names the page fills in while running
-EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5
+STATE | switches | @CASH=500000000 set-0 set-1 set-3 set-4 set-5 set-6 set-7 set-8 set-9 buy*5 call-12 fbuy-1 abuy-2 fsell-2 end-turn*120
+STATE | offers | @CASH=500000000 buy*5 sale-stock sale-assets
+STATE | written | @CASH=500000000 buy*5 wcall-12 wput-12 wcall-1 end-turn*40
+# windows that ask for an amount, open and waiting (dsr_corpmenus.h)
+STATE | askdiv | @CASH=500000000 @BOTS=0 buy*5 fin-xdiv
+STATE | askbond | @CASH=500000000 @BOTS=0 buy*5 fin-bonds
+STATE | askbond2 | @CASH=500000000 @BOTS=0 buy*5 fin-bonds kbonn-50
+STATE | askoffer | @CASH=500000000 @BOTS=0 buy*5 offer-you
+STATE | asklbo | @CASH=500000000 @BOTS=0 buy*5 lbo
+STATE | askasset | @CASH=500000000 @BOTS=0 buy*5 buy-assets
+STATE | askcapital | @CASH=500000000 @BOTS=0 buy*10 player fin-contrib kcon-NIMB
+STATE | askspin | @CASH=500000000 @BOTS=0 buy*5 newind-Food newcap-0 newname pick-NIMB fin-spin
+STATE | askcall | @CASH=500000000 pick-HOLW buy*5 loan-b-1
+STATE | askbank | @CASH=500000000 pick-NIMB buy*5 change-bank
+STATE | askname | @CASH=500000000 newind-Software newcap-0
+STATE | asksuit | @CASH=500000000 ot-lawsuit ksuit-KILN
+STATE | cotrades | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-bcall kzsym-SILT kzm-6 kzn-1 kzyes report-kzfnq1q1 kzq-25 kzyes report-kzgnq3q1 kzq-25 kzyes report-off
+STATE | askcoopt | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-bcall kzsym-SILT kzm-6
+STATE | askcoput | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-bput kzsym-SILT
+STATE | askcofut | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-kzfnq1q0
+STATE | askcogood | @CASH=500000000 @BOTS=0 pick-SILT pick-NIMB buy*5 end-turn report-kzgnq3q1 kzq-25
+# several people at one desk (2026-12-29)
+STATE | people | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 end-turn report-off pick-KILN buy*2
+STATE | turnnotice | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 end-turn
+STATE | names | setup-people*2 report-names
+STATE | rivalbank | @CASH=500000000 @BOTS=0 setup-people new report-off pick-HOLW buy*3 end-turn report-off pick-NIMB borrow*3 end-turn report-off pick-HOLW
+STATE | asklend | @CASH=500000000 @BOTS=0 setup-people new report-off pick-HOLW buy*3 end-turn report-off pick-NIMB borrow*3 end-turn report-off pick-HOLW pl-C-2
+STATE | askadv | @CASH=500000000 @BOTS=0 setup-people new report-off pick-NIMB buy*3 advance end-turn report-off pick-NIMB buy*4 report-hmq3
+EXTRA | pick-NIMB pick-KILN pick-HOLW pick-BRAM pick-WOOL save report-saveas1 report-opengame6 report-help0 report-help1 report-help2 report-help3 report-help4 report-help5 report-list report-list0 report-list1p0 pick-BISC
+EXTRA | indg-Mining indg-Funds indg-Banking
+EXTRA | player-menu report-azxi report-swp report-swl report-sws report-coborrow report-corepay report-dosplit report-dorsplit report-qsel report-qdel report-allnews report-iq cob-50 cor-50 saveasy-1 fill unwatch-yes sel-KILN
+
+EXTRA | kxdivn-100 kxdivy kass-CHRN kassn-100 kassy ktfy kspin-NEW1 kspinn-100 kspiny newind-Mining newcap-0 newcap-50 newname report-newedit kcon-NIMB kconw-2 kconw-3 kconn-50 kcony kofc-KILN koffn-50 koffy kbonn-0 kbonn-100 kbony-0 kbony-100 kretc kretm kretn-50 krety kcalln-50 kloann-100 bank-STON ksuit-KILN ksuit-NIMB ksuitn-3 ksuity krum-KILN krumy kresy kely kfirey kresn kresty krsvn-100 klbon-100 klboy kgrn-0 kgrnn-50 kgrny kmergey nl-C-SILT nl-B-KILN newind-Banking
+EXTRA | tname1 tname2 tname3 tname5 setup-people report-names pl-C-1 pl-C-2 pl-F-1 pl-F-2 kpcall-10 kpcall-50 kpcallall kpadv-25 kpadv-100

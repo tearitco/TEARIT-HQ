@@ -1,0 +1,6 @@
+name=Windrose Regional
+price=2855
+book=2740
+industry=Airlines
+cash=328800
+sales=5110000

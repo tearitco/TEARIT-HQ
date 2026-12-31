@@ -1,0 +1,6 @@
+name=Orchid Lode Quarries
+price=1530
+book=1890
+industry=Mining
+cash=189000
+sales=1890000

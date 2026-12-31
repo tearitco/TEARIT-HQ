@@ -1,0 +1,6 @@
+name=Vinehurst Cellars
+price=760
+book=850
+industry=Beverages
+cash=68000
+sales=908000

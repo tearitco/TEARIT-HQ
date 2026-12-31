@@ -1,8 +1,19 @@
 # What each menu holds in the reference game (seen running 2026-12-27). MENU | show flag | label; label
 # The sweep reports MISSING for a label our page does not have inside that menu's block. A label matches by its start.
-MENU | show_en | Research Report; Financial Profile; Earnings Report; List Shareholders; List Portfolio; Diagram of Holdings; Credit Info; Industry Summary; Industry Projection; Tax Basis Info; List Options; List Futures Contracts; Physical Commodities
+MENU | show_en | Research Report; Financial Profile; Earnings Report; List Shareholders; List Portfolio; Diagram of Holdings; Credit Info; Industry Summary; Tax Basis Info; List Options; List Futures Contracts
+MENU | show_ep | Industry Projection
+MENU | show_ec | Physical Commodities
+MENU | show_el | List Bank Loans
 MENU | show_pl | Financial Profile; List Portfolio; Diagram of Holdings; Credit Info; Tax Basis Info; List Advances to Corps.; List Options; List Futures Contracts; Physical Commodities; My Corporations
-MENU | show_mi | Borrow Money; Repay Loan; Stock Split; Reverse Split; Name Change; Offer To Sell Stock; Offer To Sell Assets
-MENU | show_bs | LBO; Buy Corporate Assets; Sell Corporate Assets; Trade Futures; Trade Commodities; Call and Put Options
+MENU | show_mb | Borrow Money; Repay Loan
+MENU | show_mt | Stock Split; Reverse Split; Name Change; Offer To Sell Assets
+MENU | show_mi | Offer To Sell Stock
+MENU | show_bc | LBO; Buy Corporate Assets; Sell Corporate Assets; Trade Corporate Bonds; Trade Government Bonds
+MENU | show_t1 | Buy Stock; Sell Stock; Merger; Greenmail
+MENU | show_t2 | Buy Stock; Sell Stock Short; Cover Short Position; Buy Corporate Bonds; Sell Corporate Bonds; Trade Government Bonds
+MENU | show_bs | Trade Futures; Trade Commodities; Buy Call Options; Sell Call Options; Buy Put Options; Sell Put Options
 MENU | show_gn | Industrial Growth Rates; Market Share; Industry Projection; Industry Summary; Economic Statistics; Interest Rates; View News; Who's Ahead?; Most Cash; Largest Tax Losses; Largest Market Cap; Database Search; Who Owns What?
-MENU | show_st | Ticker speed; Look; Sweep Cash to Repay Loan?; Select Law Firm; Suppress Popups; Suppress Earn Rept.; AutoSave; Exercise Options?; Make Physical Delivery?; Take Physical Delivery?; Stock Chart Size; AutoAdd To StreamList; AutoPilot
+MENU | show_st | Ticker Speed; Currency (This game); Look; Sweep Cash to Repay Loan?; Select Law Firm; Suppress Popups; Suppress Earn Rept.; AutoSave; Exercise Options?; Make Physical Delivery?; Take Physical Delivery?; Stock Chart Size; AutoAdd To StreamList; AutoPilot
+MENU | show_go | Economy; World Screen
+MENU | show_cu | Universe; People; Reserves
+MENU | show_nw | New Game; Open Saved Game

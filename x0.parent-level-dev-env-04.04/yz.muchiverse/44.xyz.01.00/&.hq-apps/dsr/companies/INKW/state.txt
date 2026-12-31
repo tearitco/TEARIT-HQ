@@ -1,0 +1,6 @@
+name=Inkwell Logic
+price=6675
+book=3390
+industry=Software
+cash=406800
+sales=3085000

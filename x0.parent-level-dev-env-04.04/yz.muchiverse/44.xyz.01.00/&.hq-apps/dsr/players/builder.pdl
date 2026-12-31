@@ -1,0 +1,23 @@
+# builder - starts a company, runs it well, sells stock in it to the public, starts another.
+WEIGHT | builder | pass | 40
+WEIGHT | builder | start | 100
+WEIGHT | builder | lead | 90
+WEIGHT | builder | run | 105
+WEIGHT | builder | expand | 60
+WEIGHT | builder | now | -3
+WEIGHT | builder | float | 20
+WEIGHT | builder | over | 1
+WEIGHT | builder | buy | -30
+WEIGHT | builder | under | 2
+WEIGHT | builder | good | 25
+WEIGHT | builder | owned | -2
+WEIGHT | builder | cobuy | 10
+WEIGHT | builder | sell | -30
+WEIGHT | builder | gain | 2
+WEIGHT | builder | fresh | -200
+WEIGHT | builder | cocash | 1
+WEIGHT | builder | repay | 30
+WEIGHT | builder | short | -5000
+WEIGHT | builder | opt | -5000
+WEIGHT | builder | fut | -5000
+WEIGHT | builder | futs | -5000

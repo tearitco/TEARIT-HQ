@@ -1,0 +1,7 @@
+name=Featherbed Mattress
+price=925
+book=1280
+industry=Household goods
+cash=153600
+taxloss=128000
+sales=1418000

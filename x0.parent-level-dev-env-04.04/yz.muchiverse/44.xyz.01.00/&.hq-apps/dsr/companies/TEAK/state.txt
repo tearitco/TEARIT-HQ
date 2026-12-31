@@ -1,0 +1,6 @@
+name=Teakettle Appliance Co
+price=2380
+book=2120
+industry=Household goods
+cash=212000
+sales=2120000

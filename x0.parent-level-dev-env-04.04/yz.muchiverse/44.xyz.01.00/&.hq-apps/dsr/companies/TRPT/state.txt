@@ -1,0 +1,6 @@
+name=Tarpit Refining
+price=2470
+book=2310
+industry=Oil and Gas
+cash=138600
+sales=2902000

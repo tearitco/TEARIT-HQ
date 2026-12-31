@@ -1,0 +1,7 @@
+name=Umbrella Meadow Mutual
+price=1430
+book=1980
+kind=insurer
+industry=Insurance
+cash=693000
+sales=3564000

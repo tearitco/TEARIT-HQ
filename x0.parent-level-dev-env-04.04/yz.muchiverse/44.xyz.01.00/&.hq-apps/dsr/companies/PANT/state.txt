@@ -1,0 +1,6 @@
+name=Pantry Oak Cookware
+price=2910
+book=2260
+industry=Household goods
+cash=226000
+sales=2260000

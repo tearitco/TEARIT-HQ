@@ -1,0 +1,6 @@
+name=Resinwood Polymers
+price=4730
+book=3980
+industry=Chemicals
+cash=318400
+sales=4589000

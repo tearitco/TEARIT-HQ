@@ -1,0 +1,7 @@
+name=Harborlight Reinsurance
+price=6930
+book=4800
+kind=insurer
+industry=Insurance
+cash=1680000
+sales=8640000

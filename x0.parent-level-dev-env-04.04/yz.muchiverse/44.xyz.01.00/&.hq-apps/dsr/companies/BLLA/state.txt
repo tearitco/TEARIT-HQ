@@ -1,0 +1,6 @@
+name=Blue Lantern Airways
+price=1395
+book=2660
+industry=Airlines
+cash=159600
+sales=3771000

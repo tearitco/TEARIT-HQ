@@ -1,0 +1,54 @@
+# concepts.pdl - the starting concept bank of a player: ideas with names, built from the facts on a move. Written by hand; edit freely.
+# A weight can be learned only if its row is here. Experts and heads start at 0, so nothing changes until learned or edited.
+# Facts are scaled to about -1..1. s_ facts describe the market and your own position, the same for every move.
+CONCEPT | cheap | under | 2
+CONCEPT | cheap | low | 1
+CONCEPT | cheap | over | -2
+CONCEPT | quality | good | 1.5
+CONCEPT | quality | roe | 1
+CONCEPT | quality | bad | -1.5
+CONCEPT | momentum | mom | 2
+CONCEPT | momentum | rise | 1
+CONCEPT | take_profit | gain | 2
+CONCEPT | take_profit | sell | 1
+BIAS | take_profit | -1
+CONCEPT | borrowing | borrow | 1.5
+CONCEPT | borrowing | lever | 1
+CONCEPT | borrowing | s_debt | -1
+CONCEPT | borrowing | s_rate | -1
+CONCEPT | control | ctl | 1
+CONCEPT | control | cobuy | 1
+CONCEPT | control | owned | 1
+CONCEPT | cash_to_use | s_cash | 1
+CONCEPT | cash_to_use | buy | 1
+BIAS | cash_to_use | -1
+CONCEPT | tax_due | s_tax | 2
+CONCEPT | tax_due | sell | 1
+BIAS | tax_due | -1
+# experts: who gets the say depends on the state of the market and of your own books
+GATE | good_times | s_mood | 1
+GATE | good_times | s_growth | 1
+GATE | hard_times | s_mood | -1
+GATE | hard_times | s_growth | -1
+GATE | hard_times | s_rate | 0.5
+GATE | my_books | s_debt | 1
+GATE | my_books | s_tax | 1
+EXPERT | good_times | cheap | 0
+EXPERT | hard_times | cheap | 0
+EXPERT | my_books | cheap | 0
+# attention heads: a move looks at the others on offer
+ASK | same_kind | buy | 1
+ASK | same_kind | sell | -1
+OFFER | same_kind | buy | 1
+OFFER | same_kind | sell | -1
+TELL | same_kind | under | 1
+TELL | same_kind | good | 1
+ASK | better_deal | buy | 1
+OFFER | better_deal | under | 2
+TELL | better_deal | under | 1
+ASK | make_room | buy | 1
+OFFER | make_room | gain | 2
+TELL | make_room | sell | 1
+HEAD | same_kind | 0
+HEAD | better_deal | 0
+HEAD | make_room | 0

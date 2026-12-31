@@ -1,0 +1,6 @@
+name=Flarestack Fuels
+price=4910
+book=3930
+industry=Oil and Gas
+cash=393000
+sales=4037000

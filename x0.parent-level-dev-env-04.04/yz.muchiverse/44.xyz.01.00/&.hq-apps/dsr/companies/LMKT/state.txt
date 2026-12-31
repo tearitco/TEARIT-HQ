@@ -1,0 +1,6 @@
+name=Lantern Market Halls
+price=1980
+book=1940
+industry=Retail
+cash=194000
+sales=3820000

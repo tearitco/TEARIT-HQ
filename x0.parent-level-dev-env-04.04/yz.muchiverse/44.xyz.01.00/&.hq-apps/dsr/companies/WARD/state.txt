@@ -1,0 +1,7 @@
+name=Wardenpost Casualty
+price=2190
+book=2010
+kind=insurer
+industry=Insurance
+cash=703500
+sales=3618000

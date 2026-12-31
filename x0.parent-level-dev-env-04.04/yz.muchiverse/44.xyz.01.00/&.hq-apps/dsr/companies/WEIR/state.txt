@@ -1,0 +1,6 @@
+name=Three Weirs Hydro
+price=3480
+book=3900
+industry=Utilities
+cash=390000
+sales=3900000

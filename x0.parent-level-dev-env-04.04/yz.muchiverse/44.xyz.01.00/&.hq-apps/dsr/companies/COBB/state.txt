@@ -1,0 +1,6 @@
+name=Cobblestone Shoes
+price=1835
+book=1770
+industry=Retail
+cash=141600
+sales=4007000

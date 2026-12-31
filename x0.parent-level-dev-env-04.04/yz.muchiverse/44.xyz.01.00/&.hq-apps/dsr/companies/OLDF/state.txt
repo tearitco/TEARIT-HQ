@@ -1,0 +1,7 @@
+name=Oldfield Farmers Mutual
+price=3120
+book=3000
+kind=insurer
+industry=Insurance
+cash=1050000
+sales=5400000

@@ -1,0 +1,6 @@
+name=Quire and Quill
+price=2570
+book=2820
+industry=Publishing
+cash=338400
+sales=3387000

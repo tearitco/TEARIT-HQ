@@ -1,0 +1,6 @@
+name=Loomwire Networks
+price=1260
+book=980
+industry=Software
+cash=98000
+sales=980000

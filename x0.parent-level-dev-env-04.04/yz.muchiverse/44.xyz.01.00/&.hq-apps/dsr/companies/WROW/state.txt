@@ -1,0 +1,6 @@
+name=Window Row Fashions
+price=1540
+book=1660
+industry=Retail
+cash=199200
+sales=4253000

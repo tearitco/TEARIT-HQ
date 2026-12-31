@@ -1,0 +1,32 @@
+SECTION | KEY | VALUE
+# The planet for the desk's "Supply and demand" economy. Change a number and start a new game to use it.
+# Sources, read 2026-12-27. Where a number is our own guess it says OURS.
+#
+# PEOPLE | millions | growth a year in hundredths of a percent | years until growth stops (falling evenly)
+# 8.23 billion at mid-2025 and about 0.85% a year: UN World Population Prospects 2024, as quoted by
+# statisticstimes.com/demographics/world-population.php and worldometers.info (secondary).
+# 55 years is OURS, chosen so the peak lands near the UN's projected 10.3 billion.
+PEOPLE | 8231 | 85 | 55
+#
+# GOOD | number | name | made a year | used a year | months of stock x10 | years of reserves x10 (0 grows back) | months to build | demand answer to price, permille | unit
+# Crude oil: all liquid fuels 2025, made 106.47 and used 104.79 million barrels a day (EIA Short-Term Energy
+#   Outlook, December 2026, table 3a), x365. Reserves about 1.77 trillion barrels (worldometers.info, secondary) = 45.5 years.
+#   Stock months, delay and response: OURS.
+GOOD | 0 | Crude Oil | 38862 | 38248 | 20 | 455 | 36 | 100 | million barrels
+# Gold: mine output 2025 about 3,300 t, reserves 66,000 t = 20 years (USGS Mineral Commodity Summaries 2026).
+#   Use taken equal to mine output (recycling is left out). Stock, delay, response: OURS.
+GOOD | 1 | Gold | 3300 | 3300 | 120 | 200 | 60 | 500 | tonnes
+# Silver: mine output 2025 about 26,000 t (USGS 2026); reserves about 610,000 t = 23.5 years (secondary).
+#   Use taken equal to mine output. Stock, delay, response: OURS.
+GOOD | 2 | Silver | 26000 | 26000 | 120 | 235 | 60 | 400 | tonnes
+# Wheat 2025/26: made 844.03, used 821.59, end stock 282.86 million t = 4.1 months (USDA WASDE-677, November 2026).
+GOOD | 3 | Wheat | 844 | 822 | 41 | 0 | 12 | 150 | million tonnes
+# Corn 2025/26: made 1334.72, used 1322.10, end stock 308.31 million t = 2.8 months (USDA WASDE-677).
+GOOD | 4 | Corn | 1335 | 1322 | 28 | 0 | 12 | 200 | million tonnes
+#
+# UNI | name | people, permille of the figure above | reserves | discovery | harvest swing    (all OURS but Earth's 1000s)
+# The first one is the default. Add a line to make your own universe.
+UNI | Earth | 1000 | 1000 | 1000 | 80
+UNI | Crowded | 1500 | 1000 | 1000 | 80
+UNI | Lean | 1000 | 500 | 500 | 150
+UNI | Rich | 1000 | 2000 | 1500 | 60

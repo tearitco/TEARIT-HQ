@@ -1,0 +1,6 @@
+name=Merlin Sound Lines
+price=3260
+book=3720
+industry=Shipping
+cash=372000
+sales=3720000

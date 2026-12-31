@@ -1,0 +1,6 @@
+name=Thimblecross Apparel
+price=3720
+book=2330
+industry=Textiles
+cash=233000
+sales=2330000

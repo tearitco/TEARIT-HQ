@@ -1,0 +1,7 @@
+name=Highfeather Charter
+price=1585
+book=2120
+industry=Airlines
+cash=169600
+taxloss=212000
+sales=3699000

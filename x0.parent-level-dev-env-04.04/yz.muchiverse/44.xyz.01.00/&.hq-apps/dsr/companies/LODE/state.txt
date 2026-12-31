@@ -1,0 +1,6 @@
+name=Lodestar Sensors
+price=4160
+book=2140
+industry=Electronics
+cash=128400
+sales=2801000

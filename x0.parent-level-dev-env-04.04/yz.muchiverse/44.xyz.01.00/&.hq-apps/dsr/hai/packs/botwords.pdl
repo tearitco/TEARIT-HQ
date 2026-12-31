@@ -1,0 +1,37 @@
+# botwords - plain words for the computer players' moves and facts in a CUSTOM game. The names are the ones ops/dsr_custom.h writes into state/botwhy.txt.
+# Read by hai_bots.c. {v} = the number without its sign, {s} = with its sign, {1} {2} = the move's words.
+# MOVE|verb|how the move is said
+MOVE|pass|do nothing
+MOVE|buy|buy {2} shares of {1} for itself
+MOVE|sell|sell {2} of its own shares of {1}
+MOVE|cobuy|have its holding company buy {2} shares of {1}
+MOVE|cosell|have its holding company sell {2} shares of {1}
+MOVE|found|found its own holding company, {1}, with {2} dollars
+# ASK|word in a question|the moves it means
+ASK|buy|buy,cobuy
+ASK|bought|buy,cobuy
+ASK|sell|sell,cosell
+ASK|sold|sell,cosell
+ASK|found|found
+ASK|start|found
+ASK|started|found
+ASK|pass|pass
+ASK|wait|pass
+ASK|nothing|pass
+# FEATURE|name|words|words when the number is below zero (optional)
+FEATURE|under|the price is {v}% under book value|the price is {v}% over book value
+FEATURE|good|the analyst rates it {s} (+2 strong buy, -2 strong sell)
+FEATURE|roe|its return on equity scores {s}
+FEATURE|mom|its price is up {v}% on a year ago|its price is down {v}% on a year ago
+FEATURE|owned|it already holds {v}% of that company's shares
+FEATURE|spare|it has cash to spare ({v}% of net worth)
+FEATURE|over|the price is {v}% over book value|the price is {v}% under book value
+FEATURE|bad|the analyst leans to selling ({s} on a -2 to +2 scale)|the analyst leans to buying ({s} on a -2 to +2 scale)
+FEATURE|rise|the price is up {v}% on a year ago|the price is down {v}% on a year ago
+# the kind of move itself (the value is 1): the weight says how much the players like that kind of move
+FEATURE|pass|what doing nothing is worth to it
+FEATURE|buy|its general taste for buying shares
+FEATURE|sell|its general taste for selling
+FEATURE|cobuy|its general taste for having its company buy
+FEATURE|cosell|its general taste for having its company sell
+FEATURE|found|its general taste for founding a holding company

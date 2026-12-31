@@ -1,0 +1,6 @@
+name=Towncrier Radio
+price=1675
+book=1380
+industry=Publishing
+cash=138000
+sales=1201000

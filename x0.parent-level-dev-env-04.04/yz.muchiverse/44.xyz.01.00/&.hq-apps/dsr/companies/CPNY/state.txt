@@ -1,0 +1,7 @@
+name=Copperpenny Bank
+price=1935
+book=1810
+kind=bank
+industry=Banking
+cash=724000
+sales=905000

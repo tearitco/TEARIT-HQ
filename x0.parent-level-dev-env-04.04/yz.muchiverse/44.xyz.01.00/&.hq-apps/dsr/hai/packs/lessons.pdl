@@ -1,0 +1,44 @@
+# lessons - what the owner can teach the computer players of a CUSTOM game, one row per way of saying it. Read by hai_bots.c.
+# The facts are those of ops/dsr_custom.h (dsr_op weights lists them). All the computer players of a game share the weights.
+# LESSON|words that must all be said|fact|change for "more" (negative = "more" lowers the weight)|what the fact means
+# The row with the most words wins. "less" turns the sign round. The size of a change is this row's number: edit it here.
+LESSON|under,book|under|1|how much being under book value counts when buying
+LESSON|below,book|under|1|how much being under book value counts when buying
+LESSON|cheap,book|under|1|how much being under book value counts when buying
+LESSON|over,book|over|1|how much being over book value pushes them to sell
+LESSON|above,book|over|1|how much being over book value pushes them to sell
+LESSON|dear|over|1|how much being over book value pushes them to sell
+LESSON|analyst|good|10|how much the analyst's rating counts when buying
+LESSON|analyst,sell|bad|10|how much an analyst's sell rating pushes them to sell
+LESSON|return|roe|1|how much return on equity counts when buying
+LESSON|roe|roe|1|how much return on equity counts when buying
+LESSON|momentum|mom|1|how much a rise over the last year counts when buying
+LESSON|rising|mom|1|how much a rise over the last year counts when buying
+LESSON|sell,rising|rise|1|how much a rise over the last year pushes them to sell
+LESSON|sell,risen|rise|1|how much a rise over the last year pushes them to sell
+LESSON|own,same|owned|1|putting more into a company they already hold
+LESSON|diversify|owned|-1|putting more into a company they already hold (spreading out means less of that)
+LESSON|spread|owned|-1|putting more into a company they already hold (spreading out means less of that)
+LESSON|spare,cash|spare|1|how much spare cash pushes them to buy
+LESSON|buy|buy|10|their general taste for buying shares
+LESSON|sell|sell|5|their general taste for selling
+LESSON|hold|sell|-5|their general taste for selling (holding on means selling less)
+LESSON|wait|pass|20|their taste for doing nothing
+LESSON|patient|pass|20|their taste for doing nothing
+LESSON|company,buy|cobuy|10|their taste for having their holding company buy
+LESSON|company,sell|cosell|5|their taste for having their holding company sell
+LESSON|holding,company|found|40|their taste for founding a holding company
+LESSON|start,company|found|40|their taste for founding a holding company
+# LESS|a word that means "less" (anything else means "more")
+LESS|less
+LESS|fewer
+LESS|dont
+LESS|never
+LESS|not
+LESS|no
+LESS|stop
+LESS|avoid
+LESS|lower
+# CALL|verb|how dsr_op is called, one word per argument: {desk} {house} {feature} {delta}
+CALL|teach|teach {desk} {house} {feature} {delta}
+CALL|weights|weights {desk} {house}

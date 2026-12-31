@@ -1,0 +1,6 @@
+name=Paleflint Aggregates
+price=1110
+book=1180
+industry=Mining
+cash=118000
+sales=1180000

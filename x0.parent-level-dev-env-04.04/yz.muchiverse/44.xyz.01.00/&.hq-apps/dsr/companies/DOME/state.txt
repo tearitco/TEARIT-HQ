@@ -1,0 +1,6 @@
+name=Saltdome Energy
+price=900
+book=1240
+industry=Oil and Gas
+cash=124000
+sales=1522000

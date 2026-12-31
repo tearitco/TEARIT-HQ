@@ -1,0 +1,6 @@
+name=Cartwheel Haulage
+price=930
+book=780
+industry=Shipping
+cash=78000
+sales=780000

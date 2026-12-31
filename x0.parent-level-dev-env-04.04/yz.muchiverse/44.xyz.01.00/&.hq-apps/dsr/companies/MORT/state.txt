@@ -1,0 +1,6 @@
+name=Mortar and Pestle Labs
+price=2970
+book=1690
+industry=Drugs
+cash=169000
+sales=1848000

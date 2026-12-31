@@ -1,0 +1,4 @@
+# irl-learn.pal - fit a copy of the teacher to irl-demo.txt. Run WITHOUT PL_DEMO. Then test the player "copy" on games it never saw.
+exec ../../../&.widgits/_shared-lib/ops/+x/irl_op.+x irl-demo.txt copy ../players/copy.pdl 40
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-check.log 900000 1 36 10000 copy
+halt

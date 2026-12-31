@@ -1,0 +1,6 @@
+name=Lantern Reel Pictures
+price=1140
+book=1060
+industry=Publishing
+cash=63600
+sales=1023000

@@ -1,0 +1,6 @@
+name=Gearwright Axles
+price=1660
+book=1980
+industry=Automobiles
+cash=118800
+sales=4029000

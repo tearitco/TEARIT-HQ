@@ -1,0 +1,7 @@
+name=Broomcorn Brothers
+price=610
+book=890
+industry=Household goods
+cash=89000
+taxloss=89000
+sales=890000

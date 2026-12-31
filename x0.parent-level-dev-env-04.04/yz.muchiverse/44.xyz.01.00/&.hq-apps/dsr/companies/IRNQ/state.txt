@@ -1,0 +1,6 @@
+name=Ironquay Cranes
+price=2070
+book=2060
+industry=Machinery
+cash=164800
+sales=2144000

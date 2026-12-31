@@ -1,0 +1,6 @@
+name=Microfern Chips
+price=3005
+book=2190
+industry=Electronics
+cash=175200
+sales=2329000

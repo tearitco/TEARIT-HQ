@@ -1,0 +1,6 @@
+name=Bobbin Hill Yarns
+price=2570
+book=2470
+industry=Textiles
+cash=247000
+sales=2971000

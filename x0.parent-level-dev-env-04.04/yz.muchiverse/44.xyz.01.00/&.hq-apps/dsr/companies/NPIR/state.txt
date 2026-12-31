@@ -1,0 +1,6 @@
+name=Northpier Containers
+price=2845
+book=2560
+industry=Shipping
+cash=256000
+sales=2439000

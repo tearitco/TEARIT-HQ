@@ -1,0 +1,6 @@
+name=Abacus Grove Systems
+price=6340
+book=2450
+industry=Software
+cash=245000
+sales=2450000

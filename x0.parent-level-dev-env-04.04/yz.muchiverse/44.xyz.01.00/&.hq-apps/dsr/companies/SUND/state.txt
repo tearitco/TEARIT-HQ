@@ -1,0 +1,6 @@
+name=Sundial Solar Works
+price=3095
+book=2530
+industry=Utilities
+cash=151800
+sales=2753000

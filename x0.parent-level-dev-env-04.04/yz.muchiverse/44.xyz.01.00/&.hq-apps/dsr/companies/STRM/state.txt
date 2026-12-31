@@ -1,0 +1,7 @@
+name=Stormglass Marine Cover
+price=3030
+book=2470
+kind=insurer
+industry=Insurance
+cash=864500
+sales=4446000

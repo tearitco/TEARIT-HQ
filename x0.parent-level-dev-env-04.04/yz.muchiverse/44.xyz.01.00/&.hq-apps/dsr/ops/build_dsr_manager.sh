@@ -13,3 +13,8 @@ $CC $CFLAGS -o +x/dsr_op.+x dsr_op.c
 echo "OK +x/dsr_op.+x"
 $CC $CFLAGS -o +x/dsr_sweep_op.+x dsr_sweep_op.c
 echo "OK +x/dsr_sweep_op.+x"
+$CC -std=c11 -Wall -O2 -D_POSIX_C_SOURCE=200809L -o +x/dsr_click_op.+x dsr_click_op.c
+echo "OK +x/dsr_click_op.+x"
+# robot players (2026-12-29): test tool, not needed to play
+$CC -std=gnu11 -O2 -o +x/dsr_player_op.+x dsr_player_op.c -lm
+echo "OK +x/dsr_player_op.+x"

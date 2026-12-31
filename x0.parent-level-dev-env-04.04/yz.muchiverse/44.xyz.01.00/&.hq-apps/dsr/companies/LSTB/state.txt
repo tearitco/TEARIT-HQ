@@ -1,0 +1,7 @@
+name=Lantern Street Bank
+price=2180
+book=2050
+kind=bank
+industry=Banking
+cash=820000
+sales=1025000

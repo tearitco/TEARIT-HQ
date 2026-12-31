@@ -1,0 +1,6 @@
+name=Copperthread Wire
+price=4885
+book=3140
+industry=Electronics
+cash=188400
+sales=3089000

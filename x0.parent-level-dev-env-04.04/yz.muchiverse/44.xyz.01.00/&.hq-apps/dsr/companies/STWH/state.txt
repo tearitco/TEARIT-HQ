@@ -1,0 +1,6 @@
+name=Steamwhistle Pumps
+price=1070
+book=1000
+industry=Machinery
+cash=60000
+sales=1146000

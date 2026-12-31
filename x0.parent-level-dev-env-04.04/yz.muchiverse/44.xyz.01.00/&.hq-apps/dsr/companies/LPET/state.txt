@@ -1,0 +1,6 @@
+name=Lamplight Petroleum
+price=935
+book=1020
+industry=Oil and Gas
+cash=122400
+sales=957000

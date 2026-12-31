@@ -1,27 +1,108 @@
 /* dsr.css - DSR (Desk Street Raider). Sibling-.css, auto-merged by the shared renderer (same stem as dsr.xhtpm).
    2026-12-24: the trading desk layout. Boxes are placed by flex-wrap in document order: banner, then three rows that each add up to
    the page width. The renderer sizes each box from these numbers (it does not grow a box to fit its text). */
-.dsr-toy  { width: 1340px; height: 830px; }
 .dsr-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
-
-sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-color: #c8b400; padding: 6px; }
-#box-banner       { width: 1320px; height: 90px; }
-#box-chart        { width: 1320px; height: 72px; padding: 2px; }
-#chart            { width: 1316px; height: 68px; }
-#box-active       { width: 300px; height: 205px; }
-#box-research     { width: 410px; height: 205px; }
-#box-transactions { width: 410px; height: 205px; }
-#box-other        { width: 200px; height: 205px; }
-#box-balance      { width: 300px; height: 230px; }
-#box-news         { width: 706px; height: 230px; }
-#box-quotes       { width: 314px; height: 230px; }
-#box-prices       { width: 300px; height: 200px; }
-#box-search       { width: 820px; height: 200px; }
-#box-watch        { width: 200px; height: 200px; }
+sidebar, panel { background-color: #000000; border: 1px solid #c8b400; border-color: #c8b400; padding: 0px; }
+/* PLACING BEGIN: every desk box, from the reference desk (small), and 1.25 times that (big). Written from one table. */
+.dsr-toym { width: 1122px; height: 652px; }
+#box-chartm { position: absolute; left: 4px; top: 24px; width: 1112px; height: 101px; }
+#box-menum { position: absolute; left: 4px; top: 0px; width: 600px; height: 24px; }
+#frm-activem { position: absolute; left: 4px; top: 128px; width: 208px; height: 146px; }
+#frm-balm { position: absolute; left: 4px; top: 324px; width: 208px; height: 146px; }
+#b-acthm { position: absolute; left: 5px; top: 129px; width: 206px; height: 48px; }
+#b-symlm { position: absolute; left: 5px; top: 177px; width: 71px; height: 24px; }
+#b-symfm { position: absolute; left: 76px; top: 177px; width: 74px; height: 24px; }
+#b-symgm { position: absolute; left: 150px; top: 177px; width: 61px; height: 24px; }
+#b-actlm { position: absolute; left: 5px; top: 201px; width: 108px; height: 72px; }
+#b-actvm { position: absolute; left: 113px; top: 201px; width: 98px; height: 72px; }
+#b-indm { position: absolute; left: 4px; top: 275px; width: 208px; height: 48px; }
+#b-balhm { position: absolute; left: 5px; top: 325px; width: 206px; height: 24px; }
+#b-ballm { position: absolute; left: 5px; top: 349px; width: 103px; height: 120px; }
+#b-balvm { position: absolute; left: 108px; top: 349px; width: 103px; height: 120px; }
+#frm-resm { position: absolute; left: 218px; top: 128px; width: 364px; height: 92px; }
+#frm-tram { position: absolute; left: 584px; top: 128px; width: 352px; height: 92px; }
+#frm-othm { position: absolute; left: 938px; top: 128px; width: 178px; height: 92px; }
+#b-resm { position: absolute; left: 219px; top: 130px; width: 362px; height: 89px; }
+#b-trahm { position: absolute; left: 585px; top: 130px; width: 350px; height: 24px; }
+#b-traam { position: absolute; left: 585px; top: 154px; width: 114px; height: 65px; }
+#b-trabm { position: absolute; left: 699px; top: 154px; width: 126px; height: 65px; }
+#b-tracm { position: absolute; left: 825px; top: 154px; width: 110px; height: 65px; }
+#b-othm { position: absolute; left: 939px; top: 130px; width: 176px; height: 89px; }
+#b-datem { position: absolute; left: 218px; top: 226px; width: 310px; height: 24px; }
+#b-earnm { position: absolute; left: 528px; top: 226px; width: 310px; height: 24px; }
+#b-leftm { position: absolute; left: 218px; top: 250px; width: 310px; height: 24px; }
+#b-playerm { position: absolute; left: 528px; top: 250px; width: 310px; height: 24px; }
+#b-hl1m { position: absolute; left: 404px; top: 277px; width: 124px; height: 24px; }
+#b-hl2m { position: absolute; left: 528px; top: 277px; width: 124px; height: 24px; }
+#box-newsm { position: absolute; left: 218px; top: 303px; width: 620px; height: 126px; }
+#b-tickm { position: absolute; left: 218px; top: 434px; width: 110px; height: 30px; }
+#b-tapem { position: absolute; left: 334px; top: 437px; width: 504px; height: 24px; }
+#frm-prim { position: absolute; left: 4px; top: 476px; width: 390px; height: 148px; }
+#b-prhm { position: absolute; left: 5px; top: 477px; width: 388px; height: 24px; }
+#b-pllm { position: absolute; left: 5px; top: 501px; width: 94px; height: 120px; }
+#b-plvm { position: absolute; left: 99px; top: 501px; width: 98px; height: 120px; }
+#b-prlm { position: absolute; left: 201px; top: 501px; width: 94px; height: 120px; }
+#b-prvm { position: absolute; left: 295px; top: 501px; width: 98px; height: 120px; }
+#frm-qsm { position: absolute; left: 400px; top: 476px; width: 438px; height: 148px; }
+#b-qsm { position: absolute; left: 401px; top: 478px; width: 436px; height: 145px; }
+#frm-quom { position: absolute; left: 844px; top: 226px; width: 272px; height: 398px; }
+#b-quohm { position: absolute; left: 845px; top: 227px; width: 270px; height: 72px; }
+#b-quonm { position: absolute; left: 845px; top: 301px; width: 195px; height: 312px; }
+#b-quopm { position: absolute; left: 1040px; top: 301px; width: 75px; height: 312px; }
+#chartm { width: 1108px; height: 97px; }
+.dsr-toy { width: 1402px; height: 815px; }
+#box-chart { position: absolute; left: 5px; top: 30px; width: 1390px; height: 126px; }
+#box-menu { position: absolute; left: 5px; top: 0px; width: 750px; height: 30px; }
+#frm-active { position: absolute; left: 5px; top: 160px; width: 260px; height: 182px; }
+#frm-bal { position: absolute; left: 5px; top: 405px; width: 260px; height: 182px; }
+#b-acth { position: absolute; left: 6px; top: 161px; width: 258px; height: 60px; }
+#b-syml { position: absolute; left: 6px; top: 221px; width: 89px; height: 30px; }
+#b-symf { position: absolute; left: 95px; top: 221px; width: 92px; height: 30px; }
+#b-symg { position: absolute; left: 188px; top: 221px; width: 76px; height: 30px; }
+#b-actl { position: absolute; left: 6px; top: 251px; width: 135px; height: 90px; }
+#b-actv { position: absolute; left: 141px; top: 251px; width: 122px; height: 90px; }
+#b-ind { position: absolute; left: 5px; top: 344px; width: 260px; height: 60px; }
+#b-balh { position: absolute; left: 6px; top: 406px; width: 258px; height: 30px; }
+#b-ball { position: absolute; left: 6px; top: 436px; width: 129px; height: 150px; }
+#b-balv { position: absolute; left: 135px; top: 436px; width: 129px; height: 150px; }
+#frm-res { position: absolute; left: 272px; top: 160px; width: 455px; height: 115px; }
+#frm-tra { position: absolute; left: 730px; top: 160px; width: 440px; height: 115px; }
+#frm-oth { position: absolute; left: 1172px; top: 160px; width: 222px; height: 115px; }
+#b-res { position: absolute; left: 274px; top: 162px; width: 452px; height: 111px; }
+#b-trah { position: absolute; left: 731px; top: 162px; width: 438px; height: 30px; }
+#b-traa { position: absolute; left: 731px; top: 192px; width: 142px; height: 81px; }
+#b-trab { position: absolute; left: 874px; top: 192px; width: 158px; height: 81px; }
+#b-trac { position: absolute; left: 1031px; top: 192px; width: 138px; height: 81px; }
+#b-oth { position: absolute; left: 1174px; top: 162px; width: 220px; height: 111px; }
+#b-date { position: absolute; left: 272px; top: 282px; width: 388px; height: 30px; }
+#b-earn { position: absolute; left: 660px; top: 282px; width: 388px; height: 30px; }
+#b-left { position: absolute; left: 272px; top: 312px; width: 388px; height: 30px; }
+#b-player { position: absolute; left: 660px; top: 312px; width: 388px; height: 30px; }
+#b-hl1 { position: absolute; left: 505px; top: 346px; width: 155px; height: 30px; }
+#b-hl2 { position: absolute; left: 660px; top: 346px; width: 155px; height: 30px; }
+#box-news { position: absolute; left: 272px; top: 379px; width: 775px; height: 158px; }
+#b-tick { position: absolute; left: 272px; top: 542px; width: 138px; height: 38px; }
+#b-tape { position: absolute; left: 418px; top: 546px; width: 630px; height: 30px; }
+#frm-pri { position: absolute; left: 5px; top: 595px; width: 488px; height: 185px; }
+#b-prh { position: absolute; left: 6px; top: 596px; width: 485px; height: 30px; }
+#b-pll { position: absolute; left: 6px; top: 626px; width: 118px; height: 150px; }
+#b-plv { position: absolute; left: 124px; top: 626px; width: 122px; height: 150px; }
+#b-prl { position: absolute; left: 251px; top: 626px; width: 118px; height: 150px; }
+#b-prv { position: absolute; left: 369px; top: 626px; width: 122px; height: 150px; }
+#frm-qs { position: absolute; left: 500px; top: 595px; width: 548px; height: 185px; }
+#b-qs { position: absolute; left: 501px; top: 598px; width: 545px; height: 181px; }
+#frm-quo { position: absolute; left: 1055px; top: 282px; width: 340px; height: 498px; }
+#b-quoh { position: absolute; left: 1056px; top: 284px; width: 338px; height: 90px; }
+#b-quon { position: absolute; left: 1056px; top: 376px; width: 244px; height: 390px; }
+#b-quop { position: absolute; left: 1300px; top: 376px; width: 94px; height: 390px; }
+#chart { width: 1386px; height: 122px; }
+/* PLACING END */
 .w1 { width: 186px; }
 .w3 { width: 198px; }
+.w4 { width: 170px; }
 .w5 { width: 256px; }
-#box-search .w3 { width: 268px; }
+.wh { width: 196px; }      /* the clickable figures, two in a row */
+.wn { width: 292px; }
 
 /* colours of the desk the owner knows: black boxes with yellow rules, grey buttons, green buy, red sell, black-and-yellow search buttons */
 item { color: #000000; background-color: #c8c8c8; }
@@ -44,28 +125,17 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .tall-cells { height: 30px; }
 
 /* the mid size (owner 2026-12-24): about a quarter smaller; the "Smaller" / "Bigger" button snaps between the two */
-.dsr-toym          { width: 1005px; height: 640px; }
-#box-bannerm       { width: 985px; height: 66px; }
-#box-chartm        { width: 985px; height: 56px; padding: 2px; }
-#chartm            { width: 981px; height: 52px; }
-#box-activem       { width: 225px; height: 150px; }
-#box-researchm     { width: 307px; height: 150px; }
-#box-transactionsm { width: 307px; height: 150px; }
-#box-otherm        { width: 146px; height: 150px; }
-#box-balancem      { width: 225px; height: 170px; }
-#box-newsm         { width: 525px; height: 170px; }
-#box-quotesm       { width: 235px; height: 170px; }
-#box-pricesm       { width: 225px; height: 160px; }
-#box-searchm       { width: 614px; height: 160px; }
-#box-watchm        { width: 146px; height: 160px; }
 .mid { font-family: px-Segoe UI; font-size: 16px; }
 
 .newsbox { background-color: #ffffff; }
+.lastbox { background-color: #000000; }      /* the price beside a chart: yellow on black */
+.last { color: #ffff40; font-weight: bold; }
 
 /* looks (Settings, Look). Colours only: sizes and places never change. The desk's renderer matches a class on the element
    itself (no ancestor rules), so every element carries its role and the look's name: box-, btn-, title-, ink-, newsbox-.
    Classic has no rules. Buy, sell and the yellow-on-black buttons keep their own colours. */
 /* muted on purpose: the owner asked for looks that are easy on the eyes, nothing fancy */
+.dd-classic    { color: #000000; background-color: #ffffff; }      /* an open list: black on white, like the reference game */
 .box-night     { background-color: #1c2128; border-color: #3a4450; }
 .btn-night     { color: #d8dde3; background-color: #2e3742; }
 .title-night   { color: #e6e9ed; background-color: #3b4a5c; }
@@ -92,3 +162,129 @@ text { font-family: px-Segoe UI; font-size: 18px; }
 .buy-soft      { color: #122a1a; background-color: #9cc3a5; }
 .sell-soft     { color: #331313; background-color: #d0a09a; }
 .gold-soft     { color: #2e2a18; background-color: #cfc9ae; border-color: #a9adb3; }
+.gone          { color: #909090; }      /* a row or button with nothing to do now, in every look */
+/* Stock Chart Size: large doubles the chart and grows the window to fit it */
+/* Settings: the long names keep their full wording beside a short one */
+.wl { width: 312px; }
+.ws { width: 200px; }
+/* a settings menu is wider than its button, so the whole line reads */
+.dd-wide { width: 300px; }
+/* the second window (popup.xhtpm): words above, buttons below */
+.dsr-pop   { width: 730px; height: 700px; }
+.dsr-popm  { width: 549px; height: 520px; }
+#box-poptext  { width: 706px; height: 230px; }
+#box-poptextm { width: 529px; height: 170px; }
+#box-pop   { width: 706px; height: 420px; }
+#box-popm  { width: 529px; height: 310px; }
+/* the chart window: the picture on top, TRADE, CLOSE and the last price in one row below. Stock Chart Size sets the window's size, as in the reference game */
+.dsr-popc   { width: 716px; height: 476px; }
+.dsr-popcL  { width: 1005px; height: 656px; }
+.dsr-popmc  { width: 539px; height: 360px; }
+.dsr-popmcL { width: 755px; height: 494px; }
+#box-pc        { width: 706px; height: 410px; }
+#box-pcL       { width: 995px; height: 590px; }
+#box-pcm       { width: 529px; height: 306px; }
+#box-pcmL      { width: 745px; height: 440px; }
+#box-pbc       { width: 440px; height: 40px; }
+#box-pbcL      { width: 640px; height: 40px; }
+#box-pbmc      { width: 330px; height: 30px; }
+#box-pbmcL     { width: 480px; height: 30px; }
+#box-poptextc   { width: 264px; height: 40px; }
+#box-poptextcL  { width: 353px; height: 40px; }
+#box-poptextmc  { width: 197px; height: 30px; }
+#box-poptextmcL { width: 263px; height: 30px; }
+/* parts of a box */
+.bare-classic { background-color: #000000; border-color: #000000; }
+.bare-night   { background-color: #1c2128; border-color: #1c2128; }
+.bare-paper   { background-color: #f1ece0; border-color: #f1ece0; }
+.bare-soft    { background-color: #d9dbde; border-color: #d9dbde; }
+.val-classic  { color: #000000; background-color: #f8f090; }
+.val-night    { color: #e6e9ed; background-color: #2e3742; }
+.val-paper    { color: #2a2a2a; background-color: #fbf6d8; }
+.val-soft     { color: #202224; background-color: #ecebd8; }
+.hl-red  { color: #e03020; font-weight: bold; }
+.hl-cyan { color: #20c8d0; font-weight: bold; }
+.q-up    { color: #50d060; }
+.q-down  { color: #e05050; }
+.q-flat  { color: #40c8d8; }
+.qb-add  { color: #ffffff; background-color: #1030b0; }
+.qb-sel  { color: #ffffff; background-color: #108080; }
+.qb-fill { color: #000000; background-color: #e8e040; }
+.qb-clear { color: #ffffff; background-color: #7a4010; }
+.tall-cells { height: 30px; }
+.rowsm { height: 30px; }
+.rows { height: 38px; }
+.big { font-family: px-Segoe UI; font-size: 17px; }
+/* Classic: each menu has its own window colour and notes colour, as in the reference game; the other looks keep one quiet colour */
+.mc-red   { background-color: #c00000; border-color: #c00000; }
+.mc-grey  { background-color: #808080; border-color: #808080; }
+.mc-navy  { background-color: #000088; border-color: #000088; }
+.mc-green { background-color: #008000; border-color: #008000; }
+.mc-teal  { background-color: #008080; border-color: #008080; }
+.mc-pale  { background-color: #f0f0f0; border-color: #f0f0f0; }
+.pn-cyan  { background-color: #d8ffff; }
+.pn-cream { background-color: #ffffd8; }
+.pn-yel   { background-color: #ffff00; }
+.sheet    { background-color: #ffffff; border-color: #ffffff; }
+.sheetink { color: #000000; }
+/* a form: advice at the left, one column of buttons at the right, Player, My Corps. and CLOSE below, as in the reference */
+.dsr-popmf { width: 549px; height: 520px; }
+#box-poptextmf { position: absolute; left: 4px; top: 4px; width: 262px; height: 448px; }
+#box-popmf { position: absolute; left: 270px; top: 4px; width: 262px; height: 448px; }
+#box-pfmf { position: absolute; left: 4px; top: 456px; width: 528px; height: 30px; }
+.dsr-popf { width: 730px; height: 700px; }
+#box-poptextf { position: absolute; left: 4px; top: 4px; width: 353px; height: 628px; }
+#box-popf { position: absolute; left: 361px; top: 4px; width: 353px; height: 628px; }
+#box-pff { position: absolute; left: 4px; top: 636px; width: 710px; height: 30px; }
+/* a report sheet: even-width text, symbols to press at the left, PRINT and OK below */
+.monom { font-family: px-Consolas; font-size: 15px; }
+.mono  { font-family: px-Consolas; font-size: 19px; }
+.dsr-popmt { width: 765px; height: 515px; }
+#box-poptextmt { position: absolute; left: 4px; top: 4px; width: 751px; height: 56px; }
+#box-tkm { position: absolute; left: 4px; top: 62px; width: 88px; height: 404px; }
+#box-tbm { position: absolute; left: 96px; top: 62px; width: 659px; height: 404px; }
+#box-twm { position: absolute; left: 4px; top: 62px; width: 751px; height: 404px; }
+#box-tfm { position: absolute; left: 4px; top: 468px; width: 751px; height: 28px; }
+.dsr-popt { width: 1019px; height: 675px; }
+#box-poptextt { position: absolute; left: 4px; top: 4px; width: 1005px; height: 68px; }
+#box-tk { position: absolute; left: 4px; top: 74px; width: 110px; height: 464px; }
+#box-tb { position: absolute; left: 118px; top: 74px; width: 891px; height: 464px; }
+#box-tw { position: absolute; left: 4px; top: 74px; width: 1005px; height: 464px; }
+#box-tf { position: absolute; left: 4px; top: 540px; width: 1005px; height: 40px; }
+/* the database search screen: one wide column */
+.dsr-popms { width: 640px; height: 436px; }
+#box-poptextms { position: absolute; left: 4px; top: 4px; width: 626px; height: 46px; }
+#box-sam { position: absolute; left: 4px; top: 52px; width: 440px; height: 256px; }
+#box-sbm { position: absolute; left: 446px; top: 52px; width: 184px; height: 256px; }
+#box-popms { position: absolute; left: 4px; top: 310px; width: 626px; height: 90px; }
+.dsr-pops { width: 860px; height: 700px; }
+#box-poptexts { position: absolute; left: 4px; top: 4px; width: 846px; height: 58px; }
+#box-sa { position: absolute; left: 4px; top: 66px; width: 600px; height: 470px; }
+#box-sb { position: absolute; left: 606px; top: 66px; width: 244px; height: 470px; }
+#box-pops { position: absolute; left: 4px; top: 540px; width: 846px; height: 116px; }
+/* the Settings list */
+.dsr-popmg { width: 420px; height: 356px; }
+#box-poptextmg { position: absolute; left: 4px; top: 4px; width: 406px; height: 42px; }
+#box-popmg { position: absolute; left: 4px; top: 48px; width: 406px; height: 274px; }
+.dsr-popg { width: 600px; height: 600px; }
+#box-poptextg { position: absolute; left: 4px; top: 4px; width: 586px; height: 54px; }
+#box-popg { position: absolute; left: 4px; top: 60px; width: 586px; height: 500px; }
+/* the small windows of a few buttons (dsr_menus.h): words at the left, buttons at the right */
+.dsr-popmn { width: 549px; height: 360px; }
+#box-poptextmn { position: absolute; left: 4px; top: 4px; width: 263px; height: 322px; }
+#box-popmn { position: absolute; left: 271px; top: 4px; width: 263px; height: 322px; }
+.dsr-popn { width: 730px; height: 480px; }
+#box-poptextn { position: absolute; left: 4px; top: 4px; width: 353px; height: 436px; }
+#box-popn { position: absolute; left: 361px; top: 4px; width: 353px; height: 436px; }
+/* the same with more than 16 buttons */
+.dsr-popmN { width: 549px; height: 440px; }
+#box-poptextmN { position: absolute; left: 4px; top: 4px; width: 263px; height: 402px; }
+#box-popmN { position: absolute; left: 271px; top: 4px; width: 263px; height: 402px; }
+.dsr-popN { width: 730px; height: 700px; }
+#box-poptextN { position: absolute; left: 4px; top: 4px; width: 353px; height: 656px; }
+#box-popN { position: absolute; left: 361px; top: 4px; width: 353px; height: 656px; }
+/* the boxes you type a number or a name in: they must not look like one more button */
+.num-classic  { color: #ffffff; background-color: #000000; border-color: #f0e040; }
+.num-night    { color: #ffffff; background-color: #0d1116; border-color: #7fa8d8; }
+.num-paper    { color: #1a1a1a; background-color: #ffffff; border-color: #6b5a34; }
+.num-soft     { color: #101214; background-color: #ffffff; border-color: #4a5a78; }

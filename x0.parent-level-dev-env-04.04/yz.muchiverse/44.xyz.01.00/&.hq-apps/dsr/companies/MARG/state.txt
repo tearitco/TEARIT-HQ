@@ -1,0 +1,6 @@
+name=Marginalia House
+price=3010
+book=2170
+industry=Publishing
+cash=217000
+sales=2397000

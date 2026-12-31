@@ -1,0 +1,6 @@
+name=Sparrow Circuits
+price=2785
+book=2320
+industry=Electronics
+cash=185600
+sales=2155000

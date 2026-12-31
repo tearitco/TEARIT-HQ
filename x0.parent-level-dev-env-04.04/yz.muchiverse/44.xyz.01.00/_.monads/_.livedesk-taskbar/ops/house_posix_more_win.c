@@ -189,7 +189,21 @@ static int on_path(const char *name, char *out, size_t n) {
 static int find_sh(char *out, size_t n) {      /* sh on PATH, else the one of Git for Windows */
     char g[PMAX]; if (on_path("sh", out, n)) return 1;
     if (on_path("git", g, sizeof g)) for (int i = 0; i < 4; i++) { char *s = strrchr(g, '\\'); if (!s) break; *s = 0; snprintf(out, n, "%s\\usr\\bin\\sh.exe", g); if (isfile(out)) return 1; }
+    snprintf(out, n, "C:\\msys64\\usr\\bin\\sh.exe"); if (isfile(out)) return 1;
     return 0;
+}
+/* sh started by a Windows program does not add its own folder to PATH, so a script would find no sed, tr or mkdir. Put that folder first on PATH for the
+ * shell being started. Returns the PATH to put back after CreateProcess, or NULL when nothing was changed. */
+static char *path_for_sh(const char *sh) {
+    char dir[PMAX], *old, *both, *d, *e; size_t l; DWORD got;
+    snprintf(dir, sizeof dir, "%s", sh); for (d = dir; *d; d++) if (*d == '/') *d = '\\';
+    if (!(e = strrchr(dir, '\\'))) return NULL;
+    *e = 0; l = strlen(dir);
+    if (!(old = malloc(32768))) return NULL;
+    got = GetEnvironmentVariableA("PATH", old, 32768); if (got >= 32768) { free(old); return NULL; } if (!got) old[0] = 0;
+    for (d = old; *d; d = *e ? e + 1 : e) { if (!(e = strchr(d, ';'))) e = d + strlen(d); if (((size_t)(e - d) == l || ((size_t)(e - d) == l + 1 && d[l] == '\\')) && !_strnicmp(d, dir, l)) { free(old); return NULL; } }
+    if (!(both = malloc(32768 + PMAX))) { free(old); return NULL; }
+    snprintf(both, 32768 + PMAX, "%s;%s", dir, old); SetEnvironmentVariableA("PATH", both); free(both); return old;
 }
 static size_t quote(char *o, size_t n, size_t cap, const char *a) {
     size_t bs = 0; if (n + 4 >= cap) return cap; o[n++] = '"';
@@ -215,7 +229,7 @@ static struct kid *kid_new(void) { for (int i = 0; i < KIDS; i++) if (!g_kid[i].
 static struct kid *kid_of(DWORD pid) { for (int i = 0; i < KIDS; i++) if (g_kid[i].used && g_kid[i].pid == pid) return &g_kid[i]; return NULL; }
 /* a program with this process's folder, environment and files 0..2 (or the handles given). group: it and everything it starts can be ended together */
 static struct kid *start(const char *path, char *const av[], int search, int group, const HANDLE *std) {
-    char *cmd = malloc(32768), exe[PMAX + 8], sh[PMAX]; wchar_t *w = malloc(32768 * sizeof(wchar_t)), wexe[PMAX + 8]; size_t n = 0; struct kid *k = NULL; int kind = resolve(path, search, exe, sizeof exe);
+    char *cmd = malloc(32768), exe[PMAX + 8], sh[PMAX], *keep = NULL; wchar_t *w = malloc(32768 * sizeof(wchar_t)), wexe[PMAX + 8]; size_t n = 0; struct kid *k = NULL; int kind = resolve(path, search, exe, sizeof exe);
     STARTUPINFOEXW sx; PROCESS_INFORMATION pi; HANDLE mine[3] = { NULL, NULL, NULL }; BOOL ok; struct pty *pt = std ? NULL : g_ptynext; union { LPPROC_THREAD_ATTRIBUTE_LIST l; char b[256]; ULONGLONG a; } at; SIZE_T asz = sizeof at;
     if (!cmd || !w || !kind) { errno = ENOENT; goto out; }
     if (kind == 2) { if (!find_sh(sh, sizeof sh)) { errno = ENOENT; goto out; } n = quote(cmd, n, 32768, "sh"); if (n < 32767) cmd[n++] = ' '; slashes(exe); n = quote(cmd, n, 32768, exe); }
@@ -231,11 +245,13 @@ static struct kid *start(const char *path, char *const av[], int search, int gro
         if (ok) pt->kid = pi.dwProcessId;
         goto made;
     }
+    if (kind == 2) keep = path_for_sh(sh); else if (!strcmp(path, "sh") || !strcmp(path, "/bin/sh") || !strcmp(path, "/bin/bash")) keep = path_for_sh(exe);
     for (int i = 0; i < 3; i++) { HANDLE h = std ? std[i] : (HANDLE)_get_osfhandle(i); if (h && h != INVALID_HANDLE_VALUE && h != (HANDLE)-2) DuplicateHandle(GetCurrentProcess(), h, GetCurrentProcess(), &mine[i], 0, TRUE, DUPLICATE_SAME_ACCESS); }
     sx.StartupInfo.hStdInput = mine[0]; sx.StartupInfo.hStdOutput = mine[1]; sx.StartupInfo.hStdError = mine[2];
     ok = CreateProcessW(wexe, w, NULL, NULL, TRUE, CREATE_SUSPENDED | (GetConsoleWindow() ? 0 : CREATE_NO_WINDOW), NULL, NULL, &sx.StartupInfo, &pi);
     for (int i = 0; i < 3; i++) if (mine[i]) CloseHandle(mine[i]);
 made:
+    if (keep) { DWORD err = GetLastError(); SetEnvironmentVariableA("PATH", keep); free(keep); SetLastError(err); }
     if (!ok) { k->used = 0; k = NULL; errno = GetLastError() == ERROR_BAD_EXE_FORMAT ? ENOEXEC : ENOENT; goto out; }
     if (group && (k->job = CreateJobObjectW(NULL, NULL))) AssignProcessToJobObject(k->job, pi.hProcess);
     ResumeThread(pi.hThread); CloseHandle(pi.hThread); k->pid = pi.dwProcessId; k->h = pi.hProcess;

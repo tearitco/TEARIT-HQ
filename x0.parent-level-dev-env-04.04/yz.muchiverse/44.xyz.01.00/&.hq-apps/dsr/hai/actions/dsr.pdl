@@ -1,0 +1,2 @@
+# The one thing hai may PROPOSE for the market game. hai never runs it; play-win.ps1 shows it and runs it only after a yes.
+ACTION|dsr.play|play|hai/play-win.ps1 -Seed <n>|n|no|a game number

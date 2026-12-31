@@ -1,0 +1,7 @@
+name=Beaconpost Telephone
+price=890
+book=1270
+industry=Utilities
+cash=127000
+taxloss=127000
+sales=1270000

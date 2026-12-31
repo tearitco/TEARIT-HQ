@@ -1,0 +1,6 @@
+name=Tern Island Air
+price=2700
+book=2740
+industry=Airlines
+cash=164400
+sales=3525000

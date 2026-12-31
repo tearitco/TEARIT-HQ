@@ -1,0 +1,6 @@
+name=Broadsheet Daily
+price=2640
+book=2730
+industry=Publishing
+cash=218400
+sales=2579000

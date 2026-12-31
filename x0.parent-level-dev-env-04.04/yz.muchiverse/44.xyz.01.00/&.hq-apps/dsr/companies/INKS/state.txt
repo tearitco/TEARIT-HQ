@@ -1,0 +1,6 @@
+name=Inkstone Press
+price=1755
+book=1810
+industry=Publishing
+cash=181000
+sales=1547000

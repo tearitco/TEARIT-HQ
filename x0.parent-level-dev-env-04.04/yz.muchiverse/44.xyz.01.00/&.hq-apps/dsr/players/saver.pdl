@@ -1,0 +1,11 @@
+# saver - never trades: puts its money in long bonds when they pay well and waits. The other control: what doing almost nothing earns.
+WEIGHT | saver | pass | 10
+WEIGHT | saver | bond | 20
+WEIGHT | saver | low | 1
+WEIGHT | saver | spare | 1
+WEIGHT | saver | repay | 30
+WEIGHT | saver | need | 50
+WEIGHT | saver | short | -5000
+WEIGHT | saver | opt | -5000
+WEIGHT | saver | fut | -5000
+WEIGHT | saver | futs | -5000

@@ -1,0 +1,7 @@
+name=Quayside Trust Bank
+price=1760
+book=1590
+kind=bank
+industry=Banking
+cash=636000
+sales=795000

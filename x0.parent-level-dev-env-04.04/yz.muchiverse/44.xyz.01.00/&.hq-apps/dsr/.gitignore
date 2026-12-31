@@ -1,2 +1,11 @@
 instances/
 state/saves/
+popup.css
+state/sheet.txt
+# custom mode: derived from the ledger, never committed
+state/botwhy.txt
+state/botwhy.new
+players/copy.pdl
+hai/irl-demo.txt
+hai/irl-*.log
+hai/irl-games/

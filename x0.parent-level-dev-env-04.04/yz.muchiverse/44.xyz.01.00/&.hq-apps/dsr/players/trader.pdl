@@ -1,0 +1,19 @@
+# trader - goods and bonds: buys what stands low on its own chart, sells what stands high. The owner's commodity cycle.
+WEIGHT | trader | pass | 40
+WEIGHT | trader | good | 0
+WEIGHT | trader | low | 4
+WEIGHT | trader | owned | -2
+WEIGHT | trader | bond | 30
+WEIGHT | trader | goodsell | 10
+WEIGHT | trader | gain | 1
+WEIGHT | trader | high | 1
+WEIGHT | trader | long | 5
+WEIGHT | trader | fresh | -200
+WEIGHT | trader | repay | 60
+WEIGHT | trader | lever | 1
+WEIGHT | trader | futend | 10
+WEIGHT | trader | turned | 5
+WEIGHT | trader | short | -5000
+WEIGHT | trader | opt | -5000
+WEIGHT | trader | fut | -5000
+WEIGHT | trader | futs | -5000

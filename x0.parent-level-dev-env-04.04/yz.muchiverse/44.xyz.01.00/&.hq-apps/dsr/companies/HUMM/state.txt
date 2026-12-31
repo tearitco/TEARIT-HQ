@@ -1,0 +1,6 @@
+name=Humming Relay Co
+price=2750
+book=2760
+industry=Electronics
+cash=276000
+sales=3048000

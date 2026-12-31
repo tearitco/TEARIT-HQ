@@ -1,0 +1,6 @@
+name=Bittern Basin Gas
+price=4115
+book=4430
+industry=Oil and Gas
+cash=443000
+sales=6466000

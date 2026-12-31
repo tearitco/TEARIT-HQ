@@ -1,0 +1,6 @@
+name=Buttonwood Shirts
+price=4780
+book=3700
+industry=Textiles
+cash=296000
+sales=4517000

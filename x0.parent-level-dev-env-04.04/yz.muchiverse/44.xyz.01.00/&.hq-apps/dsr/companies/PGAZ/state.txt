@@ -1,0 +1,6 @@
+name=Penny Gazette Group
+price=840
+book=1030
+industry=Publishing
+cash=103000
+sales=1087000

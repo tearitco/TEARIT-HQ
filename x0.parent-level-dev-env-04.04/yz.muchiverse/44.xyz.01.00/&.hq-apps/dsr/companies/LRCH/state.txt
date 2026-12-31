@@ -1,0 +1,7 @@
+name=Larch and Loring Cars
+price=1550
+book=2020
+industry=Automobiles
+cash=121200
+taxloss=202000
+sales=4075000

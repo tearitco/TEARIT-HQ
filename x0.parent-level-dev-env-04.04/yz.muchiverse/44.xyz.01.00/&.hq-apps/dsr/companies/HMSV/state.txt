@@ -1,0 +1,7 @@
+name=Harvest Moon Savings
+price=3105
+book=3000
+kind=bank
+industry=Banking
+cash=1200000
+sales=1500000

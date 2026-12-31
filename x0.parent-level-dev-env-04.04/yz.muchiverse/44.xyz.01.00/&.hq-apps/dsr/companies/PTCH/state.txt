@@ -1,0 +1,6 @@
+name=Pitchblack Coatings
+price=2010
+book=2180
+industry=Chemicals
+cash=261600
+sales=2279000
