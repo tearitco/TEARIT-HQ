@@ -1,0 +1,2 @@
+# rclick_menu.pdl (2026-12-30): a right click on this desk opens the in-board menu (bv_render_2d runs the row). Delete the row to switch it off.
+RCLICK | @.apps/piececraft-hq/ops/pc_entity_ctx.sh

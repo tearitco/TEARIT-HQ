@@ -1,0 +1,4 @@
+# chim_defend.pal - Chimochio defend (2026-12-30). See cases/chim_defend.pdl
+exec ./ops/+x/harness_case_op.+x cases/chim_defend.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/chim_defend.pdl
+halt

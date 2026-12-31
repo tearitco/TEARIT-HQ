@@ -48,6 +48,9 @@
  *            RULE | defence | <target sheet> row
  *   NORANGE  Manhattan distance between derived positions != 1
  *   WEAK     attack <= defence
+ *   DEFENDED target has a DEFEND row since its own seat's last TURN and
+ *            RULE | defend_blocks_capture is 1 (checked last: a WEAK
+ *            attack still falls through to the loyalty path)
  *
  * Success: prints "OK | <attacker> takes <target> | atk=<n> | def=<n>",
  * exit 0.
@@ -71,6 +74,7 @@ typedef struct {
     int x, y;          /* derived current position */
     int has_spawn;
     int has_move;
+    int defended;      /* DEFEND since this seat's last TURN opening */
 } Unit;
 
 typedef struct {
@@ -243,6 +247,7 @@ int main(int argc, char **argv)
     /* --- rules.pdl: RULE | attack|defence | <sheet> | <n> --- */
     Rule *rules = NULL;
     size_t nrules = 0, rulecap = 0;
+    int defend_blocks = 0;   /* RULE | defend_blocks_capture | <0 or 1>; no row = 0 (old fixtures unchanged) */
     FILE *f = open_path(rules_path);
     long lineno = 0;
     while (fgets(line, sizeof line, f)) {
@@ -254,6 +259,13 @@ int main(int argc, char **argv)
         int nf = split_fields(t, fields, MAX_FIELDS);
         if (nf < 1 || strcmp(fields[0], "RULE") != 0)
             continue;
+        if (nf == 3 && strcmp(fields[1], "defend_blocks_capture") == 0) {
+            if (!parse_int(fields[2], &defend_blocks)) {
+                fprintf(stderr, "%s:%ld: bad defend_blocks_capture\n",
+                        rules_path, lineno);
+                return 2;
+            }
+        }
         if (nf == 4 &&
             (strcmp(fields[1], "attack") == 0 ||
              strcmp(fields[1], "defence") == 0)) {
@@ -329,6 +341,12 @@ int main(int argc, char **argv)
             units[idx].x = x1;
             units[idx].y = y1;
             units[idx].has_move = 1;
+        } else if (strcmp(fields[0], "DEFEND") == 0) {
+            if (nf >= 2) {
+                int idx = unit_find_or_add(&units, &nunits, &unitcap,
+                                           fields[1]);
+                units[idx].defended = 1;
+            }
         } else if (strcmp(fields[0], "CAPTURE") == 0) {
             int cx, cy;
             if (nf < 5 || !parse_pair(fields[4], &cx, &cy)) {
@@ -362,6 +380,10 @@ int main(int argc, char **argv)
             }
             snprintf(current_seat, sizeof current_seat, "%s", fields[2]);
             have_turn = 1;
+            /* a seat's TURN opening clears DEFEND for its own units */
+            for (size_t i = 0; i < nunits; i++)
+                if (strcmp(units[i].seat, current_seat) == 0)
+                    units[i].defended = 0;
         }
         /* SEAT and PASS rows carry no state needed here. */
     }
@@ -404,6 +426,9 @@ int main(int argc, char **argv)
 
     if (attack <= defence)
         return refuse("WEAK");
+
+    if (defend_blocks && tgt->defended)
+        return refuse("DEFENDED");
 
     printf("OK | %s takes %s | atk=%d | def=%d\n",
            attacker_name, target_name, attack, defence);

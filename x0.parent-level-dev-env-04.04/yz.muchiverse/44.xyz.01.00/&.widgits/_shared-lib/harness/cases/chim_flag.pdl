@@ -1,0 +1,49 @@
+# chim_flag (item 2): a win condition that is obeyed. RULE | flag_fall | lose_seat was a row no op read; now a seat whose clock runs out is OUT, the winner is recorded and shown. Also: taking the last enemy unit records the RESULT at once. CHIM_NOW_MS fixes the clock.
+RESULTS | ../results/chim_flag.txt
+CASE    | flag
+INCLUDE | ../fixtures/chim_board.pdl
+COPY | @.apps/chimochio/ops/chim_flag_op.c | src/flag.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_flag_op.+x | src/flag.c
+EXPECT_EXIT | 0 | flag-op-builds
+ENV | CHIM_NOW_MS | 1000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | blitz_5_0
+EXPECT_OUT | STARTED \p blitz_5_0 | match-starts
+ENV | CHIM_NOW_MS | 200000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+EXPECT_OUT | TURN \p 2 \p P2 | inside-the-bank-nothing-happens
+ENV | CHIM_NOW_MS | 700000
+RUN | cp | L.pdl | flag.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | People2-1 | 10 | 17
+EXPECT_OUT | REFUSE \p FLAGFALL | the-flagged-seat-is-refused
+EXPECT_HAS | L.pdl | OUT \p P2 \p eliminated \p flag_fall | the-seat-is-out
+EXPECT_HAS | L.pdl | RESULT \p winner \p P1 | the-winner-is-recorded
+EXPECT_LACKS | L.pdl | MOVE \p People2-1 | the-late-move-never-happened
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+EXPECT_OUT | REFUSE \p GAMEOVER | the-match-stays-over
+# ---- the rule row is obeyed: none = running out costs nothing ----
+RUN | cp | flag.pdl | L.pdl
+RUN | sed | -i | s/^RULE \p flag_fall .*/RULE \p flag_fall \p none/ | house/@.apps/chimochio/rules.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | People2-1 | 10 | 17
+EXPECT_OUT | MOVED \p People2-1 | with-the-row-off-the-move-is-made
+EXPECT_LACKS | L.pdl | RESULT | and-nobody-wins-on-time
+# ---- taking the last enemy unit ends it in the same action ----
+ENV | CHIM_NOW_MS | 1000
+RUN | rm | L.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | friendly_none_2p
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | Actor1-1 | 10 | 15
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | capture | Actor1-1 | People2-1
+EXPECT_OUT | CAPTURED \p Actor1-1 takes People2-1 | the-capture
+EXPECT_HAS | L.pdl | RESULT \p winner \p P1 | result-written-with-no-extra-command
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | Actor1-1 | 11 | 15
+EXPECT_OUT | REFUSE \p GAMEOVER | no-play-after-the-end
+# ---- a reboot restarts the monotonic clock: the match must still be playable ----
+COPY | @.apps/chimochio/rules.pdl | house/@.apps/chimochio/rules.pdl
+ENV | CHIM_NOW_MS | 5000000
+RUN | rm | L.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | blitz_5_0
+ENV | CHIM_NOW_MS | 2000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+EXPECT_OUT | TURN \p 2 \p P2 | the-turn-ends-after-a-clock-restart
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | People2-1 | 10 | 17
+EXPECT_OUT | MOVED \p People2-1 | and-the-next-action-is-not-blocked
+CLEAN |

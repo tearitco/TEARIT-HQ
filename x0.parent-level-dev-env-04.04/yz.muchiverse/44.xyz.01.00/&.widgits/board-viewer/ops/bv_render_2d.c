@@ -32,6 +32,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
 #include <time.h>
 #include <dirent.h>
 #include <setjmp.h>
@@ -1277,6 +1280,22 @@ static int p2d_xelector_to(int cx, int cy) {
     snprintf(v, sizeof v, "%d", cx); p2d_kv_set(sp, "selector_x", v); snprintf(v, sizeof v, "%d", cy); p2d_kv_set(sp, "selector_y", v);
     return 1;
 }
+/* RIGHT CLICK ON A DESK THAT ASKS FOR IT (2026-12-30): a desk row `RCLICK | <house-relative .sh>` in <desk>/rclick_menu.pdl is run with the focused root as its argument once pick.txt names the clicked cell (the same scripts the `m` verb runs, e.g. the in-board ctx menu). No row = nothing changes. Data only: no game is named here. */
+static void p2d_rclick_run(void) {
+#ifndef _WIN32
+    char dd[PATH_BUF], path[PATH_BUF + 32], line[512], rel[400] = "";
+    if (!desk_dir(dd, sizeof(dd))) return;
+    snprintf(path, sizeof(path), "%s/rclick_menu.pdl", dd);
+    FILE *f = host_fopen(path, "r"); if (!f) return;
+    while (fgets(line, sizeof line, f)) if (sscanf(line, "RCLICK | %399[^\r\n]", rel) == 1) break;
+    fclose(f);
+    if (!rel[0] || rel[0] == '/' || strstr(rel, "..")) return;
+    char script[PATH_BUF + 420]; snprintf(script, sizeof(script), "%s/%s", house_root, rel);
+    pid_t pid = fork();
+    if (pid == 0) { if (fork() == 0) { setsid(); execl("/bin/sh", "sh", script, focused_root, (char *)NULL); _exit(127); } _exit(0); }   /* double fork: nothing to reap later, the painter never waits for the menu */
+    if (pid > 0) waitpid(pid, NULL, 0);
+#endif
+}
 /* A canvas click in the flat view publishes pieces/display/pick.txt the way the 3D renderer does (sel_x/y/z, kind, id, template, glyph, asset_hex) plus button, canvas_x/y and a click stamp (ms), so a game driver can answer it: highlight an entity, open an in-canvas context menu (2026-12-28). The entity is the desk events.txt row on the clicked page cell. The mouse BUTTON is read from the last `CANVAS_CLICK: <button> ...` line of the per-pid relay log the shared renderer appends (<house>/#.desktop/entity_menu_history/<window pid>.txt, pid from <window>/board/module_parent.pid). STOPGAP, remove when the shared renderer publishes the button in canvas_click.txt. */
 static void p2d_pick_publish(int bx, int by, int ccx, int ccy) {
     if (!focused_root[0]) return;
@@ -1295,6 +1314,7 @@ static void p2d_pick_publish(int bx, int by, int ccx, int ccy) {
     FILE *w = host_fopen(tmp, "w"); if (!w) return;
     fprintf(w, "sel_x=%d\nsel_y=%d\nsel_z=0\nkind=%s\nid=%s\ntemplate=\nglyph=\nasset_hex=\nbutton=%d\ncanvas_x=%d\ncanvas_y=%d\nclick=%lld\n", bx, by, kind, id, button, ccx, ccy, (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
     fclose(w); rename(tmp, path);
+    if (button == 3) p2d_rclick_run();
 }
 
 /* MINIMAP in 2D (owner 2026-10-27: "there should be a minimap in 2d if the map is bigger than the view"): the whole scene at a few pixels per cell in the top-right corner - the page as its own picture, every piece as its average colour, the

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chim_trade`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chim_trade
+KIND | spoke
+KEYWORDS | chim, trade, complaint, offer, accept, execute, verbs, spawns, merchant, unchanged, named
+SENTENCE | chim_trade (item 3, complaint 97): offer, accept, execute through play verbs on the REAL map071 spawns. The merchant gate is unchanged: only the side with a merchant-named unit (P2, ceo_software_merchant) can open a trad
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chim_trade --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chim_trade.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

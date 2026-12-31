@@ -14,6 +14,12 @@ RULE | move_points | Evil    | 4
 RULE | defence     | People1 | 2
 RULE | defence     | Monster | 3
 RULE | flag_fall   | lose_seat
+# 1 = a DEFEND row also stops the plain capture (chim_capture_op), until that side's next turn.
+RULE | defend_blocks_capture | 1
+# The in-game right-click menu (chim_menu_op): one Start row per menu_mode (ids from modes.pdl), and the crop it offers.
+RULE | menu_mode | friendly_none_2p
+RULE | menu_mode | blitz_5_0
+RULE | menu_crop | wheat
 RULE | turn_limit  | 200
 # actions one seat may take per turn (chim_move_op refuses a move past it; 0 = no limit).
 # 2 = design draft s.13 (TSOTS MOVES=2) and chim_fsm_op; draft s.3 said one move. Owner to confirm.

@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chim_match`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chim_match
+KIND | spoke
+KEYWORDS | chim, match, against, winner, rules, small, fight, board, existing, fixed, capture, personality, randomish
+SENTENCE | chim_match (item 4): one full AI-against-AI match through chim_auto_op that ends with a winner, at the LIVE rules.pdl (no scratch rule rows). Small fight on a 20x32 board: 3 Actor1 (atk 3) against 3 People2 (def 2), mode
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chim_match --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chim_match.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

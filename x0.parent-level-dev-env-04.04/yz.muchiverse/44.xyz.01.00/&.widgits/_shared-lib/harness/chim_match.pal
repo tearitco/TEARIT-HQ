@@ -1,0 +1,4 @@
+# chim_match.pal - Chimochio match (2026-12-30). See cases/chim_match.pdl
+exec ./ops/+x/harness_case_op.+x cases/chim_match.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/chim_match.pdl
+halt

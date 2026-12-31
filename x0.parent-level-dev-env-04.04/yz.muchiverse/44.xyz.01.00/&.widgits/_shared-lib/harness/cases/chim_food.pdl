@@ -1,0 +1,29 @@
+# chim_food (item 3, complaint 81): starvation is curable with play verbs - plant, wait grow_turns, harvest, eat.
+RESULTS | ../results/chim_food.txt
+CASE    | food
+INCLUDE | ../fixtures/chim_board.pdl
+ENV | CHIM_NOW_MS | 1000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | friendly_none_2p
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_life_op.+x | house/@.apps/chimochio/rules.pdl | L.pdl | needs | Actor1-1
+EXPECT_OUT | hunger=3 | the-unit-is-getting-hungry
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | eat | Actor1-1 | wheat
+EXPECT_OUT | REFUSE \p NOITEM | nothing-to-eat-yet
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | plant | Actor1-1 | 9 | 15 | wheat
+EXPECT_OUT | PLANTED \p Actor1-1 plants wheat | plant-is-a-play-verb
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | harvest | Actor1-1 | 9 | 15
+EXPECT_OUT | REFUSE \p NOTREADY | not-ripe-at-once
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | harvest | Actor1-1 | 9 | 15
+EXPECT_OUT | HARVESTED \p Actor1-1 wheatx1 | harvest-is-a-play-verb
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | eat | Actor1-1 | wheat
+EXPECT_OUT | ATE \p Actor1-1 eats wheat | the-harvest-can-be-eaten
+RUN | house/@.apps/chimochio/ops/+x/chim_life_op.+x | house/@.apps/chimochio/rules.pdl | L.pdl | needs | Actor1-1
+EXPECT_OUT | hunger=0 | hunger-is-cured
+CLEAN |

@@ -319,6 +319,9 @@ static int parse_pair(const char *s, int *x, int *y)
 
 static long long now_ms(void)
 {
+    const char *fixed = getenv("CHIM_NOW_MS"); /* tests: a fixed clock */
+    if (fixed && *fixed)
+        return atoll(fixed);
     struct timespec ts;
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
         die2("clock_gettime", strerror(errno));
@@ -1019,6 +1022,8 @@ static int verb_move(const char *argv0, const char *appdir, const char *mapdir,
 /* xp wiring (defined in the summon/skill section below, after
  * extract_token): award XP for <source> to <unit>. Cosmetic-safe:
  * failures are stderr-only, never change the caller's exit code. */
+static int verb_result(const char *argv0, const char *ledger_path);
+static void settle(const char *argv0, const char *ledger_path);
 static void xp_award(const char *argv0, const char *appdir,
                      const char *ledger_path, const char *unit,
                      const char *source);
@@ -2396,6 +2401,8 @@ static int verb_talk(const char *argv0, const char *appdir,
 
 /* ---------------- pass / resign ---------------- */
 
+static int ledger_has(const char *ledger_path, const char *f0, const char *f1,
+                      char *turn_seat, size_t cap);
 static int verb_pass(const char *argv0, const char *appdir,
                      const char *ledger_path)
 {
@@ -2465,6 +2472,11 @@ static int verb_pass(const char *argv0, const char *appdir,
         return 2;
     }
     const char *next = seats[(idx + 1) % nseats];
+    for (size_t k = 1; k <= nseats; k++) { /* match patch: a seat that is OUT gets no turn */
+        next = seats[(idx + k) % nseats];
+        if (!ledger_has(ledger_path, "OUT", next, NULL, 0))
+            break;
+    }
     long long t = now_ms();
     char row[LINE_CAP];
     snprintf(row, sizeof row, "PASS | %s | t_ms | %lld\n", cur_seat, t);
@@ -2584,6 +2596,190 @@ static int verb_result(const char *argv0, const char *ledger_path)
 }
 /* result patch end */
 
+/* ---------------- match patch: gate, result, flag, farm, trade ----------------
+ * Every action verb first passes gate(): a match with a RESULT row takes no more
+ * actions (REFUSE | GAMEOVER), and the flag-fall rule (chim_flag_op) is applied:
+ * a flagged seat gets "OUT | P<n> | eliminated | flag_fall" and, if it was the
+ * one to play, "REFUSE | FLAGFALL". After an action that succeeds, settle()
+ * records the RESULT row the moment chim_win_op names a winner.
+ *   flag                          apply the flag rule now (no other action)
+ *   plant <unit> <x> <y> <crop>   chim_yield_op -> FARM row
+ *   harvest <unit> <x> <y>        chim_yield_op -> HARVEST row (eat <item> then cures hunger)
+ *   offer <id> <seat> <give> <want> | accept <id> <seat> | execute <id>
+ *                                 chim_trade_op, which appends its own rows
+ */
+static int ledger_has(const char *ledger_path, const char *f0, const char *f1,
+                      char *turn_seat, size_t cap)
+{
+    FILE *f = fopen(ledger_path, "r");
+    if (!f)
+        return 0;
+    char line[LINE_CAP];
+    int hit = 0;
+    while (fgets(line, sizeof line, f)) {
+        char *t = trim(line);
+        if (*t == '\0' || *t == '#')
+            continue;
+        char *fields[MAX_FIELDS];
+        int nf = split_fields(t, fields, MAX_FIELDS);
+        if (nf >= 1 && strcmp(fields[0], f0) == 0 &&
+            (!f1 || (nf >= 2 && strcmp(fields[1], f1) == 0)))
+            hit = 1;
+        if (turn_seat && nf >= 3 && strcmp(fields[0], "TURN") == 0)
+            snprintf(turn_seat, cap, "%s", fields[2]);
+    }
+    fclose(f);
+    return hit;
+}
+
+static int have_sibling(const char *argv0, const char *name)
+{
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, name);
+    return access(sib, X_OK) == 0;
+}
+
+/* Record the RESULT row once chim_win_op names a winner. */
+static void settle(const char *argv0, const char *ledger_path)
+{
+    if (!have_sibling(argv0, "chim_win_op.+x") ||
+        ledger_has(ledger_path, "RESULT", NULL, NULL, 0))
+        return;
+    char sib[LINE_CAP];
+    sibling_path(sib, sizeof sib, argv0, "chim_win_op.+x");
+    char *const args[] = {sib, (char *)ledger_path, NULL};
+    char *out = NULL;
+    (void)run_sibling(sib, args, &out);
+    int won = out && strncmp(out, "WINNER |", 8) == 0;
+    free(out);
+    if (won)
+        (void)verb_result(argv0, ledger_path);
+}
+
+/* 0 = the action may go on; otherwise the exit code (refusal already printed). */
+static int gate(const char *argv0, const char *appdir, const char *ledger_path)
+{
+    if (ledger_has(ledger_path, "RESULT", NULL, NULL, 0))
+        return refuse("GAMEOVER");
+    if (!have_sibling(argv0, "chim_flag_op.+x") ||
+        !have_sibling(argv0, "chim_clock_op.+x"))
+        return 0;
+    char rules_path[LINE_CAP], sib[LINE_CAP], now[32], seat[NAME_CAP] = "";
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    sibling_path(sib, sizeof sib, argv0, "chim_flag_op.+x");
+    snprintf(now, sizeof now, "%lld", now_ms());
+    if (access(ledger_path, F_OK) != 0 || access(rules_path, F_OK) != 0)
+        return 0;
+    char *const args[] = {sib, rules_path, (char *)ledger_path, now, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    if (code != 0) {
+        free(out);
+        return code;
+    }
+    (void)ledger_has(ledger_path, "TURN", NULL, seat, sizeof seat);
+    int mine = 0, any = 0;
+    char *save = NULL;
+    for (char *l = strtok_r(out, "\n", &save); l; l = strtok_r(NULL, "\n", &save)) {
+        if (strncmp(l, "FLAGFALL | ", 11) != 0)
+            continue;
+        char row[LINE_CAP];
+        snprintf(row, sizeof row, "OUT | %s | eliminated | flag_fall\n", l + 11);
+        append_line(ledger_path, row);
+        printf("%s\n", l);
+        any = 1;
+        if (strcmp(l + 11, seat) == 0)
+            mine = 1;
+    }
+    free(out);
+    if (!any)
+        return 0;
+    settle(argv0, ledger_path);
+    int over = ledger_has(ledger_path, "RESULT", NULL, NULL, 0);
+    if (mine) {
+        if (!over)
+            (void)verb_pass(argv0, appdir, ledger_path);
+        return refuse("FLAGFALL");
+    }
+    return over ? refuse("GAMEOVER") : 0;
+}
+
+static int verb_farm(const char *argv0, const char *appdir, const char *ledger_path,
+                     const char *verbword, const char *unit, const char *x,
+                     const char *y, const char *crop)
+{
+    char rules_path[LINE_CAP], sib[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    sibling_path(sib, sizeof sib, argv0, "chim_yield_op.+x");
+    char *const args[] = {sib, rules_path, (char *)ledger_path, (char *)verbword,
+                          (char *)unit, (char *)x, (char *)y, (char *)crop, NULL};
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    if (code != 0) {
+        free(out);
+        return code == 3 ? 3 : code;
+    }
+    char row[LINE_CAP], tok[64];
+    if (crop) {
+        if (!extract_token(out, "plant_turn=", tok, sizeof tok)) {
+            fprintf(stderr, "chim_play_op: cannot parse chim_yield_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        snprintf(row, sizeof row, "FARM | %s | %s,%s | %s | plant_turn | %s\n",
+                 unit, x, y, crop, tok);
+        append_line(ledger_path, row);
+        printf("PLANTED | %s plants %s at %s,%s\n", unit, crop, x, y);
+    } else {
+        /* "OK | <unit> harvests <item>x<qty> at <x>,<y>" */
+        char *h = strstr(out, " harvests ");
+        char *at = h ? strstr(h + 10, " at ") : NULL;
+        if (!at) {
+            fprintf(stderr, "chim_play_op: cannot parse chim_yield_op output: %s", out);
+            free(out);
+            return 2;
+        }
+        *at = '\0';
+        char *qty = strrchr(h + 10, 'x');
+        if (!qty) {
+            free(out);
+            return 2;
+        }
+        *qty++ = '\0';
+        snprintf(row, sizeof row, "HARVEST | %s | %s,%s | %s | %s\n",
+                 unit, x, y, h + 10, qty);
+        append_line(ledger_path, row);
+        printf("HARVESTED | %s %sx%s\n", unit, h + 10, qty);
+    }
+    free(out);
+    chat_tick(argv0, appdir, ledger_path);
+    return 0;
+}
+
+static int verb_trade(const char *argv0, const char *appdir, const char *ledger_path,
+                      int argc, char **argv)
+{
+    char rules_path[LINE_CAP], sib[LINE_CAP];
+    join_path(rules_path, sizeof rules_path, appdir, "rules.pdl");
+    sibling_path(sib, sizeof sib, argv0, "chim_trade_op.+x");
+    char *args[12];
+    int n = 0;
+    args[n++] = sib;
+    args[n++] = rules_path;
+    args[n++] = (char *)ledger_path;
+    for (int i = 4; i < argc && n < 11; i++)
+        args[n++] = argv[i];
+    args[n] = NULL;
+    char *out = NULL;
+    int code = run_sibling(sib, args, &out);
+    fputs(out, stdout);
+    free(out);
+    if (code == 0)
+        chat_tick(argv0, appdir, ledger_path);
+    return code;
+}
+
 /* ---------------- main ---------------- */
 
 static void usage(void)
@@ -2615,7 +2811,7 @@ static void usage(void)
             /* pet patch end */
 }
 
-int main(int argc, char **argv)
+static int dispatch(int argc, char **argv)
 {
     if (argc < 5) {
         usage();
@@ -2721,6 +2917,18 @@ int main(int argc, char **argv)
         if (argc != 6) { usage(); return 2; }
         return verb_resign(ledger_path, argv[5]);
     }
+    if (strcmp(verb, "plant") == 0) {
+        if (argc != 9) { usage(); return 2; }
+        return verb_farm(argv[0], appdir, ledger_path, verb, argv[5], argv[6], argv[7], argv[8]);
+    }
+    if (strcmp(verb, "harvest") == 0) {
+        if (argc != 8) { usage(); return 2; }
+        return verb_farm(argv[0], appdir, ledger_path, verb, argv[5], argv[6], argv[7], NULL);
+    }
+    if ((strcmp(verb, "offer") == 0 && argc == 9) ||
+        (strcmp(verb, "accept") == 0 && argc == 7) ||
+        (strcmp(verb, "execute") == 0 && argc == 6))
+        return verb_trade(argv[0], appdir, ledger_path, argc, argv);
     if (strcmp(verb, "clock") == 0) {
         if (argc != 5) { usage(); return 2; }
         return verb_relay(argv[0], ledger_path, "chim_clock_op.+x");
@@ -2737,4 +2945,30 @@ int main(int argc, char **argv)
     fprintf(stderr, "chim_play_op: unknown verb '%s'\n", verb);
     usage();
     return 2;
+}
+
+int main(int argc, char **argv)
+{
+    static const char *const acts[] = {
+        "move", "capture", "skill", "defend", "diplo", "evolve", "convert",
+        "summon-chance", "chest", "summon", "lever", "eat", "drink", "sleep",
+        "care", "pass", "plant", "harvest", "offer", "accept", "execute",
+        "resign", "flag"};
+    int action = 0;
+    for (size_t i = 0; argc >= 5 && i < sizeof acts / sizeof *acts; i++)
+        if (strcmp(argv[4], acts[i]) == 0)
+            action = 1;
+    if (!action)
+        return dispatch(argc, argv);
+    int rc = gate(argv[0], argv[1], argv[3]);
+    if (rc != 0)
+        return rc;
+    if (strcmp(argv[4], "flag") == 0) {
+        printf("FLAG | ok\n");
+        return 0;
+    }
+    rc = dispatch(argc, argv);
+    if (rc == 0)
+        settle(argv[0], argv[3]);
+    return rc;
 }

@@ -1,0 +1,27 @@
+# chim_defend (item 3, complaint 80): a DEFEND row stops the plain capture until the defender's next turn (RULE | defend_blocks_capture).
+RESULTS | ../results/chim_defend.txt
+CASE    | defend
+INCLUDE | ../fixtures/chim_board.pdl
+ENV | CHIM_NOW_MS | 1000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | friendly_none_2p
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | defend | People2-1
+EXPECT_OUT | DEFENDED \p People2-1 defends | p2-defends
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | move | Actor1-1 | 10 | 15
+RUN | cp | L.pdl | adj.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | capture | Actor1-1 | People2-1
+EXPECT_OUT | REFUSE \p DEFENDED | the-defender-cannot-be-taken
+EXPECT_EXIT | 3 | refusal-exit
+RUN | cmp | L.pdl | adj.pdl
+EXPECT_EXIT | 0 | and-nothing-is-written
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | capture | Actor1-1 | People2-1
+EXPECT_OUT | CAPTURED \p Actor1-1 takes People2-1 | the-defence-ends-at-the-defenders-next-turn
+# ---- the row is the switch ----
+RUN | cp | adj.pdl | L.pdl
+RUN | sed | -i | s/^RULE \p defend_blocks_capture .*/RULE \p defend_blocks_capture \p 0/ | house/@.apps/chimochio/rules.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | capture | Actor1-1 | People2-1
+EXPECT_OUT | CAPTURED \p Actor1-1 takes People2-1 | row-0-means-the-old-behaviour
+CLEAN |

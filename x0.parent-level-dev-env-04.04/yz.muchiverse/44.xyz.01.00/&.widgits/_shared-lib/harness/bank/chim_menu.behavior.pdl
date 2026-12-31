@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `chim_menu`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.chim_menu
+KIND | spoke
+KEYWORDS | chim, menu, match, never, finishes, board, right, click, offers, start, actions, refused, action
+SENTENCE | chim_menu (2026-12-30, "the match never finishes" item 1): the board's in-game right-click menu offers Start game, End turn and the unit's actions, and a refused action says why in words. Real chim_menu_op -> chim_play_o
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> chim_menu --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/chim_menu.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

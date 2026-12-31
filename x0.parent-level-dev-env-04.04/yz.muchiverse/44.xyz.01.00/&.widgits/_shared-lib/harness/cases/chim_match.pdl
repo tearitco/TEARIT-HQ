@@ -1,0 +1,51 @@
+# chim_match (item 4): one full AI-against-AI match through chim_auto_op that ends with a winner, at the LIVE rules.pdl (no scratch rule rows). Small fight on a 20x32 board: 3 Actor1 (atk 3) against 3 People2 (def 2), mode auto_bullet_1_0 (the existing AI-seat mode), CHIM_NOW_MS fixed so no side can win on time: the winner is by capture. Personality randomish on both seats, seed 1: aggressive and greedy did NOT finish this fight in 80 turns (they keep defending and healing), see PROOF.md.
+RESULTS | ../results/chim_match.txt
+CASE    | match
+INCLUDE | ../fixtures/chim_board.pdl
+COPY | @.apps/chimochio/ops/chim_flag_op.c | src/flag.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_flag_op.+x | src/flag.c
+EXPECT_EXIT | 0 | flag-op-builds
+COPY | @.apps/chimochio/ops/chim_auto_op.c | src/auto.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_auto_op.+x | src/auto.c
+EXPECT_EXIT | 0 | auto-op-builds
+COPY | @.apps/chimochio/ops/chim_ai3_op.c | src/ai3.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_ai3_op.+x | src/ai3.c | -lm
+EXPECT_EXIT | 0 | ai3-op-builds
+COPY | @.apps/chimochio/ops/chim_capture2_op.c | src/capture2.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_capture2_op.+x | src/capture2.c | -lm
+EXPECT_EXIT | 0 | capture2-op-builds
+COPY | @.apps/chimochio/ops/chim_monster_op.c | src/monster.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_monster_op.+x | src/monster.c | -lm
+EXPECT_EXIT | 0 | monster-op-builds
+COPY | @.apps/chimochio/ops/chim_summon_op.c | src/summon.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_summon_op.+x | src/summon.c | -lm
+EXPECT_EXIT | 0 | summon-op-builds
+COPY | @.apps/chimochio/ops/chim_pet_op.c | src/pet.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_pet_op.+x | src/pet.c | -lm
+EXPECT_EXIT | 0 | pet-op-builds
+COPY | @.apps/chimochio/ops/chim_chat_op.c | src/chat.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_chat_op.+x | src/chat.c | -lm
+EXPECT_EXIT | 0 | chat-op-builds
+COPY | &.widgits/_shared-lib/ops/brain_op.c | src/brain.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/brain_op.+x | src/brain.c | -lm
+EXPECT_EXIT | 0 | brain-builds
+COPY | @.apps/chimochio/personalities.pdl | personalities.pdl
+WRITE | map/events.txt | 8 15 0 0 0 Actor1 0 2 1\n9 15 0 0 0 Actor1 1 2 1\n9 14 0 0 0 Actor1 2 2 1\n10 16 0 0 0 People2 0 2 1\n11 16 0 0 0 People2 1 2 1\n10 17 0 0 0 People2 2 2 1\n
+ENV | CHIM_NOW_MS | 1000
+ENV | CHIM_VISUAL_MS | 0
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | map | L.pdl | start | auto_bullet_1_0
+EXPECT_OUT | spawns=6 | six-units
+RUN | sh | -c | exec 'house/@.apps/chimochio/ops/+x/chim_auto_op.+x' 'house/@.apps/chimochio' map L.pdl personalities.pdl 'house/@.apps/chimochio/ops/+x/brain_op.+x' randomish,randomish 80 1 > auto.log
+EXPECT_EXIT | 0 | the-driver-ends-cleanly
+RUN | grep | -m1 | ^AUTOWIN | auto.log
+EXPECT_OUT | AUTOWIN \p | it-ends-with-a-winner
+RUN | grep | -m1 | ^AUTORESULT | auto.log
+EXPECT_OUT | AUTORESULT \p | and-records-it
+RUN | grep | -m1 | ^RESULT \p winner \p P | L.pdl
+EXPECT_OUT | winner | the-result-row
+RUN | grep | -c | ^CAPTURE \p | L.pdl
+EXPECT_OUT | 3 | by-play-all-three-enemies-taken
+RUN | grep | -c | flag_fall | L.pdl
+EXPECT_OUT | 0 | no-time-win
+RUN | awk | /^CAPTURE /{n=0} /^(PASS\pMOVE\pDEFEND\pSKILL) /{n++} END{print "after=" n+0} | L.pdl
+EXPECT_OUT | after=0 | the-match-ends-on-the-winning-capture

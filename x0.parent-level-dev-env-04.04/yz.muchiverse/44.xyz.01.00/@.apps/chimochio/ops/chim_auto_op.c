@@ -884,6 +884,18 @@ int main(int argc, char **argv)
             char play_first[LINE_CAP];
             int pcode = run_play(argv[0], appdir, mapdir, ledger_path,
                                  verb_args, play_first, sizeof play_first);
+            /* match patch: a capture or a flag fall can end the match mid-turn */
+            if (strncmp(play_first, "CAPTURED", 8) == 0 || strstr(play_first, "GAMEOVER") ||
+                strstr(play_first, "FLAGFALL") || (pcode == 0 && strcmp(verb_args[0], "capture") == 0)) {
+                int w = check_win(argv[0], ledger_path);
+                if (w == 1) {
+                    printf("AUTO | turn=%lld | %s | %s | %s\n", turn_n, seat,
+                           action, line_or_empty(play_first));
+                    return auto_result(argv[0], appdir, mapdir, ledger_path);
+                }
+                if (w == 2)
+                    return 2;
+            }
             if (pcode == 0) {
                 printf("AUTO | turn=%lld | %s | %s | %s\n", turn_n, seat,
                        action, line_or_empty(play_first));

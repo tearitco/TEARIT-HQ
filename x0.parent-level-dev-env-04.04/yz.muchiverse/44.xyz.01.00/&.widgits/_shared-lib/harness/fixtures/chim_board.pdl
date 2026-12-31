@@ -1,0 +1,42 @@
+# chim_board fixture (2026-12-30): builds the real Chimochio ops from source into $T/house/@.apps/chimochio/ops/+x and writes a 20x32 all-floor board (big enough for the live fence rows) with one P1 Actor1 at 9,15 and one P2 People2 at 10,16 (ids Actor1-1, People2-1). rules, modes and classes are the live files.
+SCRATCH |
+MKDIR | house/@.apps/chimochio/ops/+x
+MKDIR | house/@.apps/chimochio/data
+MKDIR | map
+COPY | @.apps/chimochio/rules.pdl | house/@.apps/chimochio/rules.pdl
+COPY | @.apps/chimochio/modes.pdl | house/@.apps/chimochio/modes.pdl
+COPY | @.apps/chimochio/data/classes.pdl | house/@.apps/chimochio/data/classes.pdl
+COPY | @.apps/chimochio/data/skills.pdl | house/@.apps/chimochio/data/skills.pdl
+COPY | @.apps/chimochio/data/enemies.pdl | house/@.apps/chimochio/data/enemies.pdl
+COPY | @.apps/chimochio/ops/chim_play_op.c | src/play.c
+COPY | @.apps/chimochio/ops/chim_move_op.c | src/move.c
+COPY | @.apps/chimochio/ops/chim_capture_op.c | src/capture.c
+COPY | @.apps/chimochio/ops/chim_win_op.c | src/win.c
+COPY | @.apps/chimochio/ops/chim_clock_op.c | src/clock.c
+COPY | @.apps/chimochio/ops/chim_act_op.c | src/act.c
+COPY | @.apps/chimochio/ops/chim_life_op.c | src/life.c
+COPY | @.apps/chimochio/ops/chim_yield_op.c | src/yield.c
+COPY | @.apps/chimochio/ops/chim_trade_op.c | src/trade.c
+COPY | @.apps/chimochio/ops/chim_xp_op.c | src/xp.c
+COPY | @.apps/chimochio/ops/chim_soul_op.c | src/soul.c
+COPY | @.apps/chimochio/ops/chim_skill_op.c | src/skill.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_play_op.+x | src/play.c
+EXPECT_EXIT | 0 | play-builds
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_move_op.+x | src/move.c
+EXPECT_EXIT | 0 | move-builds
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_capture_op.+x | src/capture.c
+EXPECT_EXIT | 0 | capture-builds
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_win_op.+x | src/win.c
+EXPECT_EXIT | 0 | win-builds
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_clock_op.+x | src/clock.c
+EXPECT_EXIT | 0 | clock-builds
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_act_op.+x | src/act.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_life_op.+x | src/life.c | -lm
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_yield_op.+x | src/yield.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_trade_op.+x | src/trade.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_xp_op.+x | src/xp.c | -lm
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_soul_op.+x | src/soul.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_skill_op.+x | src/skill.c | -lm
+WRITE | map/map.txt | ....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n....................\n
+WRITE | map/cells.txt | width=20\nheight=32\ncells\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0 1,0\n
+WRITE | map/events.txt | 9 15 0 0 0 Actor1 0 2 1\n10 16 0 0 0 People2 0 2 1\n

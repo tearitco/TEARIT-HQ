@@ -1,0 +1,91 @@
+# chim_menu (2026-12-30, "the match never finishes" item 1): the board's in-game right-click menu offers Start game, End turn and the unit's actions, and a refused action says why in words. Real chim_menu_op -> chim_play_op on a 6x6 scratch board; section E runs the real pc_entity_ctx.sh right-click route on a scratch house (a fake pgrep keeps it away from live processes).
+RESULTS | ../results/chim_menu.txt
+CASE    | menu
+INCLUDE | ../fixtures/chim_board.pdl
+COPY | @.apps/chimochio/messages.pdl | house/@.apps/chimochio/messages.pdl
+COPY | @.apps/chimochio/ops/chim_menu_op.c | src/menu.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | src/menu.c
+EXPECT_EXIT | 0 | menu-op-builds
+COPY | @.apps/chimochio/ops/chim_flag_op.c | src/flag.c
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | house/@.apps/chimochio/ops/+x/chim_flag_op.+x | src/flag.c
+EXPECT_EXIT | 0 | flag-op-builds
+MKDIR | menu
+ENV | CHIM_NOW_MS | 1000
+# ---- A: no match yet ----
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | show | 9 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | Start game: Friendly 2P | start-is-offered
+EXPECT_LACKS | menu/ctx_menu.chtpm | End turn | no-end-turn-before-a-match
+EXPECT_HAS | menu/ctx.txt | ctx_visible=1 | the-overlay-is-switched-on
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 9 | 15 | start | friendly_none_2p
+EXPECT_HAS | menu/ctx_menu.chtpm | Game started. | start-says-so
+EXPECT_HAS | menu/ctx_menu.chtpm | P1 to play | whose-turn
+EXPECT_HAS | menu/ctx_menu.chtpm | End turn | end-turn-is-offered
+EXPECT_HAS | L.pdl | SPAWN \p Actor1-1 \p P1 | the-match-is-in-the-ledger
+# ---- B: pick a unit, move, be refused with words ----
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | show | 9 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | Defend | own-unit-actions
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 9 | 15 | care-page
+EXPECT_HAS | menu/ctx_menu.chtpm | Plant wheat here | care-page-has-the-farm-rows
+EXPECT_HAS | menu/ctx_menu.chtpm | Back | and-a-way-back
+EXPECT_HAS | menu/ctx_menu.chtpm | NEEDS \p Actor1-1 | the-units-needs-are-shown
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | show | 10 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | Move Actor1-1 here | move-row-on-an-empty-square
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 10 | 15 | move | Actor1-1 | 10 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | MOVED: Actor1-1 | move-reported
+RUN | cp | L.pdl | before.pdl
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 11 | 15 | move | Actor1-1 | 11 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | Not allowed. | a-refusal-is-on-screen
+EXPECT_HAS | menu/ctx_menu.chtpm | That unit already moved this turn. | and-it-says-why
+RUN | cmp | L.pdl | before.pdl
+EXPECT_EXIT | 0 | the-refusal-appends-nothing
+# ---- C: end turn ----
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 11 | 15 | pass
+EXPECT_HAS | menu/ctx_menu.chtpm | Turn ended: P2 to play. | end-turn-works
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | show | 9 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | Right-click one of your units | the-other-seat-must-pick-its-own
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 11 | 15 | move | Actor1-1 | 11 | 15
+EXPECT_HAS | menu/ctx_menu.chtpm | It is not that side's turn. | moving-out-of-turn-says-why
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 11 | 15 | pass
+# ---- resigning asks first ----
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 9 | 15 | ask-resign
+EXPECT_HAS | menu/ctx_menu.chtpm | Yes, resign P1 | resign-asks-first
+EXPECT_LACKS | L.pdl | OUT \p P1 | asking-resigns-nothing
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 9 | 15 | back
+EXPECT_HAS | menu/ctx_menu.chtpm | End turn | back-returns-to-the-match
+EXPECT_HAS | menu/ctx_menu.chtpm | ask-resign | the-resign-row-asks-first
+EXPECT_LACKS | menu/ctx_menu.chtpm | &quot;resign&quot; | no-one-click-resign
+# ---- D: win, winner shown, new game keeps the old ledger ----
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 10 | 16 | capture | Actor1-1 | People2-1
+EXPECT_HAS | menu/ctx_menu.chtpm | P1 WINS THE MATCH | the-winner-is-shown
+EXPECT_HAS | menu/ctx_menu.chtpm | Start new game | a-new-game-is-offered
+EXPECT_LACKS | menu/ctx_menu.chtpm | End turn | no-end-turn-after-the-end
+EXPECT_HAS | L.pdl | RESULT \p winner \p P1 | the-result-is-written
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 11 | 17 | pass
+EXPECT_HAS | menu/ctx_menu.chtpm | The match is over. | nothing-runs-after-the-end
+RUN | house/@.apps/chimochio/ops/+x/chim_menu_op.+x | $T/house/@.apps/chimochio | $T/map | $T/L.pdl | $T/menu | do | 9 | 15 | start | friendly_none_2p
+EXPECT_HAS | L.pdl.1 | RESULT \p winner \p P1 | the-finished-match-is-kept
+EXPECT_LACKS | L.pdl | RESULT | the-new-match-is-clean
+# ---- E: the real right-click route (pc_entity_ctx.sh) reaches this menu ----
+MKDIR | fake
+WRITE | fake/pgrep | #!/bin/sh\nexit 1\n
+RUN | chmod | +x | fake/pgrep
+ENV | PATH | $T/fake:/usr/bin:/bin
+MKDIR | house/_.monads/_.livedesk-taskbar/ops/+x
+WRITE | house/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | #!/bin/sh\nexit 0\n
+RUN | chmod | +x | house/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x
+MKDIR | house/#.desktop
+MKDIR | house/@.apps/piececraft-hq/ops
+MKDIR | house/@.apps/piececraft-hq/pieces/world_01
+MKDIR | house/@.apps/piececraft-hq/pieces/system/maps/m/d
+MKDIR | house/@.apps/piececraft-hq/pieces/display
+MKDIR | overlay/state
+COPY | @.apps/piececraft-hq/ops/pc_entity_ctx.sh | house/@.apps/piececraft-hq/ops/pc_entity_ctx.sh
+WRITE | overlay/state/ctx_overlay.on | on\n
+WRITE | house/@.apps/piececraft-hq/pieces/system/ctx_dir.txt | $T/overlay
+WRITE | house/@.apps/piececraft-hq/pieces/world_01/state.txt | map_id=m\ndesk_id=d\n
+WRITE | house/@.apps/piececraft-hq/pieces/system/maps/m/d/chimochio_ctx.pdl | # chim desk\n
+RUN | cp | map/map.txt | map/cells.txt | map/events.txt | house/@.apps/piececraft-hq/pieces/system/maps/m/d
+RUN | sh | house/@.apps/piececraft-hq/ops/pc_entity_ctx.sh | $T/house/@.apps/piececraft-hq | 1 | 1 | 0 | air | _
+EXPECT_HAS | overlay/state/ctx_menu.chtpm | Start game: | right-click-on-the-desk-offers-start
+EXPECT_HAS | overlay/state/ctx.txt | ctx_visible=1 | in-the-boards-own-overlay
+CLEAN |

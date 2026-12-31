@@ -1,0 +1,30 @@
+# What a player reads when a Chimochio action is refused. TEXT | <code> | <words>
+# The codes come from chim_play_op and its validator siblings; chim_menu_op shows the words in the in-game menu.
+TEXT | TURNFULL | No actions left this turn. Choose End turn.
+TEXT | MOVED | That unit already moved this turn.
+TEXT | NOTURN | It is not that side's turn.
+TEXT | BUDGET | Too far: that unit cannot walk that many squares.
+TEXT | BLOCKED | Something is in the way.
+TEXT | VOID | There is no floor there.
+TEXT | WALL | That square is a wall.
+TEXT | WALLSLOT | A wall stands on that square.
+TEXT | OCCUPIED | Someone is already standing there.
+TEXT | NORANGE | Too far away: the target must be right next to you.
+TEXT | WEAK | Too weak to take that unit, and it is still loyal.
+TEXT | LOYALTY | That unit is still loyal to its side.
+TEXT | DEFENDED | That unit is defending. It cannot be taken until its side's next turn.
+TEXT | FRIENDLY | That unit is on your own side.
+TEXT | NOUNIT | No such unit.
+TEXT | DEAD | That unit was already taken.
+TEXT | NOITEM | You have none. Plant wheat and harvest it first.
+TEXT | NOFARM | Nothing is planted there.
+TEXT | FARMED | Something is already planted there.
+TEXT | NOTREADY | The crop is not ready yet.
+TEXT | NOMERCHANT | Your side has no living merchant, so it cannot offer a trade.
+TEXT | NOTOWN | You do not own that, or cannot pay for it.
+TEXT | NOMP | Not enough MP.
+TEXT | COOLDOWN | That skill is still cooling down.
+TEXT | EXISTS | A match is already running.
+TEXT | GAMEOVER | The match is over.
+TEXT | FLAGFALL | You ran out of time.
+TEXT | NORULE | No rule row covers that.

@@ -1,7 +1,9 @@
 /*
  * chim_clock_op -- derive per-seat chess-clock banks from a Chimochio ledger.
  *
- * Usage: chim_clock_op <ledger.pdl>
+ * Usage: chim_clock_op <ledger.pdl> [now_ms]
+ *   now_ms: also charge the still-open turn up to that time, so a seat that
+ *   sits on its turn flags without first making a move (flag rule, chim_flag_op).
  *
  * Parsing style copied from @.apps/chimochio/ops/chim_move_op.c and
  * chim_capture_op.c (trim / split_fields on '|' / strict integer parse /
@@ -26,6 +28,8 @@
  *   remaining -= spent_ms, remaining += inc_s*1000 (once per completed
  *   turn). An open (unclosed) turn deducts nothing yet; a new TURN row
  *   supersedes a still-open turn without deducting it.
+ *   An end_ms before the turn start charges nothing: t_ms is monotonic and
+ *   restarts at boot, while the ledger persists.
  *   FLAGGED sticks once remaining <= 0 after a completed turn (after
  *   that turn's increment); later increments still apply to the printed
  *   remaining but never clear the flag. Unlimited banks never flag.
@@ -185,8 +189,9 @@ static int refuse(const char *code)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fprintf(stderr, "usage: chim_clock_op <ledger.pdl>\n");
+    long long now_arg = -1;
+    if (argc != 2 && !(argc == 3 && parse_ll(argv[2], &now_arg) && now_arg >= 0)) {
+        fprintf(stderr, "usage: chim_clock_op <ledger.pdl> [now_ms]\n");
         return 2;
     }
     const char *ledger_path = argv[1];
@@ -354,11 +359,8 @@ int main(int argc, char **argv)
                 return 2;
             }
             long long spent_ms = end_ms - open_start_ms;
-            if (spent_ms < 0) {
-                fprintf(stderr, "%s:%ld: MOVE end_ms before turn start\n",
-                        ledger_path, lineno);
-                return 2;
-            }
+            if (spent_ms < 0)
+                spent_ms = 0;   /* the monotonic clock restarted (reboot) */
             if (!unlimited) {
                 seats[si].remaining_ms -= spent_ms;
                 seats[si].remaining_ms += inc_ms;
@@ -385,11 +387,8 @@ int main(int argc, char **argv)
                 return 2;
             }
             long long spent_ms = end_ms - open_start_ms;
-            if (spent_ms < 0) {
-                fprintf(stderr, "%s:%ld: PASS end_ms before turn start\n",
-                        ledger_path, lineno);
-                return 2;
-            }
+            if (spent_ms < 0)
+                spent_ms = 0;   /* the monotonic clock restarted (reboot) */
             if (!unlimited) {
                 seats[si].remaining_ms -= spent_ms;
                 seats[si].remaining_ms += inc_ms;
@@ -401,6 +400,15 @@ int main(int argc, char **argv)
         /* CLOCK (pass 1) and all other row kinds carry no clock state. */
     }
     fclose(f);
+
+    if (now_arg >= 0 && have_open && !unlimited && now_arg > open_start_ms) {
+        int si = seat_find(seats, nseats, open_seat);
+        if (si >= 0) {
+            seats[si].remaining_ms -= now_arg - open_start_ms;
+            if (seats[si].remaining_ms <= 0)
+                seats[si].flagged = 1;
+        }
+    }
 
     for (size_t i = 0; i < nseats; i++) {
         if (unlimited)

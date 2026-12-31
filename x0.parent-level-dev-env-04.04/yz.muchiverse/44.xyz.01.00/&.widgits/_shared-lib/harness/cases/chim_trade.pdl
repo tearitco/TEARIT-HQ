@@ -1,0 +1,30 @@
+# chim_trade (item 3, complaint 97): offer, accept, execute through play verbs on the REAL map071 spawns. The merchant gate is unchanged: only the side with a merchant-named unit (P2, ceo_software_merchant) can open a trade.
+RESULTS | ../results/chim_trade.txt
+CASE    | trade
+INCLUDE | ../fixtures/chim_board.pdl
+MKDIR | real
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071/events.txt | real/events.txt
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071/names.pdl | real/names.pdl
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071/cells.txt | real/cells.txt
+COPY | @.apps/piececraft-hq/pieces/system/maps/tsots-alpha/map071/map.txt | real/map.txt
+ENV | CHIM_NOW_MS | 1000
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | start | friendly_none_2p
+EXPECT_OUT | STARTED \p friendly_none_2p | real-board-starts
+EXPECT_HAS | L.pdl | SPAWN \p ceo_software_merchant \p P2 | the-real-merchant-is-on-P2
+RUN | grep | -m1 | SPAWN .* P1  | L.pdl
+EXPECT_EXIT | 0 | P1-has-units
+RUN | sed | -n | /^SPAWN .*\p P1 \p/{s/^SPAWN \p \([^ ]*\) .*/\1/p;q} | L.pdl
+CAPTURE | u1
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | offer | t0 | P1 | unit:$u1:1 | unit:ceo_software_merchant:1
+EXPECT_OUT | REFUSE \p NOMERCHANT | a-side-without-a-merchant-cannot-open
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | offer | t1 | P2 | unit:ceo_software_merchant:1 | unit:$u1:1
+EXPECT_OUT | OFFERED \p t1 | the-merchant-side-offers
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | pass
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | accept | t1 | P1
+EXPECT_OUT | ACCEPTED \p t1 | the-other-side-accepts
+RUN | house/@.apps/chimochio/ops/+x/chim_play_op.+x | house/@.apps/chimochio | real | L.pdl | execute | t1
+EXPECT_OUT | TRADED \p t1 | and-it-is-carried-out
+RUN | house/@.apps/chimochio/ops/+x/chim_trade_op.+x | house/@.apps/chimochio/rules.pdl | L.pdl | holdings | P1
+EXPECT_OUT | ceo_software_merchant | holdings-show-the-new-owner
+CLEAN |

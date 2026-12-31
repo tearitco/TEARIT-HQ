@@ -1,0 +1,4 @@
+# chim_trade.pal - Chimochio trade (2026-12-30). See cases/chim_trade.pdl
+exec ./ops/+x/harness_case_op.+x cases/chim_trade.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/chim_trade.pdl
+halt
