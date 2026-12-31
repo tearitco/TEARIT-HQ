@@ -7419,6 +7419,13 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
                 const char *vx = kh_get_var(kx), *vy = kh_get_var(ky);
                 x0 = vx && vx[0] ? cv->x + atoi(vx) : cv->x + (cv->w - colw) / 2;
                 y0 = vy && vy[0] ? cv->y + atoi(vy) : cv->y + (cv->h - hh) / 2;
+                /* opt-in var <id>_ax (the left edge of what was clicked): a menu that would run off the right opens left of it, off the bottom it is lifted */
+                snprintf(kx, sizeof(kx), "%s_ax", ov->id);
+                const char *va = kh_get_var(kx);
+                if (va && va[0]) {
+                    if (x0 + colw > cv->x + cv->w) x0 = cv->x + atoi(va) - colw;
+                    if (y0 + hh > cv->y + cv->h) y0 = cv->y + cv->h - hh;
+                }
             }
             /* 2026-12-23 (owner: "fix pin; health/hunger bottom left, bullets bottom right"): class ov-anchor-bl / ov-anchor-br on an at-a-point overlay pins it to that corner of the canvas with a
              * 10 px margin, at any canvas size, instead of a pixel point. Opt-in: an overlay without the class is placed exactly as before. The HUD rows (D275) use it. */
@@ -12037,6 +12044,30 @@ static void default_cli_io_handle_key(KeySym ks, char ch) {
      * silently guessed at in this first pass. cli_io has no real \n
      * ever, so Up/Down simply does nothing for it - correct, since a
      * single-line composer has nowhere to move to. */
+    /* a wrapped typing line: Up/Down go to the row above or below, to the nearest spot across. On the first row Up goes to the start, on the last Down to the end */
+    if (!is_area && (ks == XK_Up || ks == XK_Down) && g_cliw_font) {
+        char all[1200]; int lab = (int)strlen(e->label), cuts[64][2], n, row = 0;
+        snprintf(all, sizeof(all), "%s%s", e->label, buf);
+        n = wrap_line_bounds(g_cliw_font, all, g_cliw_avail, cuts, 64); if (n > 64) n = 64;
+        kh_text_clamp_cursor(buf, &e->cursor);
+        int at = lab + e->cursor, to;
+        for (int i = 0; i < n; i++) if (at >= cuts[i][0]) row = i;
+        to = ks == XK_Up ? row - 1 : row + 1;
+        if (to < 0) e->cursor = 0;
+        else if (to >= n) e->cursor = (int)strlen(buf);
+        else {
+            XGlyphInfo ext; XftTextExtentsUtf8(dpy, g_cliw_font, (const FcChar8 *)all + cuts[row][0], at - cuts[row][0], &ext);
+            int want = ext.xOff, best = cuts[to][0], gap = 1 << 30;
+            for (int c = cuts[to][0]; c <= cuts[to][1]; c++) {
+                if (((unsigned char)all[c] & 0xC0) == 0x80) continue;
+                XftTextExtentsUtf8(dpy, g_cliw_font, (const FcChar8 *)all + cuts[to][0], c - cuts[to][0], &ext);
+                int d = abs(ext.xOff - want); if (d < gap) { gap = d; best = c; }
+            }
+            e->cursor = best > lab ? best - lab : 0;
+        }
+        if (!g_key_shift) e->sel_anchor = e->cursor;
+        return;
+    }
     if (is_area && (ks == XK_Up || ks == XK_Down)) {
         int line_start = kh_text_line_start(buf, e->cursor);
         int col = e->cursor - line_start;
@@ -13896,6 +13927,8 @@ static void handle_key(KeySym ks, char ch) {
     if (ov_key == 2) { ks = XK_Return; ch = 0; }
     /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Documents/temp is de-duplicated (dump_keep_copy). */
     if (ks == XK_F8) { dump_frame_png(); return; }
+    /* an armed wrapping line owns Up/Down: they walk its rows (2026-12-30) */
+    if ((ks == XK_Up || ks == XK_Down) && !g_key_ctrl && g_default_input_elem && strcmp(g_default_input_elem->tag, "cli_io") == 0 && elem_has_class(g_default_input_elem, "cli-grow")) { default_cli_io_handle_key(ks, ch); redraw(); return; }
     /* ROW-RUN SELECTION (2026-10-12): every key EXCEPT the two that build
      * a run ends the run. Found by testing, not by reading: a plain digit
      * nav moved focus without clearing the anchor, so the next Shift+Down

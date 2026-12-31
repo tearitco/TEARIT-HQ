@@ -827,6 +827,9 @@ static int wrap_line_bounds(XftFont *font, const char *text, int avail_w,
     return n < 1 ? 1 : n;
 }
 
+/* the font and width the armed, wrapped typing line was last drawn with: Up/Down walk the same rows (2026-12-30) */
+static XftFont *g_cliw_font = NULL;
+static int g_cliw_avail = 0;
 static int wrap_line_count(XftFont *font, const char *text, int avail_w) {
     return wrap_line_bounds(font, text, avail_w, NULL, 0);
 }
@@ -3176,6 +3179,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
                 cursor_off = label_len + e->cursor;
                 if (cursor_off < 0) cursor_off = 0;
                 if (cursor_off > (int)strlen(buf)) cursor_off = (int)strlen(buf);
+                g_cliw_font = font; g_cliw_avail = avail_w;
             }
             while (*p && line_no < max_lines) {
                 int last_good_space = -1;
