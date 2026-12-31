@@ -3,6 +3,9 @@
  *   oz_op handle "<line>"  tool, else brain, else a slow model    oz_op tool "<line>"   |   oz_op brain "<line>"
  * Never deaf: tick only dispatches; slow work lives in the handle processes. Off: the file <data>/standin/OFF. */
 #include "oz_common.c"
+#include <stdint.h>
+#include <math.h>
+#include "../../../@.apps/cursword/ops/cursword_lstm.c"   /* the house's small LSTM, pure: used here as a second, shadow learner */
 static char g_out[PL + 40];
 static void review(void);
 static void say(const char *text) {
@@ -149,6 +152,43 @@ static void stem(const char *w, char *out, size_t cap) {
     snprintf(out, cap, "%s", w); size_t n = strlen(out); if (n > 3 && out[n - 1] == 's') out[--n] = 0;
     if (n > 5 && !strcmp(out + n - 3, "ing")) out[n -= 3] = 0; else if (n > 4 && !strcmp(out + n - 2, "er")) out[n -= 2] = 0; if (n > 3 && out[n - 1] == 'e') out[--n] = 0;
 }
+/* weights.pdl rows "W | key | 0 or 1"; Laplace rate, 0.5 when unseen. A key is a concept id, or id:arm for the way it was answered. */
+static double wrate(const char *W, const char *key) {
+    int good = 1, all = 2; char tag[64]; snprintf(tag, sizeof tag, "W | %s | ", key); for (const char *q = W; (q = strstr(q, tag)); q += strlen(tag)) { good += q[strlen(tag)] == '1'; all++; }
+    return (double)good / all;
+}
+/* IRL (08-roadmap/design-docs/IRL-BOOTSTRAP-RECURSION-SPEC.md): the owner's NEXT line grades the last answer. A complaint or asking again = rejected;
+ * praise or moving on = accepted. A model never grades itself. oz/pending = "time / ids / arm / question" of an ungraded answer. */
+/* the LSTM's two replies are the two ways to answer: 0 quote the fact, 1 let gemma phrase it. Weights are a cache in oz/lstm.bin. */
+static int lstm_open(Lstm *m) {
+    char p[PL + 32]; if (!lstm_new(m, 2)) return 0; snprintf(p, sizeof p, "%s/lstm.bin", g_oz); FILE *f = fopen(p, "rb");
+    if (f) { if (fread(m->p, sizeof(float), (size_t)m->len, f) != (size_t)m->len) { } fclose(f); } return 1;
+}
+static int lstm_guess(const char *line) {
+    Lstm m; if (!lstm_open(&m)) return 1; int id[LSTM_T]; int T = lstm_ids(line, id); LStep *st = calloc((size_t)(T > 0 ? T : 1), sizeof *st); float pr[2] = { 0, 1 };
+    if (st && T > 0) lstm_forward(&m, id, T, st, pr); free(st); free(m.p); return pr[1] >= pr[0];
+}
+static void lstm_learn(const char *q, int arm, int good) {
+    Lstm m; if (!lstm_open(&m)) return; for (int i = 0; i < LSTM_STEPS; i++) lstm_step(&m, q, arm, good ? 1 : -1, 0.05f);
+    char p[PL + 32]; snprintf(p, sizeof p, "%s/lstm.bin", g_oz); FILE *f = fopen(p, "wb"); if (f) { fwrite(m.p, sizeof(float), (size_t)m.len, f); fclose(f); } free(m.p);
+}
+static void reward(const char *line) {
+    char p[PL + 32], buf[900], l[160]; snprintf(p, sizeof p, "%s/pending", g_oz); slurp(p, buf, sizeof buf); if (!buf[0]) return; unlink(p);
+    char *t = strtok(buf, "\n"), *ids = strtok(NULL, "\n"), *arm = strtok(NULL, "\n"), *q = strtok(NULL, "\n"); if (!q || time(NULL) - atol(t) > 180 || rx(line, "\\b(good|no|bad) oz\\b", NULL, 0)) return;
+    int neg = rx(line, "(^|\\b)(no|nope|wrong|huh|not what|i meant?|you repeat|u repeat|repeats me|doesn'?t|didn'?t|not true|i said|still)\\b|\\?\\?", NULL, 0);
+    int pos = !neg && rx(line, "\\b(yes|good|great|thanks|thank you|nice|perfect|love|exactly|correct|better)\\b", NULL, 0);
+    int same = 0, all = 0; char copy[700]; snprintf(copy, sizeof copy, "%s", q); for (char *w = strtok(copy, " ,.?!"); w; w = strtok(NULL, " ,.?!")) if (strlen(w) > 3) { all++; same += strcasestr(line, w) != NULL; }
+    if (all > 1 && same * 2 > all && !pos) neg = 1;      /* asked again */
+    int good = !neg; char one[64]; snprintf(p, sizeof p, "%s/weights.pdl", g_oz);
+    int used = !strcmp(arm, "gemma"), guess = lstm_guess(q), right = guess == used ? good : !good;
+    snprintf(one, sizeof one, "W | learner:lstm | %d\n", right); append(p, one); snprintf(one, sizeof one, "W | learner:bandit | %d\n", good); append(p, one);
+    lstm_learn(q, used, good);
+    char list[200]; snprintf(list, sizeof list, "%s", ids); for (char *w = strtok(list, " "); w; w = strtok(NULL, " ")) { snprintf(one, sizeof one, "W | %.23s | %d\n", w, good); append(p, one); snprintf(one, sizeof one, "W | %.23s:%.8s | %d\n", w, arm, good); append(p, one); break; }
+    snprintf(p, sizeof p, "%s/irl.tsv", g_oz); snprintf(l, sizeof l, "%ld\t%s\t%s\t%.24s\t%.40s\n", (long)time(NULL), neg ? "rejected" : pos ? "praised" : "moved-on", arm, ids, line); append(p, l);
+}
+static void pending(const char *ids, const char *arm, const char *line) {
+    char p[PL + 32]; snprintf(p, sizeof p, "%s/pending", g_oz); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%ld\n%s\n%s\n%.300s\n", (long)time(NULL), ids, arm, line); fclose(f); }
+}
 static int brain(const char *line, char *r, size_t cap) {
     char p[PL + 32], l[900], ids[3][24] = { "", "", "" }, facts[3][400] = { "", "", "" }, words[64][24]; double score[3] = { 0, 0, 0 }; int nw = 0;
     for (const char *c = line; *c && nw < 64;) { int k = 0; while (*c && !isalpha((unsigned char)*c)) c++; while (isalpha((unsigned char)*c)) { if (k < 23) words[nw][k++] = (char)tolower((unsigned char)*c); c++; } if (k) words[nw++][k] = 0; }
@@ -173,6 +213,14 @@ static int brain(const char *line, char *r, size_t cap) {
     static char chat[1 << 16]; snprintf(p, sizeof p, "%s/heard.txt", g_data); slurp(p, chat, sizeof chat); char *tail = chat + strlen(chat); int nl = 0; while (tail > chat && nl < 5) if (*--tail == '\n') nl++;
     snprintf(p, sizeof p, "%s/last", g_oz); FILE *lf = fopen(p, "w"); if (lf) { fputs(last, lf); fclose(lf); }
     for (int i = 0; i < 3; i++) if (!strcmp(ids[i], "approve")) { snprintf(r, cap, "%s", facts[i]); state("FACT-ONLY", line); return 0; }
+    if (ids[0][0] && !hf[0]) {      /* RL: quote the fact, or let gemma phrase it? keep what gets accepted; try the other now and then */
+        char kf[40], kg[40], ex[16]; snprintf(kf, sizeof kf, "%s:fact", ids[0]); snprintf(kg, sizeof kg, "%s:gemma", ids[0]); int every = cfg("explore", ex, sizeof ex) ? atoi(ex) : 8;
+        int fact = wrate(W, kf) > wrate(W, kg);
+        int graded = 0; for (const char *c = W; (c = strstr(c, "W | learner:lstm")); c += 8) graded++;
+        if (graded >= 20 && wrate(W, "learner:lstm") > wrate(W, "learner:bandit")) fact = !lstm_guess(line);      /* a learner takes over only by a better record */
+        if (every > 0 && time(NULL) % every == 0) fact = !fact;
+        if (fact) { snprintf(r, cap, "%s", facts[0]); pending(last, "fact", line); state("ARM-FACT", line); return 0; }
+    }
     int hard = strlen(line) > 160 || rx(line, "\\b(why|how (do|would|should|can)|plan|design|explain|compare)\\b", NULL, 0);
     static char q[BIG], notes[2000], ans[2000];
     if (ids[0][0] || hf[0]) {
@@ -187,6 +235,7 @@ static int brain(const char *line, char *r, size_t cap) {
     if (!bad && (ids[0][0] || hf[0])) { char v[200]; snprintf(q, sizeof q, "FACTS: %s\nQuestion: %s\nDraft answer: %s\nDoes the draft answer the question and agree with the facts? Reply with one word: YES or NO.", all, line, ans);
         if (ask("gemma3:1b", q, 5, v, sizeof v) && rx(v, "^[^a-z]*no\\b", NULL, 0)) { bad = 1; state("JUDGED-NO", ans); } }
     snprintf(r, cap, "%.500s", !bad ? ans : (ids[0][0] || hf[0]) ? all : "Got it, JB. Noted.");
+    if (ids[0][0]) pending(last, "gemma", line);
     snprintf(p, sizeof p, "%s/last_qa", g_oz); FILE *qf = fopen(p, "w"); if (qf) { fprintf(qf, "%.300s\n%s\n", line, r); fclose(qf); }
     return 0;
 }
@@ -231,6 +280,7 @@ static void handle(const char *line) {
     snprintf(t, sizeof t, "%s/thinking", g_data); mkdir(t, 0700); strcat(t, "/oz"); snprintf(b, sizeof b, "%s/busy", g_data); mkdir(b, 0700); strcat(b, "/oz");
     snprintf(now, sizeof now, "%ld\n", (long)time(NULL));
     const char *marks[] = { mark, t, b }; for (int i = 0; i < 3; i++) { FILE *f = fopen(marks[i], "w"); if (f) { fputs(now, f); fclose(f); } }
+    reward(line);
     if (tool(line, r, sizeof r)) { state("TOOL", line); say(r); }
     else if (rx(line, "\\b(write|fix|make|code)\\b.*\\b(code|function|script|program)\\b", NULL, 0)) deep(line, "qwen2.5-coder:7b");
     else if (rx(line, "\\b(file|note|jot)\\b", NULL, 0) && model_tool(line, r, sizeof r)) { state("MODELTOOL", line); say(r); }

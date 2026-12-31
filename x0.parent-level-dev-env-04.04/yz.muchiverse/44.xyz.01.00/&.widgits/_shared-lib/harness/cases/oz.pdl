@@ -3,13 +3,13 @@ RESULTS | ../results/oz.txt
 CASE    | oz
 CLEAN |
 SCRATCH |
-RUN | sh | -c | mkdir -p d/oz out; printf 'OZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 review \174 0\nOZ \174 ask \174 cat reply.json\n' > d/oz/config.pdl; cp "$HOUSE/&.widgits/listener/oz-data/bank.pdl" d/oz/; printf '{"response":"Gemma says hello JB."}' > reply.json; echo ready
+RUN | sh | -c | mkdir -p d/oz out; printf 'OZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 review \174 0\nOZ \174 explore \174 0\nOZ \174 ask \174 cat reply.json\n' > d/oz/config.pdl; cp "$HOUSE/&.widgits/listener/oz-data/bank.pdl" d/oz/; printf '{"response":"Gemma says hello JB."}' > reply.json; echo ready
 EXPECT_OUT | ready | setup
 RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'hai create milk.txt with two litres'; cat out/milk.txt
 EXPECT_OUT | two litres | file-tool-makes-the-file
-RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'tell me about the boss'
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'boss'
 EXPECT_OUT | Gemma says hello | brain-answers
-RUN | sh | -c | printf '{"response":"I have created it, Jeb"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'tell me about the boss'
+RUN | sh | -c | printf '{"response":"I have created it, Jeb"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'boss'
 EXPECT_OUT | The Boss is Claude | bad-answer-falls-back-to-the-fact
 RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'good oz'; cat d/oz/weights.pdl
 EXPECT_OUT | boss | praise-is-learned
@@ -27,3 +27,8 @@ RUN | sh | -c | printf '{"response":"The Boss approves it"}' > reply.json; OZ_DA
 EXPECT_OUT | Only JB approves | approval-is-never-paraphrased
 RUN | sh | -c | printf 'hai> You taught me about \042zork\042: a green lamp (confidence 60)\n' > hai.txt; printf 'OZ \174 hai \174 cat hai.txt\n' >> d/oz/config.pdl; printf '{"response":"NO"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'zork?'
 EXPECT_OUT | green lamp | hai-adds-a-fact-and-a-judged-no-falls-back-to-it
+
+RUN | sh | -c | rm -f d/oz/weights.pdl; sed -i "/ hai /d" d/oz/config.pdl; printf '{"response":"Gemma talks about the boss"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" handle 'boss'; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" handle 'no thats wrong'; cat d/oz/weights.pdl; grep -c rejected d/oz/irl.tsv
+EXPECT_OUT | learner:lstm | irl-a-complaint-marks-the-answer-rejected
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'boss'
+EXPECT_OUT | The Boss is Claude | rl-after-rejection-it-quotes-the-fact-instead
