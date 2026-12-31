@@ -69,8 +69,8 @@ static const char *airy_filter(int level) {
 #define WHISPER "afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,"
     if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.0";
     if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=3.5";
-    if (level == 4) return ",highpass=f=200,asplit[dry][w];[w]" WHISPER "anull[wh];[dry][wh]amix=inputs=2:weights=0.65 0.5:normalize=0,"   /* part whisper, chorus, the room of 1 (JB 2026-12-30) */
-        "chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,volume=1.0";
+    if (level == 4) return ",aresample=24000,asetrate=26939,aresample=24000,atempo=0.8909,highpass=f=200,asplit[dry][w];[w]" WHISPER "anull[wh];[dry][wh]amix=inputs=2:weights=0.65 0.5:normalize=0,"   /* part whisper, chorus, the room of 1 (JB 2026-12-30) */
+        "chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,volume=0.65";
     if (level == 3) return "," WHISPER "highpass=f=500,lowpass=f=6500,aecho=0.8:0.8:110|230|370|520:0.45|0.33|0.22|0.14,volume=0.9";
     return "";
 }
