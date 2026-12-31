@@ -16,7 +16,14 @@
      (MUS_SEEK:-5 / MUS_SEEK:+5) and the bar is display-only, volume is
      +/- buttons. Visualizer is a single ASCII block-bar line driven
      by playback position (placeholder until the v2 FFmpeg engine +
-     fft_op feed real magnitudes). One <page>. -->
+     fft_op feed real magnitudes). One <page>.
+     SEARCH (2026-12-30): the searchline <cli_io> runs
+     ops/+x/music_search_op.+x, which writes SEARCH:<text> into the same
+     music_player_action.txt; [clear search] (MUS_SEARCH_CLEAR) and an
+     empty submit show all again. The list shows matching rows only; each
+     row plays its REAL track index (t.idx). Dir (MUS_OPEN_DIR) opens the
+     loaded song's folder. -->
+
 <window label="music-player-hq - ${track_name}" class="music-player-pal database-window" vars="music_player_ui.txt">
   <module src="@.apps/music-player-hq/ops/+x/music_player_manager.+x" id="_"/>
   <page name="main">
@@ -25,9 +32,12 @@
     </tabbar>
     <sidebar id="sidebar" class="sidebar">
       <text label="library - ${n_tracks} tracks" class="quiet"/>
+      <text label="${match_label}" class="quiet" show="${has_filter}"/>
+      <cli_io id="searchline" target_id="searchline" rows="1" class="mus-search" label="search library ..." action="'${PKG}/ops/+x/music_search_op.+x' search"/>
+      <item id="clearsearch" class="tp-btn" action="MUS_SEARCH_CLEAR" label="[clear search]" show="${has_filter}"/>
       <scrolllist>
-        <repeat count="${n_tracks}" bind="t">
-        <item id="trk${t.#}" class="track-row ${t.cls}" action="MUS_PLAY_INDEX:${t.#}" label="${t.name}"/>
+        <repeat count="${n_shown}" bind="t">
+        <item id="trk${t.#}" class="track-row ${t.cls}" action="MUS_PLAY_INDEX:${t.idx}" label="${t.name}"/>
         </repeat>
       </scrolllist>
     </sidebar>
@@ -49,7 +59,9 @@
         <item id="volup" class="tp-btn" action="MUS_VOL_UP" label="vol +"/>
         <item id="shuffle" class="tp-btn ${shuffle_cls}" action="MUS_SHUFFLE_TOGGLE" label="shuffle"/>
         <item id="stop" class="tp-btn" action="MUS_STOP" label="stop"/>
+        <item id="dirbtn" class="tp-btn" action="MUS_OPEN_DIR" label="Dir"/>
       </row>
+      <text label="${dir_note}" class="quiet"/>
     </panel>
   </page>
 </window>

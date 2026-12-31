@@ -12,3 +12,7 @@ SHARED="$_pcd/&.widgits/_shared-lib"
 gcc -std=c11 -Wall -Wextra -Wno-format-truncation -O2 -I "$SHARED" \
     -o "$HERE/+x/music_player_manager.+x" "$HERE/music_player_manager.c"
 echo "OK $HERE/+x/music_player_manager.+x"
+# music_search_op: the SEARCH line's <cli_io> action (writes the same action file)
+gcc -std=c11 -Wall -Wextra -Wno-format-truncation -O2 \
+    -o "$HERE/+x/music_search_op.+x" "$HERE/music_search_op.c"
+echo "OK $HERE/+x/music_search_op.+x"

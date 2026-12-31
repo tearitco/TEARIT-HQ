@@ -47,11 +47,29 @@
 #define ACT_BUF         4096
 #define BAR_W           40
 #define VIZ_N           28
+#define FILTER_MAX      64      /* search text cap (bytes, incl. NUL room) */
 
 typedef struct { char path[PATHLEN]; char name[NAMELEN]; } Track;
 
 static Track  tracks[MAX_TRACKS];
 static int    n_tracks = 0;
+
+/* ---- search filter (SEARCH line, 2026-12-30) ----
+ * filter[] = the typed text ("" = show all). vis[] = the REAL indices
+ * (into tracks[]) of the matching tracks, in list order. The window only
+ * sees the visible rows; t_<k>_idx carries the real index so a click
+ * plays that track. tracks[] itself is never renumbered. */
+static char   filter[FILTER_MAX];
+static int    vis[MAX_TRACKS];
+static int    n_vis = 0;
+
+/* ---- Dir button (2026-12-30) ----
+ * MUS_OPEN_DIR opens the folder of the loaded song in the file manager.
+ * The folder is ONE argv element to xdg-open (fork + execvp, no shell).
+ * One opener at a time; reaped in the main loop like mpg123. dir_note is
+ * the one-line status the window shows (constant strings only). */
+static pid_t  opener_pid = -1;
+static char   dir_note[96] = "";
 
 static char   house_root[PATHLEN];
 static char   package_dir[PATHLEN];
@@ -152,6 +170,47 @@ static int track_cmp(const void *a, const void *b) {
     return strcasecmp(((const Track *)a)->name, ((const Track *)b)->name);
 }
 
+/* Case-insensitive substring test (bounded: only reads name/needle up to
+ * their own NULs). An empty needle matches everything. */
+static int name_matches(const char *name, const char *needle) {
+    size_t nl = strlen(needle);
+    size_t hl = strlen(name);
+    if (nl == 0) return 1;
+    for (size_t i = 0; i + nl <= hl; i++)
+        if (strncasecmp(name + i, needle, nl) == 0) return 1;
+    return 0;
+}
+
+/* Rebuild vis[] from filter[]. Empty filter = every track, in list order. */
+static void apply_filter(void) {
+    n_vis = 0;
+    for (int i = 0; i < n_tracks && n_vis < MAX_TRACKS; i++) {
+        if (filter[0] == '\0' || name_matches(tracks[i].name, filter))
+            vis[n_vis++] = i;
+    }
+}
+
+/* Store the typed search text. The text is UNTRUSTED (it arrives through
+ * the action file): control bytes become spaces, leading/trailing spaces
+ * are dropped, length is capped at FILTER_MAX-1. It is only ever compared
+ * byte-wise: never a shell argument, never a format string. */
+static void set_filter(const char *in) {
+    char tmp[FILTER_MAX];
+    size_t k = 0;
+    for (size_t i = 0; in[i] && k + 1 < sizeof(tmp); i++) {
+        unsigned char c = (unsigned char)in[i];
+        tmp[k++] = (c < 0x20 || c == 0x7f) ? ' ' : (char)c;
+    }
+    tmp[k] = '\0';
+    size_t start = 0;
+    while (start < k && tmp[start] == ' ') start++;
+    while (k > start && tmp[k - 1] == ' ') k--;
+    size_t n = k - start;
+    memmove(filter, tmp + start, n);
+    filter[n] = '\0';
+    apply_filter();
+}
+
 static void scan_library(void) {
     char lib[PATHLEN];
     snprintf(lib, sizeof(lib), "%s/library.pdl", package_dir);
@@ -173,6 +232,7 @@ static void scan_library(void) {
         fclose(f);
     }
     qsort(tracks, (size_t)n_tracks, sizeof(Track), track_cmp);
+    apply_filter();   /* the typed search (if any) survives a rescan */
     cur_index = -1;   /* indices are invalidated by a rescan */
 }
 
@@ -227,9 +287,21 @@ static void write_ui(void) {
     if (!f) return;
 
     fprintf(f, "n_tracks=%d\n", n_tracks);
-    for (int i = 0; i < n_tracks; i++) {
-        fprintf(f, "t_%d_name=%s\n", i, tracks[i].name);
-        fprintf(f, "t_%d_cls=%s\n", i, (i == cur_index) ? "playing" : "");
+    /* the list the window shows: the matching tracks only. t_<k>_idx is
+     * the REAL index into tracks[], so a click plays that track. */
+    fprintf(f, "n_shown=%d\n", n_vis);
+    fprintf(f, "has_filter=%d\n", filter[0] ? 1 : 0);
+    fprintf(f, "dir_note=%s\n", dir_note);
+    {
+        char ml[32];
+        snprintf(ml, sizeof(ml), "%d matches", n_vis);
+        fprintf(f, "match_label=%s\n", filter[0] ? ml : "");
+    }
+    for (int k = 0; k < n_vis; k++) {
+        int ti = vis[k];
+        fprintf(f, "t_%d_name=%s\n", k, tracks[ti].name);
+        fprintf(f, "t_%d_idx=%d\n", k, ti);
+        fprintf(f, "t_%d_cls=%s\n", k, (ti == cur_index) ? "playing" : "");
     }
 
     const char *state = st_playing ? (st_paused ? "PAUSED" : "PLAYING") : "STOPPED";
@@ -290,9 +362,53 @@ static int next_index(int dir) {
     return nx;
 }
 
+/* Open the folder of the loaded song (cur_index) in the file manager. */
+static void open_song_dir(void) {
+    if (cur_index < 0 || cur_index >= n_tracks) {
+        snprintf(dir_note, sizeof(dir_note), "nothing playing - no folder to open");
+        return;
+    }
+    char dir[PATHLEN];
+    snprintf(dir, sizeof(dir), "%s", tracks[cur_index].path);
+    char *slash = strrchr(dir, '/');
+    if (!slash || slash == dir) {
+        snprintf(dir_note, sizeof(dir_note), "this song has no folder path");
+        return;
+    }
+    *slash = '\0';                             /* dir = the song's folder */
+    if (opener_pid > 0) {
+        snprintf(dir_note, sizeof(dir_note), "the folder is already opening");
+        return;
+    }
+    pid_t pid = fork();
+    if (pid < 0) {
+        snprintf(dir_note, sizeof(dir_note), "could not start the file manager");
+        return;
+    }
+    if (pid == 0) {
+        setsid();                              /* own group: pgid == pid */
+        int dn = open("/dev/null", O_RDWR);
+        if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
+        char *av[] = { "xdg-open", dir, NULL };   /* dir is one argv element */
+        execvp("xdg-open", av);
+        _exit(127);
+    }
+    opener_pid = pid;
+    if (house_root[0])
+        kh_proc_register_owned(house_root, (long)pid, (long)pid,
+                               (long)getpid(), "xdg-open");
+    snprintf(dir_note, sizeof(dir_note), "opened the song's folder");
+}
+
 static void do_cmd(const char *cmd) {
     if (strncmp(cmd, "PLAY_INDEX:", 11) == 0) {
         load_index(atoi(cmd + 11));
+    } else if (strncmp(cmd, "SEARCH:", 7) == 0) {
+        set_filter(cmd + 7);                   /* "" = show all again */
+    } else if (strcmp(cmd, "SEARCH_CLEAR") == 0) {
+        set_filter("");
+    } else if (strcmp(cmd, "OPEN_DIR") == 0) {
+        open_song_dir();
     } else if (strcmp(cmd, "PLAYPAUSE") == 0) {
         if (cur_index < 0) { if (n_tracks) load_index(0); }
         else if (mpg_ok) { mpg_send("PAUSE"); }        /* mpg123 toggles */
@@ -465,6 +581,7 @@ int main(int argc, char *argv[]) {
           if (i == n_tracks) { const char *b = strrchr(ho, '/'); b = b ? b + 1 : ho; if (n_tracks < MAX_TRACKS) n_tracks++; else i = MAX_TRACKS - 1;
               snprintf(tracks[i].path, PATHLEN, "%s", ho); snprintf(tracks[i].name, NAMELEN, "%s", b); }
       }
+      apply_filter();   /* the handed file may have been appended above */
       if (n_tracks) load_index(i);
       unsetenv("HOUSE_OPEN"); }
     write_ui();
@@ -475,6 +592,15 @@ int main(int argc, char *argv[]) {
         usleep(50000);                 /* 50 ms */
         poll_action(&last_seq);
         pump_mpg();
+
+        /* reap the Dir button's xdg-open once it has exited */
+        if (opener_pid > 0) {
+            int ost;
+            if (waitpid(opener_pid, &ost, WNOHANG) == opener_pid) {
+                if (house_root[0]) kh_proc_reap_one(house_root, (long)opener_pid, 1);
+                opener_pid = -1;
+            }
+        }
 
         /* reap a dead mpg123 (installed? crashed?) */
         if (mpg_pid > 0) {

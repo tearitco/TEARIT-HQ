@@ -20,6 +20,13 @@ window {
     color: #888888;
 }
 
+/* the SEARCH line (a <cli_io> with this class) */
+.mus-search {
+    background-color: #101010;
+    color: #e0e0e0;
+    border: 1px solid #444444;
+}
+
 .track-row {
     color: #cccccc;
 }
