@@ -116,6 +116,27 @@ static void derive(Org *o, unsigned char *side) {
     memset(side, 0, ORG_MAX);
     for (int i = 0; i < o->nn; i++) { OrgStyle s; org_style(g_house, o->n[i].style, &s); side[i] = (unsigned char)s.side; }
 }
+/* "who <name>": which desk a worker folder or nickname belongs to, so the chart never goes dark over a name it was not told.
+ * Rows in org.pdl: DESK ids come from BUSYFILE rows, nicknames from ALIAS | name | desk. Order: an ALIAS row, the desk itself, then
+ * "<desk>-anything". An unknown name exits 3 (the caller records it). Reads only. */
+static int who(const char *name) {
+    char p[ORG_PATH], l[512], desks[128][48], best[48] = ""; int nd = 0;
+    snprintf(p, sizeof p, "%s/@.apps/org-chart/org.pdl", g_house);
+    FILE *f = fopen(p, "r"); if (!f) return 1;
+    while (fgets(l, sizeof l, f)) {
+        char k[16], a[48], b[48];
+        if (sscanf(l, "%15s | %47[^| \n] | %47[^| \n]", k, a, b) != 3) continue;
+        if (!strcmp(k, "BUSYFILE") && nd < 128) snprintf(desks[nd++], 48, "%s", a);
+        else if (!strcmp(k, "ALIAS") && !strcmp(a, name)) snprintf(best, sizeof best, "%s", b);
+    }
+    fclose(f);
+    if (best[0]) { puts(best); return 0; }                       /* a nickname row wins (q0 is Luna clone's job) */
+    for (int i = 0; i < nd; i++) if (!strcmp(desks[i], name)) { puts(name); return 0; }
+    size_t top = 0;
+    for (int i = 0; i < nd; i++) { size_t n = strlen(desks[i]); if (n > top && !strncmp(name, desks[i], n) && name[n] == '-') { top = n; snprintf(best, sizeof best, "%.47s", desks[i]); } }
+    if (best[0]) { puts(best); return 0; }
+    return 3;
+}
 static int tree(void) {
     static Org o; static unsigned char side[ORG_MAX]; derive(&o, side);
     for (int i = 0; i < o.nn; i++) printf("NODE %s under=%s label=%s job=%s style=%s busy=%d%s%s\n", o.n[i].id, o.n[i].parent < 0 ? "-" : o.n[o.n[i].parent].id, o.n[i].label, o.n[i].job, o.n[i].style, o.n[i].busy, o.n[i].machine[0] ? " machine=" : "", o.n[i].machine);
@@ -149,6 +170,7 @@ int main(int argc, char **argv) {
         a = ev;
     }
     if (!strcmp(v, "tree")) return tree();
+    if (!strcmp(v, "who")) return na == 1 ? who(a[0]) : 2;
     if (!strcmp(v, "layout")) { if (na != 2 || atoi(a[0]) < 64 || atoi(a[1]) < 64 || atoi(a[0]) > 4096 || atoi(a[1]) > 4096) return 2; return layout(atoi(a[0]), atoi(a[1])); }
     if (!strcmp(v, "seed")) return na == 1 ? seed(a[0]) : 2;
     if (!strcmp(v, "hire") || !strcmp(v, "busy") || !strcmp(v, "idle") || !strcmp(v, "leave") || !strcmp(v, "restyle") || !strcmp(v, "link") || !strcmp(v, "unlink") || !strcmp(v, "pin") || !strcmp(v, "unpin")) return locked_write(v, a, na);

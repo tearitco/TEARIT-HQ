@@ -115,3 +115,9 @@ EXPECT_OUT | style=secretary busy=1 | a-fresh-marker-is-working
 RUN | touch | -d | 2000-01-01 | $T/mk/busy/ava
 RUN | sh | -c | ORG_DATA="$2" "$1" --house "$3" tree > "$3/tree.txt"; grep "^NODE ava " "$3/tree.txt" | sh | $T/org_op | $T/mk | $T/h
 EXPECT_OUT | style=secretary busy=0 | a-stale-marker-is-not-working
+RUN | $T/org_op | --house | $T/h | who | halo
+EXPECT_OUT | greybeard | alias-lights-the-desk
+RUN | $T/org_op | --house | $T/h | who | arjun-web
+EXPECT_OUT | arjun | desk-prefix-lights-the-desk
+RUN | $T/org_op | --house | $T/h | who | nobody-at-all
+EXPECT_EXIT | 3 | unknown-name-is-refused

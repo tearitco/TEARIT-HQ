@@ -112,3 +112,11 @@ STYLE | phone | @hazel | - | plain | below | yes | master
 STYLE | butler | @buckingham | - | plain | below | yes | master
 STYLE | terumon-brown | ../mypal/terumon/teru_10_brown/001 | - | plain | below | yes | ai
 STYLE | king | @greybeard | - | plain | side-left | yes | master
+# nicknames: a worker folder or spoken name -> the desk that lights (org_op who). Add a row here; no code.
+ALIAS | gamelead | game-lead
+ALIAS | q0 | luna-clone
+ALIAS | cube | zurg-cube
+ALIAS | aide | zurg-aide
+ALIAS | halo | greybeard
+ALIAS | exchange | greybeard
+ALIAS | mila-desk | mila

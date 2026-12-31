@@ -44,3 +44,15 @@ CircuitJS1 is GPL version 2 or later (`COPYING.txt`; https://github.com/pfalstad
 1. Stamp by walking Cursword to a spot, or also by mouse drag?
 2. Should the finished chat be the terminal one, or is today's panel enough for the first version?
 3. Where are the school ownership diagrams you want redrawn?
+
+## Decided by JB, 2026-12-30: reuse Falstad's circuits, look like CircuitJS1, check parity
+- Our GUI follows CircuitJS1 closely (menus of parts, stamping, lit wires, moving current dots, right-click on a part).
+- Their example circuits will be reused. Converted files are derived from GPL v2-or-later work: keep them in their own folder with `COPYING.txt`, the authors' names and a "changed from" line in each file. This overrides "write our own examples" above.
+- **Parity check:** CircuitJS1 is the reference. For each converted circuit, record its outputs for each input setting in the original, then a harness case requires ours to match. Circuits we cannot do digitally (transistor-level `cmos*`, `555`, filters) are listed as unsupported, not faked.
+- Start set: gates, latches, flip-flops, adders, decoders from their Logic and Sequential menus.
+
+## Greybeard's review (2026-12-30), accepted into step 1
+- `nand_sim` needs an "every net" output so inner wires can light, and must report a latch as **unstable** when the last passes differ (`sr.pdl` from zero prints q 0, qn 0).
+- Net names are cut at 31 characters and then silently never match: refuse or lengthen before chips are nested. Two gates driving one net: refuse.
+- The binary tape is a view, not a save format (it loses names and positions).
+- First slice: NOT, AND, XOR, D latch; one circuit on screen; flip inputs; wires light; a strip of 0s and 1s. Start from `@.apps/nand-logic/museum/elevator/window/`.
