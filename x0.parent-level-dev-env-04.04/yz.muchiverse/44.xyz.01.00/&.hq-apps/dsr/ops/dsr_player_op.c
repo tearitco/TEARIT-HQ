@@ -59,7 +59,13 @@ static int pl_press(const char *verb, const char *typed) { const char *a[6] = {"
 static void pl_why(char *out, size_t n) { snprintf(out, n, "%s", hands && rl_rc ? rl_no : G.why); }
 static int pl_mine(void) { return !dsr_gameover(&G) && G.seat == pl_seatno && (!G.out || nrob > 1); }
 static long long pl_worth(void) { return nrob > 1 ? dsr_worthof(&G, pl_seatno) : dsr_worth(&G); }
-static int pl_legal(void) { return G.out ? 0 : dsr_legal_moves(&G); }
+/* what a person at the desk can see about the market and their own position, the same for every move of a turn */
+static void dsr_position(const Dsr *d) {
+    static Dsr t; t = *d; long long worth = dsr_worth(d), base = worth > 100 ? worth : 100, due = dsr_incometax(&t) - d->prepaid;      /* a copy: the tax sum writes to what it reads */
+    snprintf(pl_facts, sizeof pl_facts, " ; s_month=%lld ; s_mood=%lld ; s_growth=%lld ; s_rate=%lld ; s_yield=%lld ; s_cash=%lld ; s_debt=%lld ; s_held=%d ; s_worth=%d ; s_tax=%lld",
+             (long long)d->month, (long long)(d->mkmood - 1000) / 10, (long long)d->growth / 100, (long long)d->rate / 10, (long long)dsr_longy(d) / 10, (long long)(100 * d->cash / base), (long long)(100 * d->debt / base),
+             dsr_nstocks(d, -1), (int)(10 * log2((double)base / 1000000.0)), (long long)(due > 0 ? 100 * due / base : 0)); }
+static int pl_legal(void) { if (G.out) return 0; dsr_position(&G); return dsr_legal_moves(&G); }
 static int pl_must(char *out, size_t n) {
     if (G.hold || G.report[0]) { snprintf(out, n, "notice"); return 1; }
     if (G.out) return 0;
@@ -94,7 +100,7 @@ static void play(long long seed, int months, long long cash, PlMind *mind, int n
     for (int m = 0; m < months && !dsr_gameover(&G); m++) {
         for (int k = 0; k < n && !dsr_gameover(&G); k++) {
             if (n > 1 && G.seat != k) { if (dsr_outof(&G, k)) continue; pl_who = "table"; snprintf(pl_move, sizeof pl_move, "seat %d expected, %d sits", k + 1, G.seat + 1); int alive = 0; for (int j = 0; j < n; j++) alive += !dsr_outof(&G, j); if (alive > 1 && k < G.seat) continue; if (alive > 0 && G.seat != k) { continue; } }
-            char f[900]; snprintf(f, sizeof f, "%s/%s.pdl", pers, mind[k].name); if (load_weights(f) || !pers_known(mind[k].name)) { printf("no robot %s\n", mind[k].name); exit(2); }
+            char f[900]; snprintf(f, sizeof f, "%s/%s.pdl", pers, mind[k].name); pl_netload(pers, mind[k].name); if (load_weights(f) || !pers_known(mind[k].name)) { printf("no robot %s\n", mind[k].name); exit(2); }
             pl_seatno = k; pl_who = mind[k].name; pl_turn(&mind[k], mind[k].name, (unsigned long long)(seed * 1000003 + m * 101 + k)); }
         int was = hands; hands = 0; pl_who = "table"; snprintf(pl_move, sizeof pl_move, "month"); if (G.hold || G.report[0]) pl_press("report-off", 0); if (!dsr_gameover(&G)) pl_press("month", 0); hands = was; }
     static Dsr full; dsr_resume_off = 1; dsr_load(pg, &full); dsr_resume_off = 0; if (dsr_digest(&full) != dsr_digest(&G)) pl_break("#70 the ledger read from the start gives another game");
