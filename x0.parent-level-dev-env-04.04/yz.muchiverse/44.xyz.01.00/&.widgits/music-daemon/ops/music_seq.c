@@ -10,6 +10,8 @@
  * Pattern format = the Muchi DAW's own sequence line (103.media-studio/103.daw/ops/daw_main.c save_state): `NOTE track=%d pitch=%d
  * start=%d len=%d vel=%d` in PPQN=480 ticks, with `tempo=` and `trackN name=...` lines as in its daw_state.txt, plus bars=/beats=/inst=.
  * Self-contained: libc only. House rule: no header+link sharing; the tiny pdl row reader below is copied inline in music_synth.c too. */
+#include <time.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -129,7 +131,7 @@ static void gen_track(int ti, const char *role, const Mood *m, int root, int den
 }
 
 int main(int argc, char **argv) {
-    const char *mood = "calm", *tod = "day", *wx = "clear", *seeds = "1", *outp = NULL; int phrase = 0, safe = 0;
+    const char *mood = "calm", *tod = "day", *wx = "clear", *seeds = "random", *outp = NULL; int phrase = 0, safe = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--data") && i + 1 < argc) g_data = argv[++i]; else if (!strcmp(argv[i], "--mood") && i + 1 < argc) mood = argv[++i];
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc) seeds = argv[++i]; else if (!strcmp(argv[i], "--tod") && i + 1 < argc) tod = argv[++i];
@@ -137,6 +139,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--safe")) safe = 1; else if (!strcmp(argv[i], "-o") && i + 1 < argc) outp = argv[++i];
         else { fprintf(stderr, "music_seq: bad arg %s\n", argv[i]); return 2; }
     }
+    static char rnd[24]; if (!strcmp(seeds, "random") || !strcmp(seeds, "0")) { struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts); snprintf(rnd, sizeof rnd, "%llu", (unsigned long long)ts.tv_nsec * 1000003ULL + (unsigned long long)ts.tv_sec + (unsigned long long)getpid()); seeds = rnd; }      /* JB 2026-12-31: no seed = a new song every time */
     char *end; unsigned long long sv = strtoull(seeds, &end, 10); uint64_t seed = (*seeds && !*end) ? sv : fnv(seeds);
     seed += (uint64_t)phrase * 0x9E3779B97F4A7C15ULL;
     Mood m; const char *fallback = "none"; Var tv, wv;

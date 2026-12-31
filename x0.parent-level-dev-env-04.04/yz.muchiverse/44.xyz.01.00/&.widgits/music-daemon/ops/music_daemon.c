@@ -43,7 +43,7 @@ static void ledger(const char *fmt, ...) {
 
 /* ---------- state ---------- */
 typedef struct { int on; char mood[48], tod[24], wx[24]; float volume; char seed[40]; } State;
-static void state_defaults(State *s) { s->on = 1; snprintf(s->mood, sizeof s->mood, "calm"); snprintf(s->tod, sizeof s->tod, "day"); snprintf(s->wx, sizeof s->wx, "clear"); s->volume = 0.6f; snprintf(s->seed, sizeof s->seed, "1"); }
+static void state_defaults(State *s) { s->on = 1; snprintf(s->mood, sizeof s->mood, "calm"); snprintf(s->tod, sizeof s->tod, "day"); snprintf(s->wx, sizeof s->wx, "clear"); s->volume = 0.6f; snprintf(s->seed, sizeof s->seed, "random"); }
 static int safe_word(const char *v) { if (!*v) return 0; for (; *v; v++) if (!isalnum((unsigned char)*v) && *v != '_' && *v != '-') return 0; return 1; }
 /* reads the whole file (<=64 KB) into buf; returns length or -1 when missing */
 static long slurp(const char *p, char *buf, long cap) { FILE *f = fopen(p, "r"); if (!f) return -1; long n = (long)fread(buf, 1, cap - 1, f); fclose(f); buf[n] = 0; return n; }

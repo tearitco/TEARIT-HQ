@@ -4,6 +4,6 @@
 on=1
 mood=calm
 volume=0.6
-seed=42
+seed=random
 time_of_day=day
 weather=clear

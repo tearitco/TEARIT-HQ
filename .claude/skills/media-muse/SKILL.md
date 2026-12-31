@@ -6,10 +6,10 @@ description: Use when making music, a film, a trailer or any public media for th
 ## Music (house-made, deterministic; code in `&.widgits/music-daemon`, run from there)
 ```
 gcc -std=gnu11 -O2 -o /tmp/seq ops/music_seq.c && gcc -std=gnu11 -O2 -o /tmp/synth ops/music_synth.c -lm
-/tmp/seq --data . --mood calm --seed 42 --phrase 1 -o /tmp/p.txt && /tmp/synth --data . --volume 0.5 -o /tmp/song.wav /tmp/p.txt
+/tmp/seq --data . --mood calm --phrase 1 -o /tmp/p.txt && /tmp/synth --data . --volume 0.5 -o /tmp/song.wav /tmp/p.txt
 ```
 Moods (rows of `mood.pdl`; change rows, not code): calm bright tense eden sad 
-Change `--seed` or `--phrase` for a new tune; same inputs give the same bytes. Read README.md there. Listen or measure (volumedetect) before claiming it sounds right: a test cannot judge taste.
+With no `--seed` every run is a new song (JB 2026-12-31: never reuse one fixed seed; pass a seed only to repeat on purpose). Read README.md there. Listen or measure (volumedetect) before claiming it sounds right: a test cannot judge taste.
 ## Under a film
 One mood per act. Music quiet under speech (about 18 dB below it), up between lines, fade the ends. `ffmpeg -filter_complex amix` or sidechaincompress; check mean and max volume of the result.
 ## Craft to load
