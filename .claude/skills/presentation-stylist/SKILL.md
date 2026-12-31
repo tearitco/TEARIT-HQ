@@ -34,3 +34,4 @@ Film: XO `32.Dec/dec-29/0.terumon-pageant.mp4`; commit dbda565a5 (Chaewon). Tool
 Checker rules are pageant-specific (pet art and numbers); for another film adapt them or check by hand.
 2026-12-31 lesson: two films were hand-rolled without this skill or these tools; faces were missing and they were sent back.
 Open: the next show should use real 3D maps (JB, 2026-12-30).
+Pageant how-to (steps, row format, voice sync, gaps): `x0.parent-level-dev-env-04.04/yz.muchiverse/#.#.calendar-dox/!.HQ-IQ-BOOK/08-roadmap/design-docs/TERUMON-PAGEANT-FILM-HOW-TO-2026-12-31.md`. What worked, the rewards and team notes: `.claude/skills/film-success/SKILL.md`.
