@@ -23,7 +23,7 @@ description: Use before passing any video, deck or report JB will watch (BRB, Ma
 - Render on the render host, never on the laptop.
 
 ## RULE (JB 2026-12-31): nothing is shown to JB before a second pair of eyes approves it
-1. Every video or presentation goes to **clone or mime** first. The maker never approves their own work.
+1. Every video or presentation goes to **clone or Mila** (the house mime, who keeps the terumon Void and Nil) first. The maker never approves their own work.
 2. The reviewer watches AND listens to the whole thing: right voice per speaker, every face present and right, movement, music, polish.
 3. Fail = list what is wrong, the maker fixes it, and it is **reapproved**. Any change after approval needs a new approval.
 4. The approval is written beside the film (`<film>.approved.txt`: who, date, file checksum, "watched and listened"). No such file, do not show it.
