@@ -11124,7 +11124,9 @@ static void dispatch(const char *action) {
     /* a text box's own - and + buttons: only the box's text changes size */
     if (strcmp(action, "ZOOM_IN") == 0 || strcmp(action, "ZOOM_OUT") == 0) {
         int v = g_area_zoom_pct + (action[5] == 'I' ? 25 : -25);
-        if (v >= 50 && v <= 300) { g_area_zoom_pct = v; if (!g_quit) { assign_nav_and_layout(); redraw(); } }
+        if (v >= 50 && v <= 300) { g_area_zoom_pct = v;
+            char zf[PATH_BUF + 8]; snprintf(zf, sizeof zf, "%s.zoom", g_chtpm_path); FILE *z = fopen(zf, "w"); if (z) { fprintf(z, "%d\n", v); fclose(z); }      /* the user's - / + is remembered per window layout */
+            if (!g_quit) { assign_nav_and_layout(); redraw(); } }
         return;
     }
     if (strcmp(action, "UI_SCALE_MINUS") == 0 || strcmp(action, "UI_SCALE_PLUS") == 0) {
@@ -24845,6 +24847,7 @@ int main(int argc, char **argv) {
      * belonged. */
     desktop_load_click_two_step(g_house_root);
     snprintf(g_chtpm_path, sizeof(g_chtpm_path), "%s", argv[2]);
+    { char zf[PATH_BUF + 8]; int v = 0; snprintf(zf, sizeof zf, "%s.zoom", g_chtpm_path); FILE *z = fopen(zf, "r"); if (z) { if (fscanf(z, "%d", &v) == 1 && v >= 50 && v <= 300) g_area_zoom_pct = v; fclose(z); } }
     snprintf(g_package_dir, sizeof(g_package_dir), "%s", g_chtpm_path);
     /* REAL FIX 2026-09-29 (Windows port, single-renderer taskbar) - the
      * dirname strip below looked for '/' only. On Windows the launcher

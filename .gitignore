@@ -258,3 +258,5 @@ x0.parent-level-dev-env-04.04/yz.muchiverse/44.xyz.01.00/@.apps/simple-machines/
 # 2026-12-30: network browser page storage can hold sign-in tokens
 **/#.desktop/nb_localstorage.txt
 **/#.desktop/nb_private/
+*.xhtpm.zoom
+*.chtpm.zoom
