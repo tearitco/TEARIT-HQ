@@ -301,6 +301,7 @@ static void learn(const char *name, char *r, size_t cap) {
     snprintf(p, sizeof p, "%s/%s/SKILL.md", dir, n); slurp(p, text, sizeof text); if (!text[0]) { snprintf(r, cap, "I have no skill called %s.", n); return; }
     snprintf(prompt, sizeof prompt, "TEXT:\n%s\n\nWrite up to 5 F lines a helper should remember from the TEXT, exactly in this form, nothing else:\nF | a short question | one plain sentence answer using words from the TEXT | one key word from that answer\nOnly things stated in the TEXT.", text);
     if (!ask("llama3:latest", prompt, 500, ans, sizeof ans)) { snprintf(r, cap, "The model did not answer."); return; }
+    for (char *j = ans; (j = strstr(j, "\n|")); ) *j = ' ';      /* a model often breaks one F line in two */
     for (char *l = ans; l && *l && nf < 5;) { char *e = strchr(l, '\n'); if (e) *e++ = 0;
         if (sscanf(l, " F | %159[^|]| %299[^|]| %39[A-Za-z0-9._-]", f[nf].q, f[nf].a, f[nf].k) == 3) { seen++; if (grounded(f[nf].a, text) && strcasestr(f[nf].a, f[nf].k)) nf++; }
         l = e; }
