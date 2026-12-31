@@ -345,6 +345,7 @@ static void deep(const char *line, const char *model) {
     snprintf(q, sizeof q, "About your question, %.50s: %.500s", line, ok ? ans : "the slow model did not answer."); say(q); state("DONE", model);
 }
 static void handle(const char *line) {
+    if (rx(line, "^ *(\\[typed\\] *)?(hey +)?(cat|lloyd)\\b", NULL, 0)) return;      /* Lloyd the cat answers those (cat.sh), not OZ */
     char mark[PL + 64], dir[PL + 32], t[PL + 32], b[PL + 32], now[24]; static char r[1400];
     snprintf(dir, sizeof dir, "%s/open", g_oz); mkdir(dir, 0700); snprintf(mark, sizeof mark, "%s/%d", dir, (int)getpid());
     snprintf(t, sizeof t, "%s/thinking", g_data); mkdir(t, 0700); strcat(t, "/oz"); snprintf(b, sizeof b, "%s/busy", g_data); mkdir(b, 0700); strcat(b, "/oz");
