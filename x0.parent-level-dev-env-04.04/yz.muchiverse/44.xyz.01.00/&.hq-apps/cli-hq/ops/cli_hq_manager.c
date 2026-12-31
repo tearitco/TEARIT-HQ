@@ -401,7 +401,9 @@ static int tab_open(const char *prog, char *const extra[]) {
     if (pid == 0) {
         dup2(pin[0], 0); dup2(pout[1], 1); close(pin[0]); close(pin[1]); close(pout[0]); close(pout[1]);
         setenv("TERM", "xterm-256color", 1); setenv("COLORTERM", "truecolor", 1);
-        const char *home = getenv("HOME"); if (home && chdir(home)) { }
+        const char *home = getenv("HOME"), *ho = getenv("HOUSE_OPEN");      /* "Open With" on a folder starts the shell there */
+        if (!(ho && ho[0] && !chdir(ho)) && home && chdir(home)) { }
+        unsetenv("HOUSE_OPEN");
         char *argv[16]; int n = 0;
         argv[n++] = opx; argv[n++] = "run"; argv[n++] = c; argv[n++] = r; argv[n++] = "--size-file"; argv[n++] = size; argv[n++] = "--";
         if (extra && extra[0]) { for (int i = 0; extra[i] && n < 14; i++) argv[n++] = extra[i]; }

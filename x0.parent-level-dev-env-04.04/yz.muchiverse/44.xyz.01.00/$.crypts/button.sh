@@ -99,6 +99,13 @@ layout_save() { [ -f "$WL_KILLED" ] && return 0; [ "$(read_state_key restore-win
 layout_restore() { [ "$(read_state_key restore-windows)" = "1" ] && [ -x "$WL" ] && [ -f "$WL_FILE" ] && { { "$WL" restore "$HOUSE" "$WL_FILE" >/dev/null 2>&1; rm -f "$WL_KILLED"; } & } || true; }
 
 # THE FIRST THING on every start path: the loading strip (owner 2026-10-23), before the icon refresh, the closes, the kills, the data snapshot or the build.
+# "Open With" entries for the house apps (rows in open-with.pdl); builds its op when missing or older than its source
+register_openers() {
+    _ow="$SCRIPT_DIR/ops/+x/open_with_op.+x"
+    { [ -x "$_ow" ] && [ ! "$SCRIPT_DIR/ops/open_with_op.c" -nt "$_ow" ]; } || { mkdir -p "$SCRIPT_DIR/ops/+x" && gcc -std=gnu11 -O2 -o "$_ow" "$SCRIPT_DIR/ops/open_with_op.c"; }
+    [ -x "$_ow" ] && "$_ow" install "$HOUSE"
+}
+
 # boot-splash.sh is a singleton (the launcher may have started it already) and traces to #.desktop/boot_trace.txt.
 case "$ACTION" in
     run|r|start|restart|reset)
@@ -108,6 +115,7 @@ esac
 case "$ACTION" in
     run|r|start|restart)
         sh "$SCRIPT_DIR/livedesk-icon-refresh.sh" </dev/null >/dev/null 2>&1 &   # icon follows the current theme colors
+        register_openers </dev/null >/dev/null 2>&1 &   # the house apps in the desktop's "Open With" list (a new computer gets them on first run)
         # close what restart's own sweep does not know (hotbar, board windows ...): close_on_restart.pdl. Without this the OLD hotbar survived a restart and the new one never showed.
         sh "$SCRIPT_DIR/close_listed.sh" "$HOUSE" || true
         # restart == run: use the restore feature only when explicitly enabled in autostart.pdl
@@ -163,6 +171,7 @@ case "$ACTION" in
         ;;
     reset)
         sh "$SCRIPT_DIR/livedesk-icon-refresh.sh" </dev/null >/dev/null 2>&1 &   # icon follows the current theme colors
+        register_openers </dev/null >/dev/null 2>&1 &   # the house apps in the desktop's "Open With" list (a new computer gets them on first run)
         layout_save
         # Guaranteed-clean kill-everything-then-relaunch — for when the
         # normal autostart sweep (crypt_autostart's own /proc scan, which
@@ -280,6 +289,7 @@ case "$ACTION" in
         # the name reads "HQ:<user of the last login>" (and follows later logins: lyfedesk-shortcut-refresh.sh)
         sh "$SCRIPT_DIR/lyfedesk-shortcut-refresh.sh" "$HOUSE"
         command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" 2>/dev/null
+        register_openers
         ;;
     install-xdg)
         mkdir -p "$HOME/.config/autostart"

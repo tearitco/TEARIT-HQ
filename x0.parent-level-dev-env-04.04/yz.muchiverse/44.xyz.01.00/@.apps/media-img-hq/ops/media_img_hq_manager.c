@@ -312,7 +312,9 @@ int main(int argc, char **argv) {
     char sd[PL]; snprintf(sd, sizeof(sd), "%s/state", pkg_dir); kh_plat_mkdir_p(sd);
     { char ap[PL]; snprintf(ap, sizeof(ap), "%s/state/media_img_hq_action.txt", pkg_dir);
       FILE *a=fopen(ap,"w"); if(a){ fputs("seq=0\ncmd=\n",a); fclose(a); } }
-    demo_2d(); write_canvas(); write_ui();
+    demo_2d();
+    { const char *ho = getenv("HOUSE_OPEN"); if (ho && ho[0]) { char cmd[PL]; snprintf(cmd, sizeof(cmd), "LOAD:%s", ho); handle(cmd); unsetenv("HOUSE_OPEN"); } }      /* from the desktop's "Open With" */
+    write_canvas(); write_ui();
     int last=0;
     for (;;) {
         kh_plat_sleep_ms(dirty ? 80 : 200);

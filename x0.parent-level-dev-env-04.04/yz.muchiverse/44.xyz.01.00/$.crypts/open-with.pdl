@@ -1,0 +1,7 @@
+# Which house apps appear in the desktop's "Open With" list (JB 2026-12-30). open_with_op install writes one launcher per row; add a row to add an app.
+# APP | id | name shown | how: arg = the script gets the file as its argument, env = the script is run with HOUSE_OPEN=<file> | script (from the house) | file types
+APP | video | LyfeDesk Video Player | arg | &.hq-apps/video-player-hq/open_video_player_hq.sh | video/mp4;video/webm;video/x-matroska;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;
+APP | music | LyfeDesk Music Player | env | @.apps/music-player-hq/button.sh | audio/mpeg;audio/mp3;
+APP | editor | LyfeDesk Text Editor | env | @.apps/text-edit-hq/button.sh | text/plain;text/markdown;text/x-csrc;text/x-chdr;text/x-shellscript;application/x-shellscript;application/json;text/csv;text/xml;
+APP | image | LyfeDesk Image Editor | env | @.apps/media-img-hq/button.sh | image/png;image/jpeg;image/bmp;
+APP | cli | LyfeDesk CLI (open here) | env | &.hq-apps/cli-hq/button.sh | inode/directory;

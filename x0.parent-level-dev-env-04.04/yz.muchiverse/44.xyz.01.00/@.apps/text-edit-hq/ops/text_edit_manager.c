@@ -255,6 +255,21 @@ int main(int argc, char *argv[]) {
 		fclose(f);
 	}
 
+	/* a file handed over by the desktop's "Open With" (2026-12-30) */
+	const char *ho = getenv("HOUSE_OPEN");
+	if (ho && ho[0]) {
+		FILE *hf = fopen(ho, "rb");
+		if (hf) {
+			content_size = (int)fread(content_buffer, 1, sizeof(content_buffer) - 1, hf);
+			int whole = fgetc(hf) == EOF;
+			fclose(hf);
+			content_buffer[content_size] = '\0';
+			if (whole) { snprintf(file_path, sizeof(file_path), "%s", ho); snprintf(status, sizeof(status), "Opened: %s", ho); }
+			else snprintf(status, sizeof(status), "Too big to edit, shown in part (Save As keeps the original): %s", ho);
+		}
+		unsetenv("HOUSE_OPEN");
+	}
+
 	/* Write initial UI file */
 	write_ui_file();
 

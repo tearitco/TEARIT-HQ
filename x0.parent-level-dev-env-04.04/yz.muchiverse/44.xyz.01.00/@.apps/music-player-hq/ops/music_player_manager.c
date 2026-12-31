@@ -458,6 +458,15 @@ int main(int argc, char *argv[]) {
     write_ui();          /* publish an empty shell immediately so the
                           * window renders while a slow root scans */
     scan_library();
+    /* plays as soon as it opens (JB 2026-12-30): the file handed over by "Open With", else the first track. A full list gives up its last slot to the handed file */
+    { const char *ho = getenv("HOUSE_OPEN"); struct stat hs; int i = 0;
+      if (ho && ho[0] && !stat(ho, &hs) && S_ISREG(hs.st_mode)) {
+          for (i = 0; i < n_tracks && strcmp(tracks[i].path, ho); i++) ;
+          if (i == n_tracks) { const char *b = strrchr(ho, '/'); b = b ? b + 1 : ho; if (n_tracks < MAX_TRACKS) n_tracks++; else i = MAX_TRACKS - 1;
+              snprintf(tracks[i].path, PATHLEN, "%s", ho); snprintf(tracks[i].name, NAMELEN, "%s", b); }
+      }
+      if (n_tracks) load_index(i);
+      unsetenv("HOUSE_OPEN"); }
     write_ui();
 
     int last_seq = 0;
