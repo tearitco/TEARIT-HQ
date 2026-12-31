@@ -34,3 +34,5 @@ SPEAKER | boss | boss-voice | 0 | plain
 SPEAKER | cube | cube-voice | 0 | plain
 # cursword (2026-12-30, JB: "a whisper in the air if possible reverb"): the 4th field airy1 to airy4 is the whisper (voice_say airy_filter). His alone.
 SPEAKER | cursword | huum-owen | 0 | airy4
+# equalizer per speaker: EQ | name | low | mid | high, in dB. JB 2026-12-30: "cut all the mid eq out of" Cursword.
+EQ | cursword | 0 | -30 | 2

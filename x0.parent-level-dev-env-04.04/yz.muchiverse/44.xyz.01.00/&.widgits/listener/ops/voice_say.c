@@ -70,7 +70,7 @@ static const char *airy_filter(int level) {
     if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.0";
     if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=3.5";
     if (level == 4) return ",aresample=24000,asetrate=26939,aresample=24000,atempo=0.8909,highpass=f=200,asplit[dry][w];[w]" WHISPER "anull[wh];[dry][wh]amix=inputs=2:weights=0.65 0.5:normalize=0,"   /* part whisper, chorus, the room of 1 (JB 2026-12-30) */
-        "chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,volume=0.65";
+        "chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.4";
     if (level == 3) return "," WHISPER "highpass=f=500,lowpass=f=6500,aecho=0.8:0.8:110|230|370|520:0.45|0.33|0.22|0.14,volume=0.9";
     return "";
 }
@@ -189,6 +189,9 @@ static const char *speaker(const char *name) {
     static char v[64]; char p[PL], l[300], n[64], s[16]; int d; ssize_t k = readlink("/proc/self/exe", p, sizeof p - 40); if (k <= 0) return name;
     p[k] = 0; char *q = strrchr(p, '/'); if (!q) return name;
     strcpy(q, "/../../speakers.pdl"); FILE *f = fopen(p, "r"); if (!f) return name;
+    /* EQ | name | low | mid | high  (dB, -40..12): a speaker's equalizer; applied after the effects */
+    while (fgets(l, sizeof l, f)) { int lo, mid, hi; if (sscanf(l, "EQ | %63s | %d | %d | %d", n, &lo, &mid, &hi) == 4 && !strcmp(n, name)) { char e[48]; snprintf(e, sizeof e, "%d %d %d", lo, mid, hi); setenv("VOICE_EQ", e, 1); } }
+    rewind(f);
     while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); else if (!strncmp(s, "airy", 4)) setenv("VOICE_AIRY", s + 4, 1); return v; }
     fclose(f); return name;
 }
@@ -264,8 +267,8 @@ int main(int argc, char **argv) {
     char kept[PL] = ""; const char *play = NULL; char wavx[PL] = ""; int via_remote = 0; long ms = 0;
     if (getenv("VOICE_KEEP") && !outwav && strlen(out) <= 60) {
         unsigned long long k = 1469598103934665603ULL;
-        const char *part[] = { voice, getenv("VOICE_AIRY"), getenv("VOICE_DEEPER"), getenv("VOICE_SOFT"), out };
-        for (int i = 0; i < 5; i++) { for (const unsigned char *c = (const unsigned char *)(part[i] ? part[i] : ""); *c; c++) { k ^= *c; k *= 1099511628211ULL; } k ^= 31; k *= 1099511628211ULL; }
+        const char *part[] = { voice, getenv("VOICE_AIRY"), getenv("VOICE_DEEPER"), getenv("VOICE_SOFT"), getenv("VOICE_EQ"), out };
+        for (int i = 0; i < 6; i++) { for (const unsigned char *c = (const unsigned char *)(part[i] ? part[i] : ""); *c; c++) { k ^= *c; k *= 1099511628211ULL; } k ^= 31; k *= 1099511628211ULL; }
         k ^= (unsigned long long)lead; k *= 1099511628211ULL;
         snprintf(kept, sizeof kept, "%.4000s/said-cache/%016llx.wav", dd, k);
         if (access(kept, R_OK) == 0) { play = kept; goto say_it; }
@@ -292,10 +295,15 @@ int main(int argc, char **argv) {
     play = wav; snprintf(wavx, sizeof wavx, "%.1000s/say_%d_x.wav", tmp, (int)getpid());
     if (voice_fx(voice, wav, wavx)) play = wavx;
     const char *ap = getenv("VOICE_AIRY"); const char *airy = airy_filter(ap ? atoi(ap) : 0);
-    if (lead > 0 || airy[0]) {
+    char eq[160] = ""; const char *es = getenv("VOICE_EQ"); int lo = 0, mid = 0, hi = 0;
+    if (es && sscanf(es, "%d %d %d", &lo, &mid, &hi) == 3) {
+        lo = lo < -40 ? -40 : lo > 12 ? 12 : lo; mid = mid < -40 ? -40 : mid > 12 ? 12 : mid; hi = hi < -40 ? -40 : hi > 12 ? 12 : hi;
+        snprintf(eq, sizeof eq, ",bass=g=%d:f=200,equalizer=f=1100:t=o:w=2.5:g=%d,treble=g=%d:f=4000", lo, mid, hi);
+    }
+    if (lead > 0 || airy[0] || eq[0]) {
         char deep[120] = ""; const char *dp = getenv("VOICE_DEEPER"); int pct = dp ? atoi(dp) : 0;
         if (pct > 0 && pct <= 25) snprintf(deep, sizeof deep, "aresample=24000,asetrate=%d,aresample=24000,atempo=%.4f,", 240 * (100 - pct), 100.0 / (100 - pct));
-        snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=%s[s];[a][s]concat=n=2:v=0:a=1%s", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead, airy[0] ? "1.0" : "0.4", airy);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
+        snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=%s[s];[a][s]concat=n=2:v=0:a=1%s%s", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead, airy[0] ? "1.0" : "0.4", airy, eq);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
         char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", (char *)play, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
