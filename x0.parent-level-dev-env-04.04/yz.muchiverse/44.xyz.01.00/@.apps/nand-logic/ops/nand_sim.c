@@ -5,6 +5,7 @@
  *   GATE   | name | in1 | in2 | out   a NAND gate; a net is named by any word; an unset net reads 0
  *   WIRE   | out | in                 a copy (fan-out): out takes the value of in, one pass
  *   OUTPUT | name | net               a printed result
+ *   AT     | name | x | y             where a part is drawn (HALO_EZ); ignored here
  * Feedback (a latch) is allowed. The circuit is evaluated in fixed passes from all-zero nets (deterministic): every pass
  * reads the PREVIOUS pass's nets, so a loop settles like a clocked circuit. Passes = gates + wires + 8.
  * Usage: nand_sim <netlist.pdl> [name=value ...]    Exit 0 ok, 2 usage, 3 cannot read, 4 a bad row, 5 too many nets.
@@ -34,6 +35,7 @@ int main(int argc, char **argv) {
         else if (n >= 5 && !strcmp(x[0], "GATE")) { if (ng >= MAXROW) { fclose(f); return 5; } G[ng].kind = 0; G[ng].a = net_id(x[2]); G[ng].b = net_id(x[3]); G[ng].out = net_id(x[4]); if (G[ng].a < 0 || G[ng].b < 0 || G[ng].out < 0) { fclose(f); return 5; } ng++; }
         else if (n >= 3 && !strcmp(x[0], "WIRE")) { if (ng >= MAXROW) { fclose(f); return 5; } G[ng].kind = 1; G[ng].a = net_id(x[2]); G[ng].out = net_id(x[1]); if (G[ng].a < 0 || G[ng].out < 0) { fclose(f); return 5; } ng++; }
         else if (n >= 3 && !strcmp(x[0], "OUTPUT")) { if (nout >= MAXROW) { fclose(f); return 5; } snprintf(OUTNAME[nout], NM, "%s", x[1]); OUTN[nout++] = net_id(x[2]); }
+        else if (n >= 4 && !strcmp(x[0], "AT")) continue;   /* AT | name | x | y: where a part is drawn (HALO_EZ); no effect on the logic */
         else if (n >= 1 && x[0][0] && strcmp(x[0], "")) { fprintf(stderr, "bad row: %s", l); fclose(f); return 4; }
     }
     fclose(f);
