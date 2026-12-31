@@ -78,9 +78,10 @@ static int pdl_edit(const char *name, const char *key, const char *val, char *r,
 }
 static void hai(const char *in, int ours, char *out, size_t cap);
 static void learn(const char *name, char *r, size_t cap);
+static void present(const char *topic, char *r, size_t cap);
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
-    regmatch_t m[8]; char a[120], b[600], p[PL + 120];
+    regmatch_t m[10]; char a[120], b[600], p[PL + 120];
     char *s = low; while (rx(s, "^ *(hai|hey|please|pls|oz)[ ,:!]+", m, 1)) s += m[0].rm_eo;
     if (rx(s, "^(set|change) ([a-z0-9_-]+) ([a-z0-9_-]+)( to)? ([a-z0-9._-]+)[.!]?$", m, 6)) { char k[40], v[80]; group(s, m[2], a, sizeof a); group(s, m[3], k, sizeof k); group(s, m[5], v, sizeof v); if (pdl_edit(a, k, v, r, cap)) return 1; }
     if (rx(s, "^(show )?([a-z0-9_-]+) settings", m, 3)) { group(s, m[2], a, sizeof a); if (pdl_edit(a, NULL, NULL, r, cap)) return 1; }
@@ -103,6 +104,7 @@ static int tool(const char *line, char *r, size_t cap) {
     if (rx(s, "^list (my )?files", NULL, 0)) { DIR *d = opendir(g_out); struct dirent *e; snprintf(r, cap, "Files:"); while (d && (e = readdir(d))) if (e->d_name[0] != '.' && strlen(r) + 80 < cap && strlen(r) < 400) { size_t at = strlen(r); snprintf(r + at, cap - at, " %.60s", e->d_name); } if (d) closedir(d); return 1; }
     if (rx(s, "^(groz )?(review|report on) (yourself|oz)$|^groz review$", NULL, 0)) { review(); snprintf(r, cap, "Review done."); return 1; }
     if (rx(s, "^learn (the )?skill ([a-z0-9-]+)", m, 3)) { group(s, m[2], a, sizeof a); learn(a, r, cap); return 1; }
+    if (rx(s, "^(present|research and present|make (a )?(presentation|slides) (about|on|of)) +(.+)$", m, 6)) { group(s, m[5], b, sizeof b); present(b, r, cap); return 1; }
     if (rx(s, "what time", NULL, 0)) { time_t t = time(NULL); strftime(r, cap, "It is %H:%M on %A %B %d.", localtime(&t)); return 1; }
     if (rx(s, "^(job:|draft |research |ask a (free )?worker( to)? |have a worker )[ :]*(.+)$", m, 5)) { group(s, m[4], b, sizeof b); workers(b, r, cap); return 1; }
     return table_job(s, r, cap);
@@ -295,6 +297,26 @@ static void learn(const char *name, char *r, size_t cap) {
     if (after <= before) { FILE *w = fopen(p, "w"); if (w) { fputs(old, w); fclose(w); } }
     char row[200], lp[PL + 32]; snprintf(lp, sizeof lp, "%s/learned.tsv", g_oz); snprintf(row, sizeof row, "%ld\t%s\t%d\t%d\t%d\t%s\n", (long)time(NULL), n, nf, before, after, after > before ? "kept" : "dropped"); append(lp, row);
     snprintf(r, cap, "Skill %s: %d usable facts of %d. I answered %d before and %d after, so I %s them.", n, nf, seen, before, after, after > before ? "kept" : "dropped");
+}
+/* present <topic>: plain code picks the house documents that mention the topic most; a model summarises each; one HTML slide page with its sources */
+static void esc_html(FILE *w, const char *t) { for (; *t; t++) if (*t == '<') fputs("&lt;", w); else if (*t == '&') fputs("&amp;", w); else fputc(*t, w); }
+static void present(const char *topic, char *r, size_t cap) {
+    char book[PL + 60], cmd[PL * 2], n[64], p[PL + 160], h[16]; static char files[4000], doc[3500], prompt[5000], sum[1600];
+    snprintf(n, sizeof n, "%.40s", topic); for (char *c = n; *c; c++) if (!isalnum((unsigned char)*c)) *c = ' ';
+    if (!cfg("book", book, sizeof book)) snprintf(book, sizeof book, "%s/../#.#.calendar-dox/!.HQ-IQ-BOOK", g_house);
+    setenv("OZ_BOOK", book, 1); setenv("OZ_WORDS", n, 1); snprintf(cmd, sizeof cmd, "w=$(printf '%%s' \"$OZ_WORDS\" | tr -s ' ' '|' | sed 's/^|//; s/|$//'); [ -n \"$w\" ] && grep -rciwE \"$w\" --include=*.md \"$OZ_BOOK\" | sort -t: -k2 -rn | head -4 | sed 's/:[0-9]*$//'");
+    sh(cmd, NULL, files, sizeof files, 60); if (!files[0]) { snprintf(r, cap, "I found no documents about %s.", n); return; }
+    char name[80]; snprintf(name, sizeof name, "%.40s", n); for (char *c = name; *c; c++) if (*c == ' ') *c = '-';
+    snprintf(p, sizeof p, "%s/present-%s-%ld.html", g_out, name, (long)time(NULL)); FILE *w = fopen(p, "w"); if (!w) return;
+    fprintf(w, "<!doctype html><meta charset=utf-8><style>body{background:#111;color:#eee;font:22px sans-serif;margin:0}section{min-height:100vh;box-sizing:border-box;padding:8vh 10vw;border-bottom:2px solid #444}h1,h2{color:#7fd}small{color:#999}pre{white-space:pre-wrap;font:inherit}</style><section><h1>OZ researched: "); esc_html(w, n); fprintf(w, "</h1><p>Summaries by a free model, not checked by anyone.</p></section>");
+    int k = 0;
+    for (char *f = strtok(files, "\n"); f; f = strtok(NULL, "\n")) {
+        slurp(f, doc, sizeof doc); snprintf(prompt, sizeof prompt, "DOCUMENT:\n%s\n\nSummarise what it says about %s in three short bullet lines starting with - . Use only the document.", doc, n);
+        if (!ask("llama3:latest", prompt, 220, sum, sizeof sum)) snprintf(sum, sizeof sum, "(the model did not answer)");
+        const char *base = strrchr(f, '/'); fprintf(w, "<section><h2>"); esc_html(w, base ? base + 1 : f); fprintf(w, "</h2><pre>"); esc_html(w, sum); fprintf(w, "</pre><small>"); esc_html(w, f); fprintf(w, "</small></section>"); k++;
+    }
+    fclose(w); (void)h;
+    snprintf(r, cap, "I made a slide page about %s from %d house documents: %s. It is unchecked. A video is not made yet.", n, k, strrchr(p, '/') + 1);
 }
 static void deep(const char *line, const char *model) {
     char m[300], p[PL + 120]; static char q[1200], ans[BIG];
