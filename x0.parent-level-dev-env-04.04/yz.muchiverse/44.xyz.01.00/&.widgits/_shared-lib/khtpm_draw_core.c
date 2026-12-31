@@ -698,6 +698,7 @@ static int khtpm_build_segs(const char *text, KhtpmDrawSeg *segs, int maxsegs) {
 
 /* Drop-in replacement for a plain XftDrawStringUtf8() label draw -
  * same signature shape (font/color/x/baseline-y/text). */
+static int g_swirl_letters = 0;   /* set while drawing an element with class swirl-letters: its letters cycle pink, purple, blue (Cursword, JB 2026-12-30) */
 static void draw_text_emoji(XftFont *f, XftColor *c, int x, int y, const char *s) {
     if (!s || !*s) return;
     KhtpmDrawSeg segs[512];
@@ -709,6 +710,19 @@ static void draw_text_emoji(XftFont *f, XftColor *c, int x, int y, const char *s
             khtpm_blit_emoji_tile(segs[i].tile, sx, tile_top);
             sx += EMOJI_ADV;
         } else {
+            if (g_swirl_letters) {
+                static XftColor sw[3]; static int ready;
+                int at = 0;
+                if (!ready) { sw[0] = xft_color("#ff7ad9"); sw[1] = xft_color("#c58bff"); sw[2] = xft_color("#6ab7ff"); ready = 1; }
+                int px = sx;
+                for (int b = 0; b < segs[i].len; ) {
+                    int n = 1; while (b + n < segs[i].len && ((unsigned char)segs[i].s[b + n] & 0xC0) == 0x80) n++;   /* one whole UTF-8 letter */
+                    const FcChar8 *ch = (const FcChar8 *)(segs[i].s + b);
+                    XGlyphInfo g; XftTextExtentsUtf8(dpy, f, ch, n, &g);
+                    if (*ch != ' ') XftDrawStringUtf8(xftdraw_buf, &sw[at++ % 3], f, px, y, ch, n);
+                    px += g.xOff; b += n;
+                }
+            } else
             XftDrawStringUtf8(xftdraw_buf, c, f, sx, y, (const FcChar8 *)segs[i].s, segs[i].len);
             XGlyphInfo gi;
             XftTextExtentsUtf8(dpy, f, (const FcChar8 *)segs[i].s, segs[i].len, &gi);
@@ -3564,6 +3578,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
  * layout_scroll_region); its drawing is clipped to [clip_y, clip_y + clip_h) so a long wrapped message shows only the lines inside the band and never paints over the toolbar above or
  * the composer below. Both X and Xft drawing are clipped, and the clip is cleared right after, so nothing else is affected. clip_h == 0 (the default) is the old path, byte for byte. */
 static void draw_elem(Elem *e, int hover_id_hash) {
+    g_swirl_letters = e && elem_has_class(e, "swirl-letters");
     int clip_y = 0, clip_h = 0;
     for (int i = 0; i < e->n_classes; i++) if (!strncmp(e->classes[i], "kclip=", 6)) { sscanf(e->classes[i] + 6, "%d:%d", &clip_y, &clip_h); break; }
     if (clip_y > 0 && clip_h > 0 && e->y > -90000 && e->w > 0) {

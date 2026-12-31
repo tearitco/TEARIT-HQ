@@ -30,7 +30,7 @@ RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/tw
 EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
 RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
 EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
-EXPECT_HAS | chat.txt | JB: Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
+EXPECT_HAS | chat.txt |    Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
 CASE | names-and-pauses
 # HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
 # the microphone button (JB 2026-12-30): off = nothing is heard or sent, the ear keeps running; the command toggles both ways

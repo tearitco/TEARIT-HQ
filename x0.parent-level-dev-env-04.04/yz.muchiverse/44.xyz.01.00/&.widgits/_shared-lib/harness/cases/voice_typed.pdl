@@ -51,9 +51,9 @@ EXPECT_OUT_IS | 9 | NEGATIVE-an-empty-line-is-nothing
 # the window: the running ear writes the chat and the top bar
 RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1 | $T/quiet.wav
 RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
-EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | JB: hello from the typing line | HAND-the-chat-shows-it-as-JB-without-the-mark
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt |    hello from the typing line | HAND-the-chat-shows-it-as-JB-without-the-mark
 EXPECT_LACKS | &.hq-apps/voice-light/state/chat.txt | [typed] | NEGATIVE-the-mark-is-not-shown
-EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | JB: /help | HAND-a-command-shows-as-JB
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt |    /help | HAND-a-command-shows-as-JB
 EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | house: unknown command | HAND-the-reason-shows-in-the-chat
 EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | book_label=book:voice-hai\npage_label=page:tearit-castle | HAND-book-and-page-from-data
 CASE | full-record-is-archived

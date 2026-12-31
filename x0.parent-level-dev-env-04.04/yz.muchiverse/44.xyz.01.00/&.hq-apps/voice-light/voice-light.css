@@ -27,7 +27,12 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vc-boss { color: #ffb86b; font-weight: bold; }
 .vc-luna { color: #d2a8ff; }
 .vc-emma { color: #ff7eb6; }
-.vc-other { color: #ffffff; }
+.vc-other { color: #c8b98a; }
+/* only JB and the Boss write in white; their names are green and blue */
+.vc-jb-name { color: #7ee787; font-weight: bold; }
+.vc-boss-name { color: #58a6ff; font-weight: bold; }
+.vc-cursword-name { color: #c58bff; font-weight: bold; }
+.vc-white { color: #ffffff; }
 /* the second of two in a row by one speaker: same colour, a little shifted */
 .vc-jb-b { color: #6fe0b4; font-weight: bold; }
 .vc-boss-b { color: #f7d06b; font-weight: bold; }
