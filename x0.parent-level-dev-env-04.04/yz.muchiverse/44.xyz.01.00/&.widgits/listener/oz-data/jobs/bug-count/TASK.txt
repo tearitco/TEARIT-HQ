@@ -1,0 +1,3 @@
+Program usage: prog <bugfile>. A bug row is a line beginning "BUG |" with fields separated by " | ": BUG | number | weight | status | text | see.
+Print exactly one line:  N open: TEXT   where N is the number of bug rows whose status is open and TEXT is the text field of the first open one.
+If none are open print exactly: 0 open

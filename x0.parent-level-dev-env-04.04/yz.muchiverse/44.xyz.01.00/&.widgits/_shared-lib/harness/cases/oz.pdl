@@ -1,0 +1,21 @@
+# oz (2026-12-31): OZ's ops with a fake model (no network) on a scratch data folder. say goes to a file.
+RESULTS | ../results/oz.txt
+CASE    | oz
+CLEAN |
+SCRATCH |
+RUN | sh | -c | mkdir -p d/oz out; printf 'OZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 ask \174 cat reply.json\n' > d/oz/config.pdl; cp "$HOUSE/&.widgits/listener/oz-data/bank.pdl" d/oz/; printf '{"response":"Gemma says hello JB."}' > reply.json; echo ready
+EXPECT_OUT | ready | setup
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'hai create milk.txt with two litres'; cat out/milk.txt
+EXPECT_OUT | two litres | file-tool-makes-the-file
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'tell me about the boss'
+EXPECT_OUT | Gemma says hello | brain-answers
+RUN | sh | -c | printf '{"response":"I have created it, Jeb"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'tell me about the boss'
+EXPECT_OUT | The Boss is Claude | bad-answer-falls-back-to-the-fact
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'good oz'; cat d/oz/weights.pdl
+EXPECT_OUT | boss | praise-is-learned
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" start; printf '{"response":"hi"}' > reply.json; printf '%s\174claude\174[typed] what time is it\n' $(date +%s) >> d/heard.txt; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tick; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tick; timeout 2 tail -f /dev/null; echo said=$(grep -c 'It is' said.txt)
+EXPECT_OUT | said=1 | a-line-is-answered-once
+RUN | sh | -c | mkdir -p d/oz/jobs/bug-count; cp "$HOUSE"/'&.widgits/listener/oz-data/jobs/bug-count/'* d/oz/jobs/bug-count/; printf '{"response":"int main(void){return 0;}"}' > reply.json; HOME=$PWD OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_code_op.+x" bug-count
+EXPECT_OUT | failed with every coder | a-wrong-program-never-passes
+RUN | sh | -c | mkdir -p d/oz/jobs/ok; printf 'print ok\n' > d/oz/jobs/ok/TASK.txt; printf '[ "$(./prog)" = ok ] && echo ALL PASS\n' > d/oz/jobs/ok/check.sh; printf '{"response":"int main(void){__builtin_puts(\\"ok\\");return 0;}"}' > reply.json; HOME=$PWD OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_code_op.+x" ok
+EXPECT_OUT | passed its test | a-right-program-passes

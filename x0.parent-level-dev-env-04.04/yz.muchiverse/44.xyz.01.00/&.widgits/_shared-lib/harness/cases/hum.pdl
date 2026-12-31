@@ -1,0 +1,15 @@
+# hum (2026-12-31): Cursword hums in a quiet chat. Scratch data folder only, --dry so nothing plays.
+RESULTS | ../results/hum.txt
+CASE    | hum
+CLEAN |
+SCRATCH |
+RUN | sh | -c | mkdir -p d/cursword; printf '%s\174claude\174[typed] hi\n' $(date +%s) > d/heard.txt
+RUN | sh | -c | "$HOUSE/&.widgits/music-daemon/ops/+x/hum_op.+x" d "$HOUSE/&.widgits/music-daemon" due
+EXPECT_OUT | no | busy-chat-no-hum
+RUN | sh | -c | printf '100\174claude\174[typed] hi\n' > d/heard.txt; "$HOUSE/&.widgits/music-daemon/ops/+x/hum_op.+x" d "$HOUSE/&.widgits/music-daemon" due
+EXPECT_OUT | yes | quiet-chat-hums
+RUN | sh | -c | "$HOUSE/&.widgits/music-daemon/ops/+x/hum_op.+x" d "$HOUSE/&.widgits/music-daemon" once --dry; "$HOUSE/&.widgits/music-daemon/ops/+x/hum_op.+x" d "$HOUSE/&.widgits/music-daemon" once --dry; echo rows=$(grep -c said-cursword d/heard.txt); test $(wc -c < d/cursword/hum/s.wav) -gt 1000 && echo sound-made
+EXPECT_OUT | rows=1 | two-hums-one-row
+EXPECT_OUT | sound-made | wav-has-sound
+RUN | sh | -c | printf 'HUM \174 on \174 0\n' > d/cursword/hum.pdl; "$HOUSE/&.widgits/music-daemon/ops/+x/hum_op.+x" d "$HOUSE/&.widgits/music-daemon" due
+EXPECT_OUT | no | off-means-off

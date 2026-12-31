@@ -4,7 +4,7 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$HERE/+x"
-for op in music_seq music_synth music_daemon; do
+for op in music_seq music_synth hum_op music_daemon; do
     nice -n 15 gcc -std=gnu11 -Wall -Wextra -Wno-misleading-indentation -Wno-format-truncation -O2 -o "$HERE/+x/$op.+x" "$HERE/$op.c" -lm
     echo "OK $HERE/+x/$op.+x"
 done

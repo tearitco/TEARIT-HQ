@@ -1,0 +1,7 @@
+# oz.pal - OZ's loop (2026-12-31). start: from now on. Then every 2 s hand new lines to their own processes; this loop never does slow work.
+# Run from &.widgits/listener:  prisc+x oz.pal
+exec ./ops/+x/oz_op.+x start
+loop:
+exec ./ops/+x/oz_op.+x tick
+sleep 2000000
+j loop

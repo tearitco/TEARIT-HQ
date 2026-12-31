@@ -1,0 +1,5 @@
+# JOB | id | words that mean it (regex) | what it is | command (the owner's own rows only; read-only)
+JOB | bossnow | (boss|claude).*(working|doing|up to)|what are (you|we) working on | what the Boss is doing | grep -E "^(NOW|NEXT|WAITING)" $D/standin/boss-notes.md | paste -sd" "
+JOB | disk | disk|free space | free disk on this laptop | df -h / | awk 'NR==2{print "This laptop has "$4" free."}'
+JOB | running | what.s running|loops|who is working | which helper loops are alive | n=; for w in standin voice_ear run-rounds cursword-hum lucky luna zurg; do ps -eo args | grep -v grep | grep -q "$w" && n="$n $w"; done; echo "Running:$n."
+JOB | commits | what changed|last commits?|pushed | the last three commits | git -C "$H" log -3 --pretty=%s | cut -c1-90 | paste -sd';'
