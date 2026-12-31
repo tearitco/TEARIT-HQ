@@ -46,3 +46,11 @@ JB: "my hope is the soldiers test the p2p pvp and networking aspects of the hous
 - Check first what can cross machines at all: some peer code may only talk to 127.0.0.1. Say so, file it as a request, and fix it if you can.
 - Only our own machines and test accounts; nothing exposed to the public internet; do not change a firewall or router.
 - LOGIN: no more repeat runs. Its one remaining step is getting the built log in / log out patches into the house; hand them up and move on.
+
+## THE GOLDEN GRAIL (JB, 2026-12-30, permanent): lending by auction on our exchange
+JB: "yes that lending thing is super important 2 me. make it soldiers golden grail 4 me. they will receive commendations." Also: "i want p2p lending thru xchange", "its loans thru auctions like poloniex", "storage on exchange vs wallet with customer service bots", "they are building this for real humans i will test it when its 100% polished".
+- What it is: people lend to people through the exchange. Lenders name a daily rate; borrowers are filled from the cheapest offers first; the exchange holds collateral, moves the coins and handles repayment and default. Wallet and exchange balances are separate. A support queue answers complaints from the ledger.
+- Who does what: Greybeard builds; Selah, Orion and the soldiers are the customers and the attackers; the Boss tests; JB sees it only when polished.
+- This outranks their other missions until done.
+- COMMENDATIONS: named in ranks and in the Boss's report to JB, for (1) a real flaw found that could lose a user's coin, (2) a complaint taken from report to fixed and retested, (3) the first full loan by auction from offer to repayment with pictures, (4) the finished product passing with no complaint left. Record them in COMMENDATIONS.md (append only: who, what, proof).
+- Test coins only until JB types otherwise.
