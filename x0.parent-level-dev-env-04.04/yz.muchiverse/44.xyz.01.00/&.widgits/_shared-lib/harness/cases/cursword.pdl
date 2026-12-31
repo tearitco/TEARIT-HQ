@@ -1,0 +1,111 @@
+# cursword: the heard text goes in as <data>/cursword/heard, the event page runs through play_event.sh, the reply comes out as <data>/cursword/say.
+RESULTS | ../results/cursword.txt
+CASE    | cursword
+SCRATCH |
+MKDIR   | xyzfs
+MKDIR   | data/cursword
+MKDIR   | @.apps/cursword/ops/+x
+MKDIR   | 101.mutaclsym_t/system
+COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
+COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
+COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
+COPYDIR | @.apps/cursword/events | @.apps/cursword/events
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
+EXPECT_EXIT | 0 | builds-strict
+ENV     | AVANTASY_DATA | $T/data
+WRITE   | data/cursword/heard | hey Cursword, are you there
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | name-cursword-page-ran
+EXPECT_FILE | data/cursword/say | Here. | name-cursword
+EXPECT_NOFILE | data/cursword/heard | name-cursword-heard-used-up
+WRITE   | data/cursword/heard | Curse word!
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | name-curse-word-page-ran
+EXPECT_FILE | data/cursword/say | Yes? | name-curse-word
+EXPECT_NOFILE | data/cursword/heard | name-curse-word-heard-used-up
+WRITE   | data/cursword/heard | um the cursed   word please
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | name-cursed-word-page-ran
+EXPECT_FILE | data/cursword/say | Listening. | name-cursed-word
+EXPECT_NOFILE | data/cursword/heard | name-cursed-word-heard-used-up
+WRITE   | data/cursword/heard | KERSHAW.
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | name-kershaw-page-ran
+EXPECT_FILE | data/cursword/say | I am here. | name-kershaw
+EXPECT_NOFILE | data/cursword/heard | name-kershaw-heard-used-up
+WRITE   | data/cursword/heard | cursword
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | rotates-round-page-ran
+EXPECT_FILE | data/cursword/say | Here. | rotates-round
+EXPECT_NOFILE | data/cursword/heard | rotates-round-heard-used-up
+WRITE   | data/cursword/heard | what is for dinner tonight
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | other-sentence-page-ran
+EXPECT_NOFILE | data/cursword/say | other-sentence-silent
+EXPECT_NOFILE | data/cursword/heard | other-sentence-heard-used-up
+WRITE   | data/cursword/heard | call now and save on your next sword, words cannot express it
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | tv-nonsense-page-ran
+EXPECT_NOFILE | data/cursword/say | tv-nonsense-silent
+EXPECT_NOFILE | data/cursword/heard | tv-nonsense-heard-used-up
+WRITE   | data/cursword/heard | the cursewords and Kershawshire news
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | part-of-a-word-page-ran
+EXPECT_NOFILE | data/cursword/say | part-of-a-word-silent
+EXPECT_NOFILE | data/cursword/heard | part-of-a-word-heard-used-up
+WRITE   | data/cursword/heard | a curse, and then a word
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | words-apart-page-ran
+EXPECT_NOFILE | data/cursword/say | words-apart-silent
+EXPECT_NOFILE | data/cursword/heard | words-apart-heard-used-up
+WRITE   | data/cursword/heard | cursword '; $(touch owned) `x` | y
+WRITE   | data/cursword/say | stale
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_EXIT | 0 | quote-and-dollar-page-ran
+EXPECT_FILE | data/cursword/say | Yes? | quote-and-dollar
+EXPECT_NOFILE | data/cursword/heard | quote-and-dollar-heard-used-up
+EXPECT_NOFILE | owned | speech-never-reaches-a-shell
+EXPECT_HAS  | data/cursword/ledger.txt | called\pkershaw\pI am here. | ledger-row
+EXPECT_LACKS | data/cursword/ledger.txt | dinner | ledger-keeps-no-speech
+RUN     | grep | -c | . | data/cursword/ledger.txt
+EXPECT_OUT_IS | 6 | only-calls-are-logged
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_NOFILE | data/cursword/say | nothing-heard-silent
+# the words are data: a new CALL row works with no rebuild
+APPEND  | @.apps/cursword/cursword.pdl | CALL \p blade\n
+WRITE   | data/cursword/heard | Blade?
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_HAS  | data/cursword/ledger.txt | called\pblade\p | a-new-call-row-answers
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-_.monads
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-_.monads
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-_.monads
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-xyzfs
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-xyzfs
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-xyzfs
+# editable by hand: the real events-hq manager re-saves the command; the page must still work afterwards
+MKDIR   | #.ref/menu
+MKDIR   | @.apps/cursword/events/called/event_pkg/.hq_manager
+COPY    | #.ref/menu/event_commands.registry.pdl | #.ref/menu/event_commands.registry.pdl
+COPY    | &.widgits/events-hq/ops/khtpm_events_hq_manager.c | mgr.c
+RUN     | gcc | -std=c11 | -O2 | -w | -o | mgr.bin | mgr.c
+EXPECT_EXIT | 0 | editor-manager-builds
+SPAWN   | mgr | ./mgr.bin | $T | $T/@.apps/cursword/events/called/event_pkg | called
+SLEEP   | 900
+WRITE   | @.apps/cursword/events/called/event_pkg/.hq_manager/action.txt | edit:1\pcursword_op\pverb=called\parg=
+WAIT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/event.pal | COMPILED from event.ir.pdl | 8000 | editor-recompiled-the-page
+SLEEP   | 500
+EXPECT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/cmd_1.sh | cursword_op.+x" 'called' | saved-page-still-calls-the-op
+WRITE   | data/cursword/heard | cursword
+RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
+EXPECT_FILE | data/cursword/say | I am here. | saved-page-still-answers
+CLEAN   |

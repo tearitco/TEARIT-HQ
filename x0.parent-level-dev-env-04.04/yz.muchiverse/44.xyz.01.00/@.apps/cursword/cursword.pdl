@@ -1,0 +1,11 @@
+# cursword.pdl - the names Cursword answers to and what it says back. Edit and save; no rebuild needed.
+# CALL | words that call it   (capitals and punctuation are ignored; whole words only)
+# REPLY | what it says        (used in order, top to bottom, then round again)
+CALL | cursword
+CALL | curse word
+CALL | cursed word
+CALL | kershaw
+REPLY | Here.
+REPLY | Yes?
+REPLY | Listening.
+REPLY | I am here.

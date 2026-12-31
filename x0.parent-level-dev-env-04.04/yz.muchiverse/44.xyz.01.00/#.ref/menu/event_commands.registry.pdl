@@ -1131,6 +1131,15 @@ COMMAND graduate
   TEMPLATE exec "$D/&.widgits/concept-bank/ops/+x/entity_grade.+x" advance "$ENT" "$D/^.hai-horn/curriculum.pdl" '{by}'
 END
 
+# cursword_op = the one command of @.apps/cursword/events/called (cursword_op.+x <verb>); without this row a save in events-hq writes a cmd_N.sh that runs nothing.
+COMMAND cursword_op
+  LABEL Cursword: Run Verb
+  FIELD1 Verb (called):
+  FIELD2 -
+  PARAMS verb
+  TEMPLATE exec "$D/@.apps/cursword/ops/+x/cursword_op.+x" '{verb}'
+END
+
 COMMAND pet_verb
   LABEL Pet: do verb
   FIELD1 Verb (give feed sleep wash play touch chat teach praise scold self_care grant):

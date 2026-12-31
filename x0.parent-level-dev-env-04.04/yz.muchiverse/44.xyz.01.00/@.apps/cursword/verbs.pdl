@@ -1,0 +1,4 @@
+# verbs.pdl - each verb is an EVENT PAGE (&.widgits/events-hq/ops/verbgen).  verbgen check @.apps/cursword ; verbgen gen @.apps/cursword
+GAME | cursword | cursword_op | ops/+x/cursword_op.+x | ops/cursword_op.c
+#   VERB | name   | page | trigger | args | what it does
+VERB | called | yes | ui |  | read what was heard; if it names Cursword, leave a short reply
