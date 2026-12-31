@@ -13,10 +13,22 @@
 typedef struct { uint8_t p[64 * 64 * 4]; int n, res; } Tile;
 #define OF_ART "&.widgits/palettes/sprites"
 static unsigned char *of_px; static int of_w, of_h;
+/* The machine badge says where a worker was SEEN running, not what its job title says (JB 2026-12-30: "make that more automated and free"): busy-truth.sh writes
+ * <data>/at/<id> (jb or mac) from the process list each minute. A sighting under 10 minutes old wins; a desk typed jb or mac with no sighting wears no badge
+ * (both are watched, so it is not running there); other machines (win) cannot be watched this way and keep the typed one. */
+static void of_where(Org *o) {
+    time_t now = time(NULL);
+    for (int i = 0; i < o->nn; i++) {
+        char p[PL + 96], at[16] = ""; struct stat st; snprintf(p, sizeof p, "%.3000s/at/%.60s", g_data, o->n[i].id);
+        if (!strchr(o->n[i].id, '/') && !stat(p, &st) && now - st.st_mtime <= 600) { FILE *f = fopen(p, "r"); if (f) { if (fscanf(f, "%15s", at) != 1) at[0] = 0; fclose(f); } }
+        if (at[0]) snprintf(o->n[i].machine, sizeof o->n[i].machine, "%.15s", at);
+        else if (!strcmp(o->n[i].machine, "jb") || !strcmp(o->n[i].machine, "mac")) o->n[i].machine[0] = 0;
+    }
+}
 /* the team for the bottom bar, in the same order as the ledger and the live rows; a style with "bar no" (the owner) is left out */
 typedef struct { char name[48], job[80]; int busy; } Agent;
 static int read_team(Agent *ag, int max) {
-    static Org o; org_derive(&o, g_house, g_data); int n = 0;
+    static Org o; org_derive(&o, g_house, g_data); of_where(&o); int n = 0;
     for (int i = 0; i < o.nn && n < max; i++) {
         OrgStyle s; org_style(g_house, o.n[i].style, &s); if (!s.bar) continue;
         OrgMachine m = { "", "" }; if (o.n[i].machine[0]) org_machine(g_house, o.n[i].machine, &m);
@@ -217,7 +229,7 @@ static void office(void) {
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
-    org_derive(&o, g_house, g_data); of_slack(&o);
+    org_derive(&o, g_house, g_data); of_slack(&o); of_where(&o);
     unsigned char side[ORG_MAX] = { 0 }; unsigned long shape = 5381, art = 0;
     for (i = 0; i < o.nn; i++) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
