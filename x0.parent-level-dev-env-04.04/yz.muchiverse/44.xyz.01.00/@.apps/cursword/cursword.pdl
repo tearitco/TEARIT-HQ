@@ -5,6 +5,8 @@
 CALL | cursword
 CALL | curse word
 CALL | cursed word
+CALL | curseword
+CALL | curse sword
 CALL | kershaw
 # REPLY | a fixed reply (brain "events"; used in order, then round again)
 REPLY | Here.

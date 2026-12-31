@@ -32,6 +32,9 @@ KIND | word
 SYNONYM | haloez | 0.9
 NODE | xor
 KIND | word
+SYNONYM | xlr | 0.6
+SYNONYM | exor | 0.7
+SYNONYM | zor | 0.5
 SYNONYM | exclusive or | 0.9
 SYNONYM | x or | 0.8
 SYNONYM | ex or | 0.6
