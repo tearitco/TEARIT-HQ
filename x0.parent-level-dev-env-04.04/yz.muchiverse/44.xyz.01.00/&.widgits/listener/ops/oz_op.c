@@ -52,10 +52,34 @@ static int table_job(const char *low, char *r, size_t cap) {
     }
     fclose(f); return 0;
 }
+/* oz/editable.pdl: EDIT | name | file (under the data folder) | TAG. Change (or show) "TAG | key | value" rows; the old file is kept in <file>.history */
+static int pdl_edit(const char *name, const char *key, const char *val, char *r, size_t cap) {
+    char p[PL + 32], l[300], n[40], file[200], tag[24]; int found = 0; snprintf(p, sizeof p, "%s/editable.pdl", g_oz); FILE *f = fopen(p, "r"); if (!f) return 0;
+    while (!found && fgets(l, sizeof l, f)) if (sscanf(l, "EDIT | %39s | %199s | %23s", n, file, tag) == 3 && !strcmp(n, name) && !strstr(file, "..") && file[0] != '/') found = 1;
+    fclose(f); if (!found) return 0;
+    static char old[BIG], out[BIG]; char path[PL + 220], hist[PL + 240]; snprintf(path, sizeof path, "%s/%s", g_data, file); slurp(path, old, sizeof old);
+    size_t o = 0; int hit = 0; char was[80] = ""; r[0] = 0; snprintf(r, cap, "%s settings:", name);
+    for (char *q = old; *q;) { size_t len = strcspn(q, "\n"); char row[300], t[24], k[40], v[80]; snprintf(row, sizeof row, "%.*s", (int)len, q);
+        if (sscanf(row, "%23s | %39s | %79s", t, k, v) == 3 && !strcmp(t, tag)) {
+            if (!key) { size_t at = strlen(r); snprintf(r + at, cap - at, " %s %s,", k, v); }
+            else if (!strcmp(k, key)) { hit = 1; snprintf(was, sizeof was, "%s", v); snprintf(row, sizeof row, "%s | %s | %s", tag, key, val); } }
+        o += (size_t)snprintf(out + o, sizeof out - o, "%s\n", row); if (o >= sizeof out - 400) return 0;
+        q += len; if (*q) q++; }
+    if (!key) return 1;
+    if (!hit) { snprintf(r, cap, "%s has no setting called %s.", name, key); return 1; }
+    snprintf(hist, sizeof hist, "%s.history", path); append(hist, old);
+    FILE *w = fopen(path, "w"); if (!w) return 0; fputs(out, w); fclose(w);
+    snprintf(r, cap, "Changed %s %s from %s to %s. The old file is kept.", name, key, was, val); return 1;
+}
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
     regmatch_t m[5]; char a[120], b[600], p[PL + 120];
     char *s = low; while (rx(s, "^ *(hai|hey|please|pls|oz)[ ,:!]+", m, 1)) s += m[0].rm_eo;
+    if (rx(s, "^(set|change) ([a-z0-9_-]+) ([a-z0-9_-]+)( to)? ([a-z0-9._-]+)[.!]?$", m, 6)) { char k[40], v[80]; group(s, m[2], a, sizeof a); group(s, m[3], k, sizeof k); group(s, m[5], v, sizeof v); if (pdl_edit(a, k, v, r, cap)) return 1; }
+    if (rx(s, "^(show )?([a-z0-9_-]+) settings", m, 3)) { group(s, m[2], a, sizeof a); if (pdl_edit(a, NULL, NULL, r, cap)) return 1; }
+    if (strlen(s) < 80 && rx(s, "\\b(one|1|two|2) notes?\\b", m, 2)) return pdl_edit("hum", "notes", rx(s, "\\b(one|1) notes?\\b", NULL, 0) ? "1" : "2", r, cap);
+    if (rx(s, "^(remember|learn|teach yourself) (that )?([a-z0-9 ]+) means (.+)$", m, 5)) { char keys[120], row[900]; group(s, m[3], keys, sizeof keys); group(s, m[4], b, sizeof b); for (char *c = b; *c; c++) if (*c == '|') *c = ' ';
+        snprintf(p, sizeof p, "%s/bank.pdl", g_oz); snprintf(row, sizeof row, "CONCEPT | taught%ld | %s | %.380s\n", (long)time(NULL), keys, b); append(p, row); snprintf(r, cap, "Learned it. When you say %s I will use that.", keys); return 1; }
     if (rx(s, "^code (job|jobs|next)( +([a-z0-9_-]+))?|^coding jobs|^work the queue", m, 4)) {
         if (rx(s, "^code job +[a-z0-9]", NULL, 0)) group(s, m[3], a, sizeof a); else snprintf(a, sizeof a, "%s", rx(s, "next|queue", NULL, 0) ? "next" : "list");
         code_op(a, r, cap); return 1; }

@@ -19,3 +19,7 @@ RUN | sh | -c | mkdir -p d/oz/jobs/bug-count; cp "$HOUSE"/'&.widgits/listener/oz
 EXPECT_OUT | failed with every coder | a-wrong-program-never-passes
 RUN | sh | -c | mkdir -p d/oz/jobs/ok; printf 'print ok\n' > d/oz/jobs/ok/TASK.txt; printf '[ "$(./prog)" = ok ] && echo ALL PASS\n' > d/oz/jobs/ok/check.sh; printf '{"response":"int main(void){__builtin_puts(\\"ok\\");return 0;}"}' > reply.json; HOME=$PWD OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_code_op.+x" ok
 EXPECT_OUT | passed its test | a-right-program-passes
+RUN | sh | -c | cp "$HOUSE/&.widgits/listener/oz-data/editable.pdl" d/oz/; mkdir -p d/cursword; printf 'HUM \174 notes \174 2\n' > d/cursword/hum.pdl; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'set hum notes to 1'; cat d/cursword/hum.pdl; grep -c notes d/cursword/hum.pdl.history
+EXPECT_OUT | from 2 to 1 | oz-edits-a-pdl-row-and-keeps-the-old-file
+RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'set hum nonsense 9'
+EXPECT_OUT | no setting | unknown-setting-is-refused

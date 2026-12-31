@@ -1,0 +1,3 @@
+# What OZ may change: EDIT | name you say | file under the data folder | row tag. Only rows "TAG | key | value" that already exist.
+# Never list a file whose rows are run as commands (jobs.pdl, config.pdl): a heard sentence must not be able to run anything.
+EDIT | hum | cursword/hum.pdl | HUM
