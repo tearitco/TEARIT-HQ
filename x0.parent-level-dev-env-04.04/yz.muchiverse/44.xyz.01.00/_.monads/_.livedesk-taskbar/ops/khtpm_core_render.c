@@ -127,6 +127,10 @@ static void popup_handle_click(int px, int py);
 /* Pending Backspace confirmation (2026-10-06): set by the Backspace branch for an item with confirm=, answered by the next key. */
 static char g_confirm_text[200];
 static char g_confirm_action[1536];
+static int g_confirm_sel = 1;   /* the popup's focused button: 0 = Yes (nav 1), 1 = No (nav 2). No is preselected. */
+static void kh_confirm_box(int ww, int wh, int *bx, int *by, int *bw, int *bh) {
+    *bw = ww - 40 < 460 ? ww - 40 : 460; *bh = 92; *bx = (ww - *bw) / 2; *by = (wh - *bh) / 2;
+}
 static void handle_key(KeySym ks, char ch);
 static void grid_col_to_letters(int col, char *out, size_t outsz); /* defined near default_grid_handle_key() - needed earlier by dispatch()'s own CSVH_GRIDCOMMIT-style handlers */
 static void history_path(char *out, size_t outsz);
@@ -4338,6 +4342,7 @@ static void dock_relay_focus_code(int code) {
     if (hf) { fprintf(hf, "%d\n", code); fclose(hf); }
 }
 static void dispatch(const char *action);      /* defined further down */
+static void kh_confirm_answer(int yes);       /* defined after dispatch_no_quit */
 static int click_focus_then_activate(Elem *hit) {
     if (!hit) return 0;
     /* a nav-zero cell (the bar's plus-phone cell) follows the STANDARD two-step (owner 2026-11-16: it fired at once and did not move nav): the first click moves focus to it (like typing 0), a click while it is focused runs it */
@@ -11212,7 +11217,7 @@ static void dispatch(const char *action) {
         if (g_window && elem_has_class(g_window, "no-close")) return;
         /* opt-in (window class confirm-close): ask first (JB 2026-12-30: "sure? just in case") */
         if (g_window && elem_has_class(g_window, "confirm-close") && !g_confirm_action[0]) {
-            snprintf(g_confirm_text, sizeof(g_confirm_text), "Sure? Click X again to close.");
+            snprintf(g_confirm_text, sizeof(g_confirm_text), "Sure you want to close?");
             snprintf(g_confirm_action, sizeof(g_confirm_action), "CLOSE_NOW");
             redraw(); return;
         }
@@ -11395,6 +11400,15 @@ static void dispatch_no_quit(const char *action) {
     snprintf(cmd, sizeof(cmd), "%s '%s' '%s' >/dev/null 2>&1 &", action, g_package_dir, g_house_root);
     int rc = system(cmd);
     (void)rc;
+}
+
+static void kh_confirm_answer(int yes) {
+    char act[sizeof(g_confirm_action)];
+    snprintf(act, sizeof(act), "%s", g_confirm_action);
+    g_confirm_action[0] = 0; g_confirm_text[0] = 0; g_confirm_sel = 1;
+    if (yes && !strcmp(act, "CLOSE_NOW")) { g_quit = 1; return; }
+    if (yes) dispatch_no_quit(act);
+    redraw();
 }
 
 /* REAL, ported verbatim from taskbar-settings' own real apply_theme()
@@ -13023,7 +13037,7 @@ static void kh_write_ascii_frame(void) {
                 g_children_dropped, MAX_CHILDREN);
     if (g_current_page[0]) fprintf(ms, "--- page: %s ---\n", g_current_page);
     dock_ascii_walk(ms, g_window, 0);
-    if (g_confirm_action[0]) fprintf(ms, "[CONFIRM] %s  -- Enter/y = yes, any other key = no\n", g_confirm_text);
+    if (g_confirm_action[0]) fprintf(ms, "[CONFIRM] %s  [%s]1. Yes  [%s]2. No\n", g_confirm_text, g_confirm_sel == 0 ? ">" : " ", g_confirm_sel == 1 ? ">" : " ");
     /* FIND IN PAGE (2026-10-12): mirrored like the confirm popup, so an
      * agent (and the suite) can read the find's live state out of the
      * same text file it already reads - no X11 pixel-peeping needed to
@@ -13675,12 +13689,18 @@ static void redraw_body(void) {
         }
     }
     if (g_confirm_action[0] && xftdraw_buf && font_ui) {   /* confirm popup: centred box over everything, themed */
-        int bw = g_win_w - 40 < 460 ? g_win_w - 40 : 460, bh = 78, bx = (g_win_w - bw) / 2, by = (g_win_h - bh) / 2;
+        int bx, by, bw, bh; kh_confirm_box(g_win_w, g_win_h, &bx, &by, &bw, &bh);
         XftColor tcol = xft_color("#ffffff"), hcol = xft_color(g_theme_fg[0] ? g_theme_fg : "#8fb4e0");
         XSetForeground(dpy, gc, alloc_pixel("#1b1b1b")); XFillRectangle(dpy, buf, gc, bx, by, (unsigned)bw, (unsigned)bh);
         XSetForeground(dpy, gc, alloc_pixel(g_theme_fg[0] ? g_theme_fg : "#8fb4e0")); XDrawRectangle(dpy, buf, gc, bx, by, (unsigned)bw, (unsigned)bh);
         XftDrawStringUtf8(xftdraw_buf, &tcol, font_ui, bx + 14, by + 30, (const FcChar8 *)g_confirm_text, (int)strlen(g_confirm_text));
-        XftDrawStringUtf8(xftdraw_buf, &hcol, font_ui, bx + 14, by + 58, (const FcChar8 *)"Enter / y = yes      any other key = no", 38);
+        for (int i = 0; i < 2; i++) {   /* two nav items, like any other control: number + Enter, arrows, or the mouse */
+            char lab[40]; int n = snprintf(lab, sizeof lab, "[%s]%d. %s", g_confirm_sel == i ? ">" : " ", i + 1, i ? "No" : "Yes");
+            int x = bx + 14 + i * 150;
+            XSetForeground(dpy, gc, alloc_pixel(g_confirm_sel == i ? "#2d4a66" : "#2a2a2a")); XFillRectangle(dpy, buf, gc, x, by + 46, 136, 32);
+            XSetForeground(dpy, gc, alloc_pixel(g_confirm_sel == i ? "#4fc3f7" : "#555555")); XDrawRectangle(dpy, buf, gc, x, by + 46, 136, 32);
+            XftDrawStringUtf8(xftdraw_buf, g_confirm_sel == i ? &tcol : &hcol, font_ui, x + 10, by + 68, (const FcChar8 *)lab, n);
+        }
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &tcol); XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &hcol);
     }
     g_chrome_bottom = (g_window && !window_is_dock() && elem_has_class(g_window, "chrome-bottom")) ? 1 : 0; g_chrome_px = CHROME_H;
@@ -14007,13 +14027,14 @@ static void handle_key(KeySym ks, char ch) {
      * grids, arrows, Enter, Esc) all void uniformly - an armed dot
      * never survives past the key that follows it. */
     if (!(ch >= '0' && ch <= '9') && ch != '.') g_seg_dot_armed = 0;
-    if (g_confirm_action[0]) {   /* a confirm popup is up: it eats the next key. Enter / y = yes, anything else = no. */
-        char act[sizeof(g_confirm_action)];
-        int yes = (ks == XK_Return || ks == XK_KP_Enter || ch == 13 || ch == 'y' || ch == 'Y');
-        snprintf(act, sizeof(act), "%s", g_confirm_action);
-        g_confirm_action[0] = 0; g_confirm_text[0] = 0;
-        if (yes && !strcmp(act, "CLOSE_NOW")) { g_quit = 1; return; }
-        if (yes) dispatch_no_quit(act);
+    if (g_confirm_action[0]) {   /* a confirm popup is up: 1 / 2 and arrows move, Enter activates, y = yes, n or Esc = no */
+        if (ch == '1' || ch == '2') g_confirm_sel = ch - '1';
+        else if (ks == XK_Left || ks == XK_Up) g_confirm_sel = 0;
+        else if (ks == XK_Right || ks == XK_Down) g_confirm_sel = 1;
+        else if (ks == XK_Tab || ch == 9) g_confirm_sel = !g_confirm_sel;
+        else if (ks == XK_Return || ks == XK_KP_Enter || ch == 13) { kh_confirm_answer(g_confirm_sel == 0); return; }
+        else if (ch == 'y' || ch == 'Y') { kh_confirm_answer(1); return; }
+        else if (ch == 'n' || ch == 'N' || ks == XK_Escape || ch == 27) { kh_confirm_answer(0); return; }
         redraw();
         return;
     }
@@ -16582,12 +16603,19 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
         dispatch("CLOSE");   /* the same question for Alt+F4 and the desktop's close */
         return;
     }
-    /* the close question answers to the mouse: X again = yes, any other click = no */
-    if (ev->type == ButtonPress && ev->xbutton.button == Button1 && !strcmp(g_confirm_action, "CLOSE_NOW")) {
-        Elem *x = g_default_close_elem;
-        int on_x = x && ev->xbutton.x >= x->x && ev->xbutton.x < x->x + x->w && ev->xbutton.y >= x->y && ev->xbutton.y < x->y + x->h;
-        g_confirm_action[0] = 0; g_confirm_text[0] = 0;
-        if (on_x) g_quit = 1; else redraw();
+    /* a confirm popup answers to the mouse by the house click setting: a button (2-click: focus, then activate); the X again = yes on a close question; anywhere else = no */
+    if (ev->type == ButtonPress && ev->xbutton.button == Button1 && g_confirm_action[0]) {
+        int bx, by, bw, bh; kh_confirm_box(g_win_w, g_win_h, &bx, &by, &bw, &bh);
+        for (int i = 0; i < 2; i++) {
+            int x = bx + 14 + i * 150;
+            if (ev->xbutton.x >= x && ev->xbutton.x < x + 136 && ev->xbutton.y >= by + 46 && ev->xbutton.y < by + 78) {
+                if (g_click_two_step && g_confirm_sel != i) { g_confirm_sel = i; redraw(); } else kh_confirm_answer(i == 0);
+                return;
+            }
+        }
+        Elem *cx = g_default_close_elem;
+        int on_x = cx && ev->xbutton.x >= cx->x && ev->xbutton.x < cx->x + cx->w && ev->xbutton.y >= cx->y && ev->xbutton.y < cx->y + cx->h;
+        kh_confirm_answer(on_x && !strcmp(g_confirm_action, "CLOSE_NOW"));
         return;
     }
     /* REAL FIX 2026-08-29 - in-process rmmv armed-brush click capture,
