@@ -267,13 +267,22 @@ static int reveal(const char *which) {
         return 0; }
     fclose(f); return 1;
 }
+/* JB 2026-12-31: "thinking @jb ..." while someone is working on a reply, like "is typing". <data>/thinking/<name> holds the epoch they
+ * picked the line up; it stops showing when that name speaks, or after ten minutes (a dead worker must not look busy for ever). */
+static void thinkers(char *out, size_t cap) {
+    char d[PL + 16], p[PL + 300]; snprintf(d, sizeof d, "%s/thinking", g_data); out[0] = 0; DIR *dp = opendir(d); if (!dp) return; struct dirent *e;
+    while ((e = readdir(dp))) { if (e->d_name[0] == '.') continue; snprintf(p, sizeof p, "%s/%s", d, e->d_name); FILE *f = fopen(p, "r"); long at = 0; if (!f) continue;
+        if (fscanf(f, "%ld", &at) == 1 && time(NULL) - at < 600 && strlen(out) + 90 < cap) snprintf(out + strlen(out), cap - strlen(out), "%.60s:%ld ", e->d_name, at); fclose(f); }
+    closedir(dp);
+}
 /* the side panel's list and the chosen session's last 60 rows, as key=value lines for the window; long lines are cut at a space into rows of their own */
 static void chat(int live) {
     static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[2300]; static char rows[MAXR][2300]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
     long want = picked();
     snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st)) st.st_size = 0;
-    if (st.st_size == old && live == was && want == wsel) return;
-    old = st.st_size; was = live; wsel = want; f = fopen(p, "r");
+    char th[600], *tp; static char wth[600]; thinkers(th, sizeof th);
+    if (st.st_size == old && live == was && want == wsel && !strcmp(th, wth)) return;
+    old = st.st_size; was = live; wsel = want; snprintf(wth, sizeof wth, "%s", th); f = fopen(p, "r");
     while (f && fgets(l, sizeof l, f)) { char *a = strchr(l, '|'); if (!a || !strchr(a + 1, '|')) continue; if (n == MAXR) { memmove(rows, rows + 1, sizeof rows - sizeof rows[0]); n--; } snprintf(rows[n++], sizeof rows[0], "%s", l); }
     if (f) fclose(f);
     for (i = 0; i < n; i++) if (!i || atol(rows[i]) - atol(rows[i - 1]) > SESSION_GAP) start[ns++] = i;
@@ -326,6 +335,11 @@ static void chat(int live) {
             fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
             if (mine) fprintf(w, "msg_%d_class=%s\n", k++, alt ? "vc-white-b" : "vc-white"); else {   /* several in a row: white, tan, white */ fprintf(w, "msg_%d_class=%s", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); fprintf(w, "%s\n", alt ? "-b" : ""); } b += c; while (*b == ' ') b++; first = 0;
         }
+    }
+    for (tp = th; sel == ns - 1 && *tp; tp += strcspn(tp, " "), tp += *tp == ' ') {
+        char nm[64], tag[80]; long at; int spoke = 0; if (sscanf(tp, "%63[^:]:%ld", nm, &at) != 2) continue; snprintf(tag, sizeof tag, "|said-%s|", nm);
+        for (i = 0; i < n; i++) if (atol(rows[i]) >= at && strstr(rows[i], tag)) spoke = 1;
+        if (!spoke) { fprintf(w, "msg_%d_text=>>>    %s is thinking @jb ...\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\nmsg_%d_face=\nmsg_%d_ic=\n", k, nm, k, k, k, k, k); k++; }
     }
     if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k, k, k); k++; }
     else if (live && !ns) { fprintf(w, "msg_%d_text=>>>    ...\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, k, k, k); k++; }
