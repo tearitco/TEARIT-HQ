@@ -1,0 +1,12 @@
+# Behavior Bank entry for the harness `cursword_do` (hand-written 2026-12-30). Keywords and synonym weights are seeds; only WEIGHT is measured.
+BEHAVIOR | harness.cursword_do
+KIND | spoke
+KEYWORDS | cursword, command, order, voice, spoken, allow, refused, confirm
+SYNONYM | speech | 0.7
+SYNONYM | unlisted | 0.8
+SENTENCE | A spoken order to Cursword runs only a listed row (open halo-ez, run a named harness case); anything else is refused and a change waits for typing.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> cursword_do --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/cursword_do.pdl
+SOURCE | hand-authored 2026-12-30 (claude, Sonnet)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

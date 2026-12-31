@@ -33,15 +33,36 @@ SAYS | missing_haiku | Haiku is not installed here.
 SAYS | failed_hai    | Hai did not answer.
 SAYS | failed_haiku  | Haiku did not answer.
 SAYS | withheld      | I will not say that aloud.
+# what he says about an order (each {} is filled in)
+SAYS | no_command    | I have no command for that.
+SAYS | not_listed    | I know that, but it is not on my list to run.
+SAYS | typed         | That one changes things. To do it, type: cursword_op confirm {}
+SAYS | passed        | {} passed, {} checks.
+SAYS | failed        | {} failed, {} checks.
+SAYS | skipped       | {} was skipped.
+SAYS | unfinished    | {} did not finish.
+SAYS | no_case       | There is no test called {}.
+SAYS | no_harness    | The test harness is not built, so I cannot run {}.
+SAYS | halo_open     | halo-ez is open.
+SAYS | halo_stamped  | halo-ez is open with {}.
+SAYS | halo_nostamp  | halo-ez is open, but I could not stamp {}.
+SAYS | halo_failed   | halo-ez did not open.
+SAYS | halo_cleared  | halo-ez is cleared.
+SAYS | halo_closed   | halo-ez is not open.
+SAYS | no_halo       | halo-ez is not built.
 # WAIT | state | seconds after which that state falls back to idle
 WAIT | listening | 20
 WAIT | speaking  | 20
 WAIT | thinking  | 60
+WAIT | confirm   | 120
 # THROUGH | states that act on the same sentence at once, without waiting for the next one
 THROUGH | called
 THROUGH | thinking
 # LIMIT | model | most seconds it may take
 LIMIT | hai   | 10
 LIMIT | haiku | 30
+# LIMIT | open = seconds to see the halo-ez window answer; case = the most one harness case may take
+LIMIT | open  | 8
+LIMIT | case  | 300
 # ROLE | the only thing haiku is told besides the sentence it heard
 ROLE | You are Cursword, a sword that sits on a desktop and speaks when called by name. Answer with one short plain sentence, to be read aloud. You cannot see files, run anything or remember earlier talk; say so if asked. Never say an email address, a user name, a file path or the date of anyone's account, even if you were given one.

@@ -1,12 +1,14 @@
 /* cursword_op: Cursword as a finite state machine whose transitions are the commands of his event pages (events/called, one page per state).
  *   cursword_op hear              a sentence is waiting in <data>/cursword/heard: run the page of the current state (and of THROUGH states after it)
  *   cursword_op spoken            the listener finished playing the reply: the same, with the input "spoken"
+ *   cursword_op confirm <id>      typed at a terminal: run the row of commands.pdl that a spoken line asked for and may not run by itself
  *   cursword_op row <from> <heard> <to> <do>   ONE transition row; only the event pages call this. The first row of a page that holds wins.
  *   cursword_op use events|hai|haiku           switch the brain by hand
  *   cursword_op which | state | table          which brain; the current state; every row as FROM | heard | TO | action
  * <data> = $AVANTASY_DATA or ~/.local/share/house-listener (as before).
  * out: <data>/cursword/say = what to speak, absent = silence. <data>/cursword/ledger.txt is append-only; state and brain are DERIVED from it:
  *      epoch|state|from|to|heard-column|action   epoch|brain|name   epoch|called|name|reply (a fixed reply)   epoch|model|name|chars-or-fail
+ *      epoch|command|row id|how it ended     (never the words that were heard)
  * What was heard is never kept: the file is removed when read, the working copy (turn) is removed when the call ends, a model's reply is not logged.
  * Brains: events = the REPLY rows. hai = `hai_chat turn <data> <ledger> <sentence>` of the hai package, with a throwaway ledger.
  *         haiku = the claude CLI, model haiku, no tools, safe mode, in a fresh /tmp folder; we give it the ROLE row and the sentence on stdin. THE CLI ADDS ITS OWN: account email,
@@ -172,6 +174,233 @@ static void ask_model(const char *brain, const char *sentence) {
     char n[16]; snprintf(n, sizeof n, "%zu", strlen(out)); ledger("model|%s|%s", brain, n, "", ""); say(out);
 }
 
+/* ---- commands: "cursword, <do something>" -----------------------------------------------------------------------
+ * The allow list is commands.pdl (RUN rows). Speech only SELECTS a row: the program, its arguments and the case name come from the row, never from the sentence.
+ * Words are first turned into concepts by &.widgits/concept-bank/data/words/command_words.pdl (NODE + SYNONYM rows). A row is chosen when the sentence's words are
+ * exactly the row's words. The harness behavior bank may also name a listed test; the work-intent bank only says "I know that job"; neither can add to the list. */
+#define TOK 32
+typedef struct { char w[TOK][48]; int n, over; } Words;
+typedef struct { char id[48], cls[16], kind[16], target[64], words[200]; } Cmd;
+
+static int has(const Words *t, const char *w) { for (int i = 0; i < t->n; i++) if (!strcmp(t->w[i], w)) return 1; return 0; }
+/* the different words of s; over = there were more than TOK of them */
+static void split(const char *s, Words *t) {
+    static char c[HEARD * 2]; char *keep; snprintf(c, sizeof c, "%s", s); t->n = t->over = 0;
+    for (char *x = strtok_r(c, " ", &keep); x; x = strtok_r(NULL, " ", &keep)) {
+        if (has(t, x)) continue;
+        if (t->n == TOK || strlen(x) >= sizeof t->w[0]) { t->over = 1; continue; }
+        strcpy(t->w[t->n++], x);
+    }
+}
+/* every " from " in the " one spaced " string becomes " to " */
+static void swap(char *s, size_t cap, const char *from, const char *to) {
+    size_t fl = strlen(from), tl = strlen(to); char *at = s;
+    if (!strcmp(from, to)) return;
+    while ((at = strstr(at, from))) { if (strlen(s) - fl + tl + 1 > cap) return; memmove(at + tl, at + fl, strlen(at + fl) + 1); memcpy(at, to, tl); at += tl - 1; }
+}
+/* the concept bank's word nodes: every SYNONYM phrase is heard as its NODE name */
+static void concepts(char *s, size_t cap) {
+    char p[P], l[512], node[64] = "", from[200]; snprintf(p, sizeof p, "%s/&.widgits/concept-bank/data/words/command_words.pdl", HOUSE);
+    FILE *f = fopen(p, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) {
+        char *bar = strchr(l, '|'); if (l[0] == '#' || !bar) continue; *bar++ = 0; char *more = strchr(bar, '|'); if (more) *more = 0;
+        if (!strcmp(trim(l), "NODE")) words(trim(bar), node, sizeof node);
+        else if (!strcmp(trim(l), "SYNONYM") && node[0]) { words(trim(bar), from, sizeof from); if (strlen(from) > 2) swap(s, cap, from, node); }
+    }
+    fclose(f);
+}
+static FILE *cmd_rows(void) { char p[P]; snprintf(p, sizeof p, "%s/commands.pdl", APP); return fopen(p, "r"); }
+/* the words of every `KIND | ...` row of commands.pdl */
+static void cmd_list(const char *kind, Words *t) {
+    char all[2048] = " ", a[400]; FILE *f = cmd_rows();
+    if (f) { while (next_row(f, kind, a, sizeof a, NULL, 0)) { strncat(all, " ", sizeof all - strlen(all) - 1); strncat(all, a, sizeof all - strlen(all) - 1); } fclose(f); }
+    split(all, t);
+}
+static int next_cmd(FILE *f, Cmd *c) {
+    char l[1024];
+    while (fgets(l, sizeof l, f)) {
+        char *col[6], *s = l; int k = 0; if (l[0] == '#' || strncmp(l, "RUN", 3)) continue;
+        while (k < 6) { col[k++] = s; char *bar = strchr(s, '|'); if (!bar) break; *bar = 0; s = bar + 1; }
+        if (k < 6 || strcmp(trim(col[0]), "RUN")) continue;
+        snprintf(c->id, sizeof c->id, "%s", trim(col[1])); snprintf(c->cls, sizeof c->cls, "%s", trim(col[2])); snprintf(c->kind, sizeof c->kind, "%s", trim(col[3]));
+        snprintf(c->target, sizeof c->target, "%s", trim(col[4])); snprintf(c->words, sizeof c->words, "%s", trim(col[5]));
+        return 1;
+    }
+    return 0;
+}
+/* the row with this id, or (id NULL) the row whose words are exactly these words (order and repeats do not matter) */
+static int find_cmd(const Words *t, const char *id, Cmd *c) {
+    FILE *f = cmd_rows(); int got = 0; if (!f) return 0;
+    while (!got && next_cmd(f, c)) {
+        if (id) { got = !strcmp(c->id, id); continue; }
+        char w[260]; Words r; words(c->words, w, sizeof w); split(w, &r);
+        got = !t->over && r.n > 0 && r.n == t->n; for (int i = 0; got && i < r.n; i++) got = has(t, r.w[i]);
+    }
+    fclose(f); return got;
+}
+/* the words of the order in a sentence that STARTS with his name; 0 = it does not start with his name */
+static int command_words(const char *raw, Words *t) {
+    static char s[HEARD * 2], rest[HEARD * 2]; char a[200], want[260], v[400], w[420]; Words fill, drop, all; words(raw, s, sizeof s); t->n = t->over = 0;
+    value("FILLER", NULL, v, sizeof v); words(v, w, sizeof w); split(w, &fill);
+    char *at = s;
+    for (int more = 1; more; ) { more = 0; for (int i = 0; i < fill.n; i++) { size_t n = strlen(fill.w[i]); if (!strncmp(at + 1, fill.w[i], n) && at[n + 1] == ' ') { at += n + 1; more = 1; } } }
+    size_t named = 0; FILE *f = rows();
+    while (next_row(f, "CALL", a, sizeof a, NULL, 0)) { words(a, want, sizeof want); if (strlen(want) > 2 && !strncmp(at, want, strlen(want))) { named = strlen(want) - 1; break; } }
+    fclose(f); if (!named) return 0;
+    snprintf(rest, sizeof rest, "%s", at + named);
+    concepts(rest, sizeof rest);
+    split(rest, &all); cmd_list("DROP", &drop);
+    for (int i = 0; i < all.n; i++) if (!has(&fill, all.w[i]) && !has(&drop, all.w[i])) strcpy(t->w[t->n++], all.w[i]);
+    t->over = all.over;          /* words that did not fit were not read, so no row can be chosen */
+    return 1;
+}
+/* is it an order (and not talk for the brain)? its first word is a VERB of commands.pdl, or it is word for word a listed row */
+static int is_command(const char *raw) {
+    Words t, verbs; Cmd c; if (!command_words(raw, &t) || !t.n) return 0;
+    cmd_list("VERB", &verbs);
+    return has(&verbs, t.w[0]) || find_cmd(&t, NULL, &c);
+}
+/* a SAYS row with each {} filled, in order, by a and b */
+static void tell(const char *key, const char *a, const char *b) {
+    char t[400], o[600]; size_t n = 0; const char *arg = a; if (!value("SAYS", key, t, sizeof t)) return;
+    for (const char *p = t; *p && n + 1 < sizeof o; ) {
+        if (p[0] == '{' && p[1] == '}') { n += (size_t)snprintf(o + n, sizeof o - n, "%s", arg ? arg : ""); if (n >= sizeof o) n = sizeof o - 1; arg = b; p += 2; }
+        else o[n++] = *p++;
+    }
+    o[n] = 0; say(o);
+}
+/* a case or chip name from a row: letters, digits, _ and - only */
+static int plain_name(const char *s) { if (!*s || *s == '-') return 0; for (; *s; s++) if (!isalnum((unsigned char)*s) && *s != '_' && *s != '-') return 0; return 1; }
+static const char *run_case(const Cmd *c) {
+    char op[P], ver[P], dir[1100], cf[P], vp[P], out[4096], l[1024], res[512] = "", title[64];
+    snprintf(title, sizeof title, "%s", c->target); for (char *p = title; *p; p++) if (*p == '_') *p = ' ';
+    snprintf(dir, sizeof dir, "%s/&.widgits/_shared-lib/harness", HOUSE);
+    snprintf(op, sizeof op, "%s/ops/+x/harness_case_op.+x", dir); snprintf(ver, sizeof ver, "%s/ops/+x/harness_verdict_op.+x", dir);
+    if (!plain_name(c->target) || !runnable(op) || !runnable(ver)) { tell("no_harness", title, NULL); return "no-harness"; }
+    snprintf(cf, sizeof cf, "%s/cases/%s.pdl", dir, c->target);
+    FILE *f = fopen(cf, "r"); if (!f) { tell("no_case", title, NULL); return "no-case"; }
+    while (fgets(l, sizeof l, f)) { char *bar = strchr(l, '|'); if (!bar) continue; *bar = 0; if (!strcmp(trim(l), "RESULTS")) { snprintf(res, sizeof res, "%s", trim(bar + 1)); break; } }
+    fclose(f);
+    if (!res[0]) { tell("no_case", title, NULL); return "no-case"; }
+    snprintf(vp, sizeof vp, "%s/cases/%s.verdict.txt", dir, res); remove(vp);      /* never read the verdict of an older run */
+    { char rd[P]; snprintf(rd, sizeof rd, "%s/results", dir); mkdir(rd, 0755); }              /* a fresh clone has no results folder */
+    char *run[] = { op, cf, NULL }, *judge[] = { ver, cf, NULL };
+    run_model(run, "", dir, number("LIMIT", "case", 300), out, sizeof out);   /* its exit code says nothing about PASS: the verdict file does */
+    run_model(judge, "", dir, 30, out, sizeof out);
+    int pass = 0, fail = 0; char verdict[16] = "";
+    if ((f = fopen(vp, "r"))) { if (fgets(l, sizeof l, f) && sscanf(l, "VERDICT|%15[A-Z]|passed=%d|failed=%d", verdict, &pass, &fail) < 1) verdict[0] = 0; fclose(f); }
+    char count[48];
+    if (!strcmp(verdict, "PASS") && pass > 0 && !fail) { snprintf(count, sizeof count, "%d", pass); tell("passed", title, count); return "pass"; }
+    if (!strcmp(verdict, "FAIL")) { snprintf(count, sizeof count, "%d of %d", fail, pass + fail); tell("failed", title, count); return "fail"; }
+    if (!strcmp(verdict, "SKIP")) { tell("skipped", title, NULL); return "skip"; }
+    tell("unfinished", title, NULL); return "unfinished";
+}
+static int window_alive(const char *pkg) {
+    char p[P]; long pid = 0; snprintf(p, sizeof p, "%s/state/renderer.pid", pkg); FILE *f = fopen(p, "r"); if (!f) return 0;
+    if (fscanf(f, "%ld", &pid) != 1) pid = 0;
+    fclose(f); return pid > 1 && !kill((pid_t)pid, 0);
+}
+static int screen_has(const char *pkg, const char *want, int ms) {
+    char p[P]; static char b[16384]; snprintf(p, sizeof p, "%s/state/screen.txt", pkg);
+    for (int t = 0; t <= ms; t += 50) {
+        FILE *f = fopen(p, "r"); if (f) { size_t n = fread(b, 1, sizeof b - 1, f); b[n] = 0; fclose(f); if (strstr(b, want)) return 1; }
+        usleep(50000);
+    }
+    return 0;
+}
+static void halo_ctl(const char *bin, const char *pkg, const char *verb) {
+    char out[512]; char *a[] = { (char *)bin, "ctl", (char *)pkg, (char *)verb, NULL }; run_model(a, "", HOUSE, 5, out, sizeof out);
+}
+/* kind halo: open the window (if it is not open) and stamp the row's chip; kind halo_ctl: one verb to the open window */
+static const char *run_halo(const Cmd *c) {
+    char bin[P], pkg[1100], out[2048], cmd[96], want[96], p[P];
+    snprintf(bin, sizeof bin, "%s/@.apps/halo-ez/ops/+x/halo_ez.+x", HOUSE); snprintf(pkg, sizeof pkg, "%s/@.apps/halo-ez", HOUSE);
+    if (!runnable(bin)) { tell("no_halo", NULL, NULL); return "not-built"; }
+    int wait = number("LIMIT", "open", 8) * 1000;
+    if (!strcmp(c->kind, "halo_ctl")) {
+        if (strcmp(c->target, "CLEAR") || !window_alive(pkg)) { tell("halo_closed", NULL, NULL); return "closed"; }
+        halo_ctl(bin, pkg, "CLEAR");
+        if (!screen_has(pkg, "chip=empty", wait)) { tell("halo_closed", NULL, NULL); return "no-answer"; }
+        tell("halo_cleared", NULL, NULL); return "done";
+    }
+    if (!window_alive(pkg)) {
+        snprintf(p, sizeof p, "%s/state/screen.txt", pkg); remove(p);      /* so that a new screen proves the new window */
+        char *a[] = { bin, "open", HOUSE, NULL };
+        if (!run_model(a, "", HOUSE, 10, out, sizeof out)) { tell("halo_failed", NULL, NULL); return "did-not-open"; }
+    }
+    if (!screen_has(pkg, "chip=", wait) || !window_alive(pkg)) { tell("halo_failed", NULL, NULL); return "did-not-open"; }
+    if (!strcmp(c->target, "-")) { tell("halo_open", NULL, NULL); return "done"; }
+    if (!plain_name(c->target)) { tell("halo_nostamp", c->target, NULL); return "bad-row"; }
+    snprintf(cmd, sizeof cmd, "HAND %s", c->target); halo_ctl(bin, pkg, cmd); halo_ctl(bin, pkg, "STAMP");
+    snprintf(want, sizeof want, "chip=%s ", c->target);
+    if (!screen_has(pkg, want, wait)) { tell("halo_nostamp", c->target, NULL); return "no-stamp"; }
+    tell("halo_stamped", c->target, NULL); return "done";
+}
+/* may a spoken line run this row by itself? open/view windows and harness tests only; everything else (any other class or kind) waits for typing */
+static int spoken_ok(const Cmd *c) {
+    if (!strcmp(c->kind, "halo")) return !strcmp(c->cls, "open") || !strcmp(c->cls, "view");
+    return !strcmp(c->kind, "case") && !strcmp(c->cls, "test");
+}
+static void execute(const Cmd *c) {
+    const char *how;
+    if (!strcmp(c->kind, "case")) how = run_case(c);
+    else if (!strcmp(c->kind, "halo") || !strcmp(c->kind, "halo_ctl")) how = run_halo(c);
+    else { tell("no_command", NULL, NULL); how = "unknown-kind"; }
+    ledger("command|%s|%s", c->id, how, "", "");
+}
+/* the harness behavior bank may name a LISTED test from other words: every word after "run" must be in that entry, and it must be the only best hit.
+ * Returns 1 = c is that row, -1 = it names a test that is not listed, 0 = nothing */
+static int bank_test(const Words *t, Cmd *c) {
+    char op[P], bank[P], cwd[1100]; static char out[1 << 16]; char *a[TOK + 4]; int na = 0;
+    if (t->over || t->n < 2 || strcmp(t->w[0], "run")) return 0;
+    snprintf(cwd, sizeof cwd, "%s/&.widgits/_shared-lib/harness", HOUSE); snprintf(op, sizeof op, "%s/ops/+x/harness_bank_op.+x", cwd); snprintf(bank, sizeof bank, "%s/bank", cwd);
+    if (!runnable(op)) return 0;
+    a[na++] = op; a[na++] = "find"; a[na++] = bank; for (int i = 1; i < t->n; i++) a[na++] = (char *)t->w[i]; a[na] = NULL;
+    if (!run_model(a, "", cwd, 20, out, sizeof out)) return 0;
+    double s1 = 0, s2 = 0; char id1[128] = "", id2[128] = "";
+    if (sscanf(out, "%lf|%127[^|]", &s1, id1) != 2 || strncmp(id1, "harness.", 8)) return 0;
+    char *nl = strchr(out, '\n'); if (nl && sscanf(nl + 1, "%lf|%127[^|]", &s2, id2) == 2 && s1 - s2 < 1e-9) return 0;
+    for (int i = 1; i < t->n; i++) {
+        char *one[] = { op, "find", bank, (char *)t->w[i], NULL }; char key[160]; snprintf(key, sizeof key, "|%s|", id1);
+        if (!run_model(one, "", cwd, 20, out, sizeof out) || !strstr(out, key)) return 0;
+    }
+    FILE *f = cmd_rows(); int got = 0; if (!f) return 0;
+    while (!got && next_cmd(f, c)) got = !strcmp(c->kind, "case") && !strcmp(c->target, id1 + 8);
+    fclose(f); return got ? 1 : -1;
+}
+/* the work-intent bank, through tool_score_op: is this a job the house knows? It is only ever SAID, never run */
+static int known_job(const Words *t) {
+    char op[P], rules[P], bank[P], bop[P], cwd[1100]; static char out[1 << 16]; char *a[TOK + 8]; int na = 0;
+    snprintf(cwd, sizeof cwd, "%s/&.widgits", HOUSE);
+    snprintf(op, sizeof op, "%s/_shared-lib/ops/+x/tool_score_op.+x", cwd); snprintf(rules, sizeof rules, "%s/concept-bank/tool_rules.pdl", cwd);
+    snprintf(bank, sizeof bank, "%s/_shared-lib/harness/bank-work", cwd); snprintf(bop, sizeof bop, "%s/_shared-lib/harness/ops/+x/harness_bank_op.+x", cwd);
+    if (t->over || !t->n || !runnable(op) || !runnable(bop)) return 0;
+    a[na++] = op; a[na++] = rules; a[na++] = bank; for (int i = 0; i < t->n; i++) a[na++] = (char *)t->w[i]; a[na++] = "--bank-op"; a[na++] = bop; a[na] = NULL;
+    return run_model(a, "", cwd, 20, out, sizeof out) && strstr(out, "\nFIRE|");
+}
+static void do_command(const char *sentence) {
+    Words t, never; Cmd c; char p[1200];
+    if (!command_words(sentence, &t)) return;
+    cmd_list("NEVER", &never);
+    for (int i = 0; i < t.n; i++) if (has(&never, t.w[i])) { tell("no_command", NULL, NULL); ledger("command|%s|%s", "-", "refused", "", ""); return; }
+    int got = find_cmd(&t, NULL, &c); if (!got) got = bank_test(&t, &c);
+    if (got == 1 && spoken_ok(&c)) execute(&c);
+    else if (got == 1) {
+        snprintf(p, sizeof p, "%s/pending", DIR_); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s %ld\n", c.id, (long)time(NULL)); fclose(f); }
+        tell("typed", c.id, NULL); ledger("command|%s|%s", c.id, "needs-typing", "", "");
+    }
+    else { int job = got == -1 || known_job(&t); tell(job ? "not_listed" : "no_command", NULL, NULL); ledger("command|%s|%s", "-", job ? "not-listed" : "no-match", "", ""); }
+}
+/* `cursword_op confirm <id>`, typed at a terminal: runs the row a spoken line asked for, within WAIT | confirm seconds */
+static int confirm(const char *id) {
+    Cmd c; char p[1200], want[64] = ""; long at = 0;
+    if (!isatty(0)) { fprintf(stderr, "cursword_op: confirm has to be typed at a terminal\n"); return 2; }
+    snprintf(p, sizeof p, "%s/pending", DIR_); FILE *f = fopen(p, "r");
+    if (f) { if (fscanf(f, "%63s %ld", want, &at) != 2) want[0] = 0; fclose(f); }
+    if (strcmp(want, id) || time(NULL) - at > number("WAIT", "confirm", 120) || !find_cmd(NULL, id, &c)) { fprintf(stderr, "cursword_op: nothing called %s is waiting\n", id); return 2; }
+    remove(p); remove(SAY); execute(&c); return 0;
+}
+
 /* ---- the input and its facts ---------------------------------------------------------------------------------- */
 /* facts of a sentence: named|unnamed, bare|more, first, use_events|use_hai|use_haiku|which */
 static void facts(const char *raw, char *out, size_t cap, char *name, size_t nn) {
@@ -191,6 +420,7 @@ static void facts(const char *raw, char *out, size_t cap, char *name, size_t nn)
     const char *s = heard; char w[260];
     for (int more = 1; more; ) { more = 0; for (char *t = fw, *e; *t; t = e) { while (*t == ' ') t++; e = t; while (*e && *e != ' ') e++; if (e == t) break; snprintf(w, sizeof w, " %.*s ", (int)(e - t), t); if (!strncmp(s, w, strlen(w))) { s += strlen(w) - 1; more = 1; } } }
     f = rows(); while (next_row(f, "CALL", a, sizeof a, NULL, 0)) { words(a, want, sizeof want); if (strlen(want) > 2 && !strncmp(s, want, strlen(want))) { strncat(out, "first ", cap - strlen(out) - 1); break; } } fclose(f);
+    if (is_command(raw)) strncat(out, "command ", cap - strlen(out) - 1);
     f = rows();
     while (next_row(f, "PHRASE", a, sizeof a, b, sizeof b)) { words(b, want, sizeof want); if (!strcmp(rest, want)) { strncat(out, a, cap - strlen(out) - 2); strcat(out, " "); break; } }
     fclose(f);
@@ -219,6 +449,7 @@ static void row(const char *from, const char *heard, const char *to, const char 
     if (!strcmp(act, "greet")) fixed_reply(name);
     else if (!strcmp(act, "answer")) { if (strcmp(brain, "events")) ask_model(brain, sentence); else fixed_reply(name); }
     else if (!strcmp(act, "which")) says(brain);
+    else if (!strcmp(act, "do")) { do_command(sentence); ledger("state|%s|%s|%s|%s", to, to, "done", act); }   /* a test takes long: the wait of this state starts again now */
     else if (!strncmp(act, "brain_", 6)) {
         const char *b = act + 6; char bin[P], key[40];
         if (strcmp(b, "events") && !model_bin(b, bin, sizeof bin)) { snprintf(key, sizeof key, "missing_%s", b); says(key); }
@@ -290,6 +521,7 @@ int main(int argc, char **argv) {
         if (strcmp(argv[2], "events") && !model_bin(argv[2], bin, sizeof bin)) { snprintf(key, sizeof key, "missing_%s", argv[2]); says(key); return 2; }
         ledger("brain|%s", argv[2], "", "", ""); says(argv[2]); return 0;
     }
+    if (!strcmp(v, "confirm")) return argc == 3 ? confirm(argv[2]) : 2;
     if (!strcmp(v, "spoken")) { remove(SAY); drive(" anything spoken ", "", ""); return 0; }
     if (strcmp(v, "hear")) return 2;
     remove(SAY);                                                          /* never leave an old reply to be spoken twice */

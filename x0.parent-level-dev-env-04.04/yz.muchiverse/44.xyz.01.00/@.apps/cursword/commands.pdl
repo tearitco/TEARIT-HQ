@@ -1,0 +1,25 @@
+# commands.pdl - the ALLOW LIST of what Cursword may run when told. Edit and save; nothing to rebuild. A sentence that is not here does nothing.
+# RUN | id | class | kind | target | words
+#   class: open, view, test = a spoken line may run it.  change (or anything else) = only after typing `cursword_op confirm <id>` at a terminal.
+#   kind : halo (open the halo-ez window; target = a chip id of halo-ez/chips.pdl to stamp, - for none)   halo_ctl (target CLEAR)   case (target = a harness case name)
+#   words: ALL of these and no others, after DROP and FILLER words are removed and synonyms are turned into concepts (concept-bank/data/words/command_words.pdl)
+RUN | halo         | view   | halo     | -             | open halo ez
+RUN | halo_and     | view   | halo     | and           | open halo ez and
+RUN | halo_xor     | view   | halo     | xor           | open halo ez xor
+RUN | halo_dlatch  | view   | halo     | dlatch        | open halo ez dlatch
+RUN | halo_short       | view   | halo     | -             | open halo
+RUN | halo_xor_short   | view   | halo     | xor           | open xor
+RUN | halo_dlatch_short| view   | halo     | dlatch        | open d latch
+RUN | halo_saved       | view   | halo     | dlatch        | open real
+RUN | halo_saved_in    | view   | halo     | dlatch        | open real in ez
+RUN | test_latch   | test   | case     | nand_latch    | run nand latch
+RUN | test_logic   | test   | case     | nand_logic    | run nand logic
+RUN | test_sim     | test   | case     | halo_nand_sim | run halo nand sim
+RUN | test_halo    | test   | case     | halo_ez_win   | run halo ez window
+RUN | halo_clear   | change | halo_ctl | CLEAR         | clear halo ez
+# VERB | first words that make a sentence an order (anything else said to him is talk, for the brain)
+VERB | open run clear delete remove change publish buy pay send install save reset kill stop close write make commit push
+# DROP | words that carry no meaning inside an order
+DROP | the a an my me with on up it circuit saved loaded test tests harness case please can you could would now for
+# NEVER | a sentence with one of these runs nothing
+NEVER | not never no dont don t without except

@@ -1,0 +1,44 @@
+# command_words.pdl - concept nodes for the words of a spoken order (read by cursword_op). NODE = the concept's one word; each SYNONYM phrase is heard as it.
+# SYNONYM | phrase | weight (hand-seeded 2026-12-30, not measured; cursword_op reads the phrase only). A phrase is replaced in file order: longer ones first.
+NODE | open
+KIND | word
+SYNONYM | bring up | 0.9
+SYNONYM | pull up | 0.8
+SYNONYM | launch | 0.9
+SYNONYM | show | 0.7
+SYNONYM | load | 0.6
+NODE | run
+KIND | word
+SYNONYM | execute | 0.9
+SYNONYM | check | 0.6
+SYNONYM | test | 0.7
+NODE | clear
+KIND | word
+SYNONYM | wipe | 0.8
+SYNONYM | erase | 0.8
+NODE | halo
+KIND | word
+SYNONYM | hello | 0.4
+SYNONYM | hay low | 0.5
+SYNONYM | halos | 0.9
+SYNONYM | hallo | 0.5
+SYNONYM | hay lows | 0.4
+NODE | ez
+KIND | word
+SYNONYM | e z | 0.8
+SYNONYM | easy | 0.8
+NODE | halo ez
+KIND | word
+SYNONYM | haloez | 0.9
+NODE | xor
+KIND | word
+SYNONYM | exclusive or | 0.9
+SYNONYM | x or | 0.8
+SYNONYM | ex or | 0.6
+NODE | dlatch
+KIND | word
+SYNONYM | d latch | 0.9
+SYNONYM | dee latch | 0.6
+NODE | nand
+KIND | word
+SYNONYM | nan | 0.4

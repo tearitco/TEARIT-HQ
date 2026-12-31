@@ -1,0 +1,167 @@
+# cursword_do: "cursword, <do something>". A sentence goes through the event pages to the allow list (commands.pdl); only listed rows run; halo-ez is opened by the real halo_ez and
+# nand_sim with a stub where the renderer stands (no window, so the window itself is NOT proven), a listed harness case is run and said pass or fail, anything else is refused.
+RESULTS | ../results/cursword_do.txt
+CASE    | do
+SCRATCH |
+MKDIR   | xyzfs
+MKDIR   | data/cursword
+MKDIR   | @.apps/cursword/ops/+x
+MKDIR   | @.apps/halo-ez/ops/+x
+MKDIR   | @.apps/nand-logic/ops/+x
+MKDIR   | 101.mutaclsym_t/system
+MKDIR   | _.monads/_.livedesk-taskbar/ops/+x
+MKDIR   | _.monads/_.cursword/entities/cursword
+MKDIR   | &.widgits/_shared-lib/ops/+x
+MKDIR   | &.widgits/_shared-lib/harness/ops/+x
+MKDIR   | &.widgits/_shared-lib/harness/cases
+MKDIR   | &.widgits/_shared-lib/harness/results
+MKDIR   | &.widgits/_shared-lib/harness/bank
+MKDIR   | &.widgits/concept-bank/data/words
+COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
+COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
+COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
+COPY    | @.apps/cursword/commands.pdl | @.apps/cursword/commands.pdl
+COPYDIR | @.apps/cursword/events | @.apps/cursword/events
+COPY    | &.widgits/concept-bank/data/words/command_words.pdl | &.widgits/concept-bank/data/words/command_words.pdl
+COPY    | &.widgits/concept-bank/tool_rules.pdl | &.widgits/concept-bank/tool_rules.pdl
+COPY    | @.apps/halo-ez/chips.pdl | @.apps/halo-ez/chips.pdl
+COPY    | @.apps/halo-ez/halo-ez.xhtpm | @.apps/halo-ez/halo-ez.xhtpm
+COPY    | _.monads/_.cursword/entities/cursword/sprite.csv | _.monads/_.cursword/entities/cursword/sprite.csv
+COPYDIR | @.apps/nand-logic/netlists | @.apps/nand-logic/netlists
+COPYDIR | &.widgits/_shared-lib/harness/bank-work | &.widgits/_shared-lib/harness/bank-work
+COPY    | &.widgits/_shared-lib/harness/cases/nand_latch.pdl | &.widgits/_shared-lib/harness/cases/nand_latch.pdl
+COPY    | &.widgits/_shared-lib/harness/bank/nand_latch.behavior.pdl | &.widgits/_shared-lib/harness/bank/nand_latch.behavior.pdl
+COPY    | @.apps/nand-logic/ops/nand_sim.c | @.apps/nand-logic/ops/nand_sim.c
+COPY    | @.apps/nand-logic/ops/tape_to_netlist.c | @.apps/nand-logic/ops/tape_to_netlist.c
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
+EXPECT_EXIT | 0 | builds-strict
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | @.apps/halo-ez/ops/+x/halo_ez.+x | $HOUSE/@.apps/halo-ez/ops/halo_ez.c
+EXPECT_EXIT | 0 | halo-ez-builds
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | @.apps/nand-logic/ops/+x/nand_sim.+x | @.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | nand-sim-builds
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | &.widgits/_shared-lib/harness/ops/+x/harness_case_op.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/harness_case_op.c
+EXPECT_EXIT | 0 | case-op-builds
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | &.widgits/_shared-lib/harness/ops/+x/harness_verdict_op.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/harness_verdict_op.c
+EXPECT_EXIT | 0 | verdict-op-builds
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | &.widgits/_shared-lib/harness/ops/+x/harness_bank_op.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/harness_bank_op.c
+EXPECT_EXIT | 0 | bank-op-builds
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | &.widgits/_shared-lib/ops/+x/tool_score_op.+x | $HOUSE/&.widgits/_shared-lib/ops/tool_score_op.c
+EXPECT_EXIT | 0 | tool-score-op-builds
+ENV     | AVANTASY_DATA | $T/data
+# a listed test that fails, and a test the house bank knows but the list does not
+WRITE   | &.widgits/_shared-lib/harness/cases/scratch_fail.pdl | RESULTS \p ../results/scratch_fail.txt\nCASE \p x\nSCRATCH\nWRITE \p a \p one\nEXPECT_FILE \p a \p one \p right\nEXPECT_FILE \p a \p two \p wrong-on-purpose\nCLEAN\n
+WRITE   | &.widgits/_shared-lib/harness/cases/zebra_probe.pdl | RESULTS \p ../results/zebra_probe.txt\nCASE \p x\nRUN \p touch \p $T/ran_unlisted\n
+WRITE   | &.widgits/_shared-lib/harness/bank/zebra_probe.behavior.pdl | BEHAVIOR \p harness.zebra_probe\nKEYWORDS \p zebra, probe\nWEIGHT \p 0.5000\n
+APPEND  | @.apps/cursword/commands.pdl | RUN \p test_bad \p test \p case \p scratch_fail \p run scratch fail\n
+# --- refused: not listed, and speech never becomes a command ---
+WRITE   | data/cursword/heard | cursword open the pod bay doors
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | an-unlisted-command-is-refused
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword open halo ez; touch $T/owned
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | a-listed-command-with-more-words-is-refused
+EXPECT_NOFILE | owned | speech-never-reaches-a-shell
+EXPECT_NOFILE | @.apps/halo-ez/state/renderer.pid | a-refused-line-opens-nothing
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword delete halo ez
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | an-unlisted-delete-is-refused
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword run zebra probe
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I know that, but it is not on my list to run. | the-harness-bank-knows-an-unlisted-test-and-it-is-refused
+EXPECT_NOFILE | ran_unlisted | the-unlisted-test-did-not-run
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword commit scoped
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I know that, but it is not on my list to run. | the-work-intent-bank-knows-a-job-and-it-is-not-run
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- halo-ez: no renderer is said, then opened and stamped ---
+WRITE   | data/cursword/heard | cursword open halo ez
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | halo-ez did not open. | no-renderer-is-not-called-open
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | _.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $HOUSE/@.apps/cursword/test/stub_renderer.c
+EXPECT_EXIT | 0 | stub-renderer-builds
+WRITE   | data/cursword/heard | cursword open halo-ez
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | halo-ez is open. | open-halo-ez
+EXPECT_HAS | @.apps/halo-ez/state/screen.txt | chip=empty | the-window-backend-is-up-and-empty
+RUN     | cat | @.apps/halo-ez/state/renderer.pid
+CAPTURE | win
+EXPECT_ALIVE | $win | the-renderer-process-lives
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword open halo ez with the and circuit
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | halo-ez is open with and. | open-with-and
+EXPECT_HAS | @.apps/halo-ez/state/screen.txt | chip=and cursor | and-is-stamped
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | Curse word, launch halo easy with the exclusive or circuit, please
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | halo-ez is open with xor. | synonyms-from-the-concept-bank-reach-xor
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword load halo ez with the saved d latch
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | halo-ez is open with dlatch. | open-with-d-latch
+EXPECT_HAS | @.apps/halo-ez/state/ledger.txt | STAMP \p dlatch | dlatch-stamp-is-in-the-window-ledger
+RUN     | cat | @.apps/halo-ez/state/renderer.pid
+EXPECT_OUT_IS | $win | the-open-window-was-reused
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- a change is only typed ---
+WRITE   | data/cursword/heard | cursword clear halo ez
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | That one changes things. To do it, type: cursword_op confirm halo_clear | a-change-is-not-run-from-speech
+SLEEP   | 500
+EXPECT_LACKS | @.apps/halo-ez/state/ledger.txt | CLEAR | nothing-was-cleared
+RUN     | bash | -c | @.apps/cursword/ops/+x/cursword_op.+x confirm halo_clear < /dev/null
+EXPECT_EXIT | 2 | confirm-without-a-terminal-is-refused
+RUN     | script | -qec | @.apps/cursword/ops/+x/cursword_op.+x confirm test_latch | /dev/null
+EXPECT_OUT | nothing called test_latch is waiting | only-the-asked-row-can-be-confirmed
+EXPECT_LACKS | @.apps/halo-ez/state/ledger.txt | CLEAR | still-not-cleared
+RUN     | script | -qec | @.apps/cursword/ops/+x/cursword_op.+x confirm halo_clear | /dev/null
+EXPECT_OUT | halo-ez is cleared. | a-typed-confirm-runs-it
+EXPECT_HAS | @.apps/halo-ez/state/ledger.txt | CLEAR | the-window-was-cleared
+RUN     | script | -qec | @.apps/cursword/ops/+x/cursword_op.+x confirm halo_clear | /dev/null
+EXPECT_OUT | nothing called halo_clear is waiting | a-confirm-is-used-once
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- harness cases: pass, fail, and a name the bank resolves ---
+WRITE   | data/cursword/heard | cursword run the nand latch test
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_HAS | data/cursword/say | nand latch passed, | a-listed-case-is-run-and-passes
+EXPECT_HAS | &.widgits/_shared-lib/harness/results/nand_latch.txt | VERDICT\pPASS | its-verdict-file-says-so
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | speaking | still-speaking-after-a-long-test
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword test scratch fail
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | scratch fail failed, 1 of 2 checks. | a-failing-case-is-said-to-fail
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | rm | &.widgits/_shared-lib/harness/results/nand_latch.txt
+WRITE   | data/cursword/heard | cursword run the gated latch
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_HAS | data/cursword/say | nand latch passed, | the-harness-bank-names-the-listed-case
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- negations, talk, and what is kept ---
+# the bank path takes words a row does not list, so a "not" that the bank entry happens to contain has to be stopped by the NEVER row
+APPEND  | &.widgits/_shared-lib/harness/bank/nand_latch.behavior.pdl | SENTENCE \p this latch does not forget\n
+RUN     | rm | &.widgits/_shared-lib/harness/results/nand_latch.txt
+WRITE   | data/cursword/heard | cursword run the latch not
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | a-not-is-never-run-through-the-bank
+EXPECT_NOFILE | &.widgits/_shared-lib/harness/results/nand_latch.txt | the-negated-test-did-not-run
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword open halo ez not now
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | a-negation-runs-nothing
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | the robot said open halo ez to cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_LACKS | data/cursword/say | halo | talk-that-only-mentions-him-is-not-an-order
+EXPECT_HAS | data/cursword/ledger.txt | command\phalo_dlatch\pdone | the-ledger-names-the-row
+EXPECT_LACKS | data/cursword/ledger.txt | pod bay | the-ledger-keeps-no-speech
+RUN     | @.apps/halo-ez/ops/+x/halo_ez.+x | ctl | $T/@.apps/halo-ez | QUIT
+SLEEP   | 1500
+EXPECT_DEAD | $win | quit-ends-the-stub-window
+CLEAN   |
