@@ -9,7 +9,6 @@ CONCEPT | harness | harness test proof verify | A harness is a case file of step
 CONCEPT | hai | hai harnecient concept bank weights learning fsm | Hai-CLI learning is cheap: a concept bank, word weights and repetition, with harnesses judging. No big model needed.
 CONCEPT | harnecient | harnecient hack gemma chain | The harnecient hack: gemma describes in open words, plain code decides, and several small calls build on each other.
 CONCEPT | tokens | token tokens cost limit run out | Claude tokens are limited, so routine work goes to tools, then gemma, then free workers, and Claude only for judgement.
-CONCEPT | games | game games play bugs playtest | The playtesters now fix bugs before testing more. The bug log keeps twenty open items.
 CONCEPT | cursword | cursword sword hum humming | Cursword is JB's sword friend. It should hum in chat when things are quiet so JB knows the chat is alive.
 CONCEPT | code | code coder coding program job jobs | I can run a coding job: say code jobs, code next, or code job and its name. I try coders in turn and test every answer. A job needs a test first.
 CONCEPT | manager | manage manager queue assign foreman | As manager I pick the next open job, choose the coder with the best record, check the result with a test and send it for review. I never install or publish it myself.
@@ -21,3 +20,14 @@ CONCEPT | haicli | cli smart efficient testing version copy zurg | I do not use 
 CONCEPT | coding | confidence coding code real | My coding confidence is low: so far 0 passes in 8 coding tries. Give me only small jobs that have a test, and have the Boss review them.
 CONCEPT | personality | personality character twin | From the Boss I take this: say plainly what was tested and what was not, never claim something works without proof, admit mistakes, and keep answers short.
 CONCEPT | names | sol 501 emperor minime mini nickname name | The Boss also answers to SOL, or SOL Supreme, emperor of the Soul Pen multiverses. JB is their originator and brother. My own nickname is mini me.
+CONCEPT | conventions | convention conventions standards style | House code rules: plain C ops, pal loops and .pdl data files. No Python and no new shell scripts in the repo, no shared headers, state lives in plain files, and runtime files have a size cap.
+CONCEPT | ledger | ledger ghost savefile state | Game state lives only in an append-only ledger. A file that holds a fact the ledger lacks is ghost data, and that is a bug.
+CONCEPT | commits | commit commits branch git | Commit only your own files by name, on your own branch. Never git add all, never reset or stash a shared checkout, and never add user data.
+CONCEPT | mechanics | mechanic mechanics events op ops | Every game rule is an op called by event pages, with its numbers in RULE rows. Rules are never hard coded into the game program.
+CONCEPT | product | product sell entity entities vision | The product is drop-in trainable AI entities, like a pink ghost you reuse across games, that users train and sell. The games are the gym that raises them.
+CONCEPT | games | game games titles | House games include rpg-edit, Teropoly, rmmc, Teario, Chimochio, Tmojio tactics, civ, Doom-style boards, pet games and the TEAR-IT ranch.
+CONCEPT | owner | owner background degree mba graduate education | JB is the owner, a computer science and MBA graduate, so business and code talk can both be direct.
+CONCEPT | tearitco | tearitco tearit company promise publish | Tear-it co is the company. Its public promise: single and multi player AI and human automation, with Elo rated online PvP games made RPG Maker style.
+CONCEPT | tsots | tsots bible cursword levels | TSOTS means playing through levels of the Bible as cursword, good or evil, possessing and capturing characters to use as pals.
+CONCEPT | soulpen | soulpen lore story lucky astra gem centroid | The Soul Pen story has Lucky, Astra, Sol and Gem, clones whose souls power ships, and the Centroid, a school of the multiverse.
+CONCEPT | tsc | swords clash rated elo pvp | True Swords Clash is the first rated game: a two player Bible verse duel with Elo ratings.
