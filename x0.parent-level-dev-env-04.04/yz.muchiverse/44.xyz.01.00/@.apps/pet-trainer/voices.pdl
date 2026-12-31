@@ -121,7 +121,7 @@ FX | greybeard-german |  | accent=german
 KMAP | boss-voice | am_puck | en-us
 FX | boss-voice | say | formant=0.5 pitch=-7
 # OZ, the second Boss (JB 2026-12-31): halfway between Boss and Lucky in depth, a room echo and a light flange
-KMAP | oz-voice | bm_george | en-gb
-FX | oz-voice | say | formant=-0.5 pitch=-1 comb_ms=18 comb_fb=0.5 sweep_hz=0.5 sweep_ms=3 warm=3
+KMAP | oz-voice | am_puck | en-us
+FX | oz-voice | say | formant=-0.5 pitch=-3 comb_ms=18 comb_fb=0.5 sweep_hz=0.5 sweep_ms=3 warm=3
 # 2026-12-30 (JB): Cube speaks English with a Spanish-speaking (Mexican/Hispanic) lilt: the Kokoro Spanish voice reading English
 KMAP | cube-voice | em_alex | en-us
