@@ -334,7 +334,7 @@ static long long dsr_reserveroom(const Dsr *d, int i) { long long r = dsr_reserv
 
 static void dsr_corpreset(Dsr *d) {
     at_reset(d); d->n_cb = 0; memset(d->cb, 0, sizeof d->cb); memset(d->cbb, 0, sizeof d->cbb); memset(d->cbm, 0, sizeof d->cbm); memset(d->cg, 0, sizeof d->cg); memset(d->cgb, 0, sizeof d->cgb); memset(d->cgr, 0, sizeof d->cgr);
-    d->karma = d->rum_pend = 0; memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
+    d->karma = d->rum_pend = 0; memset(d->bkarma, 0, sizeof d->bkarma); memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
     for (int i = 0; i < DSR_MAX; i++) d->xdiv_at[i] = d->rs_at[i] = d->fire_at[i] = -100, d->s80[i] = -1; }
 /* once a month, after everybody has earned. Nothing here touches a game that has none of the rows above */
 static void dsr_corpmonth(Dsr *d) {

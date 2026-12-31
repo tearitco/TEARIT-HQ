@@ -332,3 +332,5 @@ Added 2026-12-30, rule 9 (new games): a rating is one of AAA, AA, A, BBB, BB, B,
 Added 2026-12-30, rule 10 (new games): the confirm windows of Buy, Sell, Sell Stock Short, Cover and the same for a company have no commission line, because the cost is in the price (`dsr_orders.h`: `or_open`, `or_tender`, `or_sell`, `or_short`, `or_cover`). What you see is what you pay or get. After a buy the market stands half way to your price; after a sale it is lower, and mostly comes back at once; after a forced sale it stays down, with one headline for each company sold.
 
 Added 2026-12-30, rule 11 (new games): Other Trans, Spread Rumors and Harassing Lawsuit keep their windows (`krum`, `krumy`, `ksuit`, `ksuitn`, `ksuity`); what follows a rumor comes with the month's end as headlines (`dirt_month` in `dsr_dirt.h`). A second rumor is refused until then, and a second suit against the same company until the first is over.
+
+Added 2026-12-30, rule 12 (new games): rumors and suits the computer players start come with the month's end as headlines, with no window of their own (`dirt_rivals` in `dsr_dirt.h`).

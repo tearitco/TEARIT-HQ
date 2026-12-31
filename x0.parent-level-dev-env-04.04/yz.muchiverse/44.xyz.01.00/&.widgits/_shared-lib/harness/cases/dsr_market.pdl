@@ -8054,7 +8054,7 @@ COPYDIR | &.hq-apps/dsr/companies | companies
 MKDIR   | state
 RUN     | $T/op | new | $T
 EXPECT_EXIT | 0 | a-new-game-starts
-EXPECT_HAS | state/ledger.txt | NEW\p200\p11 | under-rule-11
+EXPECT_HAS | state/ledger.txt | NEW\p200\p12 | under-rule-12
 
 # ---- company bonds that fall due (dsr_bonds.h, rule 5, 2026-12-30) ----
 CASE    | company-bonds-have-a-due-date-and-a-call-price
@@ -8645,3 +8645,296 @@ RUN | $T/op | rumor | $T
 RUN | $T/op | krum-KILN | $T
 RUN | $T/op | events | $T
 EXPECT_OUT | on Street rumors | as-it-was
+
+# ---- rule 12: what a computer player starts by itself (2026-12-30), ops/dsr_dirt.h
+CASE    | a-computer-player-starts-rumors-of-its-own
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 1000000\nPRICES | 12\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p-1\p1000000\p0\p2\n
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-19 | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-KILN | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | A rival answers with rumors about your NIMB: down 15%. | it-answers
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-MOSS | $T
+RUN | $T/op | ksuitn-2 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-7 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | A rival starts rumors about your NIMB: down 15%. | once-it-has-played-dirty
+CASE    | but-not-at-level-one
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 1000000\nPRICES | 12\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p-1\p1000000\p0\p1\n
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-19 | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-KILN | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | A rival answers with rumors about your NIMB: down 15%. | it-answers
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-MOSS | $T
+RUN | $T/op | ksuitn-2 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-7 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | A rival starts rumors | level-one-is-clean
+CASE    | nor-in-a-game-under-rule-11
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 1000000\nPRICES | 11\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p-1\p1000000\p0\p2\n
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-19 | $T
+RUN | $T/op | rumor | $T
+RUN | $T/op | krum-KILN | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | A rival answers with rumors about your NIMB: down 15%. | it-answers
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-MOSS | $T
+RUN | $T/op | ksuitn-2 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-7 | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | A rival starts rumors | as-it-was
+CASE    | a-computer-player-files-a-harassing-suit
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 1000000\nPRICES | 12\n
+APPEND | companies/KILN/state.txt | \ncash=30000000\n
+APPEND | companies/PEPR/state.txt | \ncash=30000000\n
+APPEND | companies/VOLE/state.txt | \ncash=30000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p-1\p5000000\p0\p3\n
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-KILN | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-MOSS | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-BRAM | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-SILT | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-PEPR | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-GLAS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-GLAS | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-HOLW | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-155 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | events | $T
+EXPECT_OUT | PEPR files a nuisance suit against NIMB, which must spend 5000.00 to defend it. | from-its-own-company
+CASE    | but-no-suit-below-level-three
+SCRATCH |
+COPY    | &.hq-apps/dsr/ops/+x/dsr_op.+x | op
+COPY    | &.widgits/_shared-lib/harness/fixtures/dsr_ten_companies.pdl | companies.pdl
+COPYDIR | &.hq-apps/dsr/companies | companies
+APPEND | companies.pdl | \nRANDOM | 0\nMOVES | 0\nBOTS | 1\nBIDS | 0\nDEMAND | 0\nCASH | 1000000\nPRICES | 12\n
+APPEND | companies/KILN/state.txt | \ncash=30000000\n
+APPEND | companies/PEPR/state.txt | \ncash=30000000\n
+APPEND | companies/VOLE/state.txt | \ncash=30000000\n
+MKDIR   | state
+RUN | $T/op | new | $T
+APPEND | state/ledger.txt | GAME\p-1\p5000000\p0\p2\n
+RUN | $T/op | pick-KILN | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-KILN | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-TIDE | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-TIDE | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-MOSS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-MOSS | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-BRAM | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-BRAM | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-SILT | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-SILT | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-PEPR | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-PEPR | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-GLAS | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-GLAS | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | pick-HOLW | $T
+RUN | $T/op | ot-lawsuit | $T
+RUN | $T/op | ksuit-HOLW | $T
+RUN | $T/op | ksuitn-5 | $T
+RUN | $T/op | ksuity | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | borrow | $T
+RUN | $T/op | pick-NIMB | $T
+RUN | $T/op | buyn-155 | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | end-turn | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | month | $T
+RUN | $T/op | report-off | $T
+RUN | $T/op | events | $T
+EXPECT_OUT_LACKS | files a nuisance suit against NIMB | level-two-only-rumors
