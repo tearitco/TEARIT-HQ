@@ -1,0 +1,37 @@
+# halo_nand_sim (2026-12-30, HALO_EZ step 1): what nand_sim gained for the circuit window. --nets prints every net; a circuit that does not settle says "unstable"; a net name over 31
+# characters and two drivers of one net are refused (exit 4). The AT rows added to not/and/xor/dlatch change no result. HAND values: XOR's inner nets at a=1 b=0 are m=1 p=0 q=1.
+RESULTS | ../results/halo_nand_sim.txt
+CASE | nets-unstable-refusals
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | nets
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/sim | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | nand_sim compiles with -Werror
+RUN | $T/sim | $T/nets/xor.pdl | --nets | a=1 | b=0
+EXPECT_OUT | y 1 | the OUTPUT line is still first
+EXPECT_OUT | net m 1 | inner net m
+EXPECT_OUT | net p 0 | inner net p
+EXPECT_OUT | net q 1 | inner net q
+EXPECT_OUT_LACKS | unstable | NEGATIVE a settled circuit never says unstable
+RUN | $T/sim | $T/nets/xor.pdl | a=1 | b=0
+EXPECT_OUT_IS | y 1 | without --nets the output is what it always was
+RUN | $T/sim | $T/nets/sr.pdl
+EXPECT_OUT | unstable | SR from all zero with both inputs 1 does not settle
+RUN | $T/sim | $T/nets/sr.pdl | sn=0 | rn=1
+EXPECT_OUT_LACKS | unstable | NEGATIVE the same latch being SET settles
+RUN | $T/sim | $T/nets/dlatch.pdl | d=1 | en=1 | @q=0
+EXPECT_OUT_IS | q 1 | the D latch with AT rows still follows D
+WRITE | two.pdl | INPUT | a | 0\nGATE | g1 | a | a | y\nGATE | g2 | a | a | y\nOUTPUT | y | y\n
+RUN | $T/sim | $T/two.pdl
+EXPECT_EXIT | 4 | two gates on one net are refused
+EXPECT_OUT | two gates drive one net | and it says why
+WRITE | drv.pdl | INPUT | a | 0\nINPUT | y | 1\nGATE | g1 | a | a | y\nOUTPUT | y | y\n
+RUN | $T/sim | $T/drv.pdl
+EXPECT_EXIT | 4 | a gate on an INPUT net is refused
+WRITE | long.pdl | INPUT | a | 0\nGATE | g1 | a | a | abcdefghijklmnopqrstuvwxyz012345\nOUTPUT | y | abcdefghijklmnopqrstuvwxyz012345\n
+RUN | $T/sim | $T/long.pdl
+EXPECT_EXIT | 4 | a 32 character net name is refused
+EXPECT_OUT | longer than 31 | and it says why
+WRITE | ok31.pdl | INPUT | a | 0\nGATE | g1 | a | a | abcdefghijklmnopqrstuvwxyz01234\nOUTPUT | y | abcdefghijklmnopqrstuvwxyz01234\n
+RUN | $T/sim | $T/ok31.pdl
+EXPECT_OUT_IS | y 1 | NEGATIVE 31 characters is accepted
+CLEAN

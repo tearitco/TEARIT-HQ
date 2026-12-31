@@ -1,0 +1,13 @@
+/* halo-ez.css - merged on the renderer default. Only background/border/color/font/padding/width/height apply. */
+window { width: 860px; height: 540px; background-color: #14161c; font-family: DejaVu Sans; font-size: 11px; }
+.tab-bar { background-color: #181818; border: 1px solid #444444; }
+.tab.he-tb { background-color: #232323; color: #cfe8ff; font-weight: bold; font-size: 10px; border: 1px solid #3a3a3a; width: 110px; padding: 2px; }
+.tab.he-tb.interact-active { background-color: #2a5a2a; color: #ffffff; }
+.he-side { width: 180px; background-color: #1a1c22; }
+.he-head { color: #7ec8ff; font-weight: bold; padding: 6px 4px 2px 4px; }
+.he-chip { background-color: #232838; color: #d6d9e3; font-weight: bold; width: 160px; height: 24px; border: 1px solid #3a3a3a; }
+.he-chip.active { background-color: #2f5f8f; color: #ffffff; }
+.he-row { background-color: #1c1c1c; color: #cccccc; font-weight: bold; width: 210px; height: 20px; font-size: 10px; padding: 2px; border: 1px solid #333333; }
+.quiet { color: #888888; }
+.he-panel { background-color: #181818; }
+.he-canvas { width: 640px; height: 450px; }

@@ -6,3 +6,10 @@ GATE | g2 | a | m | p
 GATE | g3 | b | m | q
 GATE | g4 | p | q | y
 OUTPUT | y | y
+AT | a | 0 | 0
+AT | b | 0 | 4
+AT | g1 | 2 | 2
+AT | g2 | 4 | 1
+AT | g3 | 4 | 3
+AT | g4 | 6 | 2
+AT | y | 8 | 2

@@ -8,3 +8,11 @@ GATE | r | ndv | en | rn
 GATE | qn | rn | q | qnv
 GATE | qg | sn | qnv | q
 OUTPUT | q | q
+AT | d | 0 | 0
+AT | en | 0 | 3
+AT | nd | 2 | 4
+AT | s | 3 | 1
+AT | r | 4 | 3
+AT | qg | 7 | 1
+AT | qn | 7 | 3
+AT | q | 9 | 1

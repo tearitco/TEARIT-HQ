@@ -1,0 +1,70 @@
+# halo_ez_win (2026-12-30, HALO_EZ step 1): the window's verbs at the module level, NO X window: the real halo_ez and nand_sim in a scratch house, driven by the same files the renderer writes
+# (state/cmd.txt, state/keys.txt, state/keyboard/history.txt, session/pieces/display/canvas_click.txt). Read back from state/screen.txt. The image is the default 620x440: grid cell 48, x0 22.
+RESULTS | ../results/halo_ez_win.txt
+CASE | verbs
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | house/@.apps/nand-logic/netlists
+COPY | @.apps/halo-ez/chips.pdl | house/@.apps/halo-ez/chips.pdl
+COPY | _.monads/_.cursword/entities/cursword/sprite.csv | house/_.monads/_.cursword/entities/cursword/sprite.csv
+MKDIR | house/@.apps/nand-logic/ops/+x
+WRITE | house/#.desktop/hq_ui.pdl | click_two_step=1\n
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/nand-logic/ops/+x/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | nand_sim compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c
+EXPECT_EXIT | 0 | halo_ez compiles with -Werror
+SPAWN | mgr | $T/halo_ez | $T/house | $T/house/@.apps/halo-ez
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty cursor=1,3 | 5000 | Cursword is alone at start
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | in=ON hand=not | In is ON and NOT is in hand
+EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | n_chip=4 | four chips
+# keys: 3 = take XOR, two arrows right, Enter stamps (history), walk to input a and Enter flips
+APPEND | house/@.apps/halo-ez/state/keys.txt | 51 1\n1001 2\n1001 3\n
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=xor cursor=3,3 | 5000 | arrows walk and Enter stamps XOR
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out y 0 at 11,4 | HAND XOR 0 0 gives 0
+APPEND | house/@.apps/halo-ez/state/keys.txt | 1002 4\n
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in a 1 at 3,2 | 5000 | Enter on an input flips it
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out y 1 | HAND XOR 1 0 gives 1
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | net m 1 | an inner net is known, so its wire can light
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip a 01 | the record has a column per change
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip y 01 | and the output row follows
+EXPECT_HAS | house/@.apps/halo-ez/state/ledger.txt | FLIP | the flip is a ledger row
+# Enter on a gate (g1 of XOR is cell 5,4) must not stamp again: the inputs and the record stay
+APPEND | house/@.apps/halo-ez/state/keys.txt | 1001 10\n1001 11\n1003 12\n1003 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | cursor=5,4 | 5000 | walk onto the gate g1
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | g1 is not an input | 5000 | Enter on a gate says so
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip a 01\n | NEGATIVE and the circuit is not re-stamped
+# click, 2-step: input b is cell 3,6 = pixel 22+3*48+24, 6*48+24
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 312 620 440 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in b 0 at 3,6 selected | 5000 | first click only selects
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | strip b 00\n | NEGATIVE one click changed no bit
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 312 620 440 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in b 1 | 5000 | second click flips
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | out y 0 | HAND XOR 1 1 gives 0
+# the house 1-click setting
+WRITE | house/#.desktop/hq_ui.pdl | click_two_step=0\n
+WRITE | house/@.apps/halo-ez/state/session/pieces/display/canvas_click.txt | 190 120 620 440 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in a 0 | 5000 | with click_two_step=0 one click flips
+# Esc = In OFF: keys no longer drive the scene
+APPEND | house/@.apps/halo-ez/state/keyboard/history.txt | KEY_PRESSED: 27\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | in=OFF | 5000 | Esc turns In off
+APPEND | house/@.apps/halo-ez/state/keys.txt | 1001 5\n49 6\n
+SLEEP | 500
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | hand=xor chip=xor cursor=3,2 | NEGATIVE with In off an arrow and a digit change nothing
+EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | interact_armed=0 | the window is told to keep its keys
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | HAND dlatch | 7 | 8
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | STAMP
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=dlatch | 5000 | the button verbs HAND and STAMP
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | unstable=0 | the latch powers up settled
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP d
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP en
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP en
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | FLIP d
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | strip q 00111 | 5000 | HAND the latch takes D while En is 1 and holds it after
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CLEAR
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty | 5000 | CLEAR leaves Cursword alone
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | QUIT
+SLEEP | 1500
+EXPECT_DEAD | $mgr | QUIT ends the backend
+CLEAN

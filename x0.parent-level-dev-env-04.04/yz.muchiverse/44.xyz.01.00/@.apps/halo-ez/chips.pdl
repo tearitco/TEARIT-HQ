@@ -1,0 +1,6 @@
+# chips.pdl - the circuits the HALO_EZ sidebar stamps (order = key 1, 2, ...). The file is under @.apps/nand-logic/ and needs AT rows.
+# CHIP | id | label | netlist
+CHIP | not | NOT | netlists/not.pdl
+CHIP | and | AND | netlists/and.pdl
+CHIP | xor | XOR | netlists/xor.pdl
+CHIP | dlatch | D latch | netlists/dlatch.pdl

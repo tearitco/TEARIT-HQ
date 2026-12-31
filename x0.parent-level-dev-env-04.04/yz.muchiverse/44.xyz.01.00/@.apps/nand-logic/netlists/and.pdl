@@ -4,3 +4,8 @@ INPUT | b | 0
 GATE | g1 | a | b | n
 GATE | g2 | n | n | y
 OUTPUT | y | y
+AT | a | 0 | 0
+AT | b | 0 | 2
+AT | g1 | 2 | 1
+AT | g2 | 4 | 1
+AT | y | 6 | 1

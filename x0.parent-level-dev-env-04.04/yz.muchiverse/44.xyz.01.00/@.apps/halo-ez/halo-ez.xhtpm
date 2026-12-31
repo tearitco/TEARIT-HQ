@@ -1,0 +1,37 @@
+<!-- halo-ez.xhtpm - HALO_EZ, the house circuit simulator, step 1. The rpg-edit window template's top bar (In, book, page, menu, db), a left sidebar of chips, one canvas. Layout only; zero per-project C.
+     The module ops/+x/halo_ez.+x draws the canvas and writes state/ui.txt. RULES: no angle brackets inside comments. -->
+<window label="${title}" class="halo-ez database-window user-resizable" vars="state/ui.txt">
+  <module src="@.apps/halo-ez/ops/+x/halo_ez.+x" id="_"/>
+  <page name="main">
+    <tabbar id="toolbar" class="tab-bar">
+      <tab id="tb-in" class="tab he-tb ${interact_class}" label="In: ${interact_label}" relay="${bv_h1},${bv_h2}" action="${in_act}"/>
+      <tab id="tb-book" class="tab he-tb" label="book: halo-ez ▾" onclick="ACTIVATE" target_id="tb-book"/>
+      <tab id="tb-page" class="tab he-tb" label="page: ${page_label} ▾" onclick="ACTIVATE" target_id="tb-page"/>
+      <tab id="tb-menu" class="tab he-tb" label="menu ▾" onclick="ACTIVATE" target_id="tb-menu"/>
+      <tab id="tb-db" class="tab he-tb" label="db ▾" onclick="ACTIVATE" target_id="tb-db"/>
+    </tabbar>
+    <sidebar id="side" class="sidebar he-side">
+      <item id="bk-this" class="he-row dropdown-child" target_id="tb-book" label="halo-ez (this book)" action="void"/>
+      <item id="bk-cancel" class="he-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
+      <item id="pg-clear" class="he-row dropdown-child" target_id="tb-page" label="clear the page" action="${clear_act}"/>
+      <item id="pg-cancel" class="he-row dropdown-child quiet" target_id="tb-page" label="- cancel -" action="void"/>
+      <item id="mn-in" class="he-row dropdown-child" target_id="tb-menu" label="In on / off" action="${in_act}"/>
+      <item id="mn-clear" class="he-row dropdown-child" target_id="tb-menu" label="clear circuit" action="${clear_act}"/>
+      <item id="mn-cancel" class="he-row dropdown-child quiet" target_id="tb-menu" label="- cancel -" action="void"/>
+      <repeat count="${n_db}" bind="db"><item id="db-${db.#}" class="he-row dropdown-child" target_id="tb-db" label="${db.label}" action="void"/></repeat>
+      <item id="db-cancel" class="he-row dropdown-child quiet" target_id="tb-db" label="- cancel -" action="void"/>
+      <text label="chips" class="he-head"/>
+      <repeat count="${n_chip}" bind="chip">
+        <item id="chip-${chip.#}" class="he-chip ${chip.cls}" label="${chip.label}" action="${chip.act}"/>
+      </repeat>
+      <text label="inputs" class="he-head"/>
+      <repeat count="${n_in}" bind="in">
+        <item id="in-${in.#}" class="he-chip" label="${in.label}" action="${in.act}"/>
+      </repeat>
+      <item id="he-clear" class="he-chip" label="clear" action="${clear_act}"/>
+    </sidebar>
+    <panel id="board" class="he-panel">
+      <canvas id="scene" class="he-canvas" sprite="${canvas_raw}"/>
+    </panel>
+  </page>
+</window>
