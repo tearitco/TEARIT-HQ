@@ -11843,6 +11843,7 @@ static Atom g_atom_clipboard = 0, g_atom_utf8 = 0, g_atom_targets = 0, g_atom_pa
  * tag top-right while this is within ~2s of now, and hq_idle_tick()
  * clears it (one final repaint) once it ages out. */
 static time_t g_clip_copied_at = 0;
+static char g_clip_tag[96] = "copied";   /* what that tag says: "copied", or what a paste had to change */
 
 static void kh_clipboard_init_atoms(void) {
     if (g_atom_clipboard) return;
@@ -11861,6 +11862,7 @@ static void kh_clipboard_copy(const char *text) {
     XSetSelectionOwner(dpy, XA_PRIMARY, win, CurrentTime);
     XFlush(dpy);
     g_clip_copied_at = time(NULL);
+    snprintf(g_clip_tag, sizeof(g_clip_tag), "copied");
     /* REAL FIX 2026-10-17: a copy receipt. XSetSelectionOwner is asynchronous
      * and answering the SelectionRequest is a round trip, so a client reading
      * the clipboard straight after Ctrl+C can legitimately get the PREVIOUS
@@ -11896,30 +11898,114 @@ static void kh_clipboard_request_paste(void) {
     }
     /* Ask the current CLIPBOARD owner to write UTF8_STRING into our own
      * KH_CLIP_PASTE property - answered async by a SelectionNotify. */
+    /* Without this flag the SelectionNotify handler ignores the reply, so nothing from another program ever landed. */
+    g_paste_pending = 1;
     XConvertSelection(dpy, g_atom_clipboard, g_atom_utf8, g_atom_paste_prop, win, CurrentTime);
     XFlush(dpy);
 #endif
 }
 
-/* Insert an arbitrary run of bytes at an armed field's cursor, reusing
- * the same one-char insert primitive typing already goes through.
- * cli_io (single line, and its input_buffer is NOT newline-escaped
- * through the frame round trip) drops '\n' -> ' '; text_area keeps
- * real newlines (its buffer IS newline-safe). '\r' is always stripped
- * (CRLF normalisation for text pasted from other platforms/apps). */
+/* One code point from pasted bytes. A byte that is not valid UTF-8 is read as Latin-1 (what a STRING-only owner sends). */
+static unsigned kh_paste_next_cp(const unsigned char **pp) {
+    const unsigned char *p = *pp;
+    unsigned c = p[0], cp;
+    int n = (c >= 0xC2 && c < 0xE0) ? 1 : (c >= 0xE0 && c < 0xF0) ? 2 : (c >= 0xF0 && c < 0xF5) ? 3 : 0;
+    cp = n ? c & (0x3Fu >> n) : c;
+    for (int i = 1; i <= n; i++) {
+        if ((p[i] & 0xC0) != 0x80) { *pp = p + 1; return c; }
+        cp = (cp << 6) | (p[i] & 0x3F);
+    }
+    *pp = p + n + 1;
+    return cp;
+}
+
+/* The typing lines hold ASCII only (the cursor moves by byte), so a pasted non-ASCII character becomes its plain
+ * spelling where there is one. "" = invisible, nothing is lost by leaving it out. NULL = no spelling. */
+static const char *kh_paste_ascii(unsigned cp) {
+    static const char *const latin1[64] = {
+        "A","A","A","A","A","A","AE","C","E","E","E","E","I","I","I","I",
+        "D","N","O","O","O","O","O","x","O","U","U","U","U","Y","Th","ss",
+        "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i",
+        "d","n","o","o","o","o","o","/","o","u","u","u","u","y","th","y" };
+    if (cp >= 0xC0 && cp <= 0xFF) return latin1[cp - 0xC0];
+    if ((cp >= 0x300 && cp <= 0x36F) || (cp >= 0x200B && cp <= 0x200F) || (cp >= 0xFE00 && cp <= 0xFE0F) || cp == 0xFEFF || cp == 0xAD) return "";
+    if (cp == 0xA0 || (cp >= 0x2000 && cp <= 0x200A) || cp == 0x202F || cp == 0x3000) return " ";
+    if ((cp >= 0x2010 && cp <= 0x2015) || cp == 0x2212) return "-";
+    switch (cp) {
+    case 0x2018: case 0x2019: case 0x201A: case 0x2032: return "'";
+    case 0x201C: case 0x201D: case 0x201E: case 0x2033: case 0xAB: case 0xBB: return "\"";
+    case 0x2026: return "...";
+    case 0x2022: case 0xB7: return "*";
+    case 0x2190: return "<-";
+    case 0x2192: return "->";
+    case 0xA9: return "(c)";
+    case 0xAE: return "(r)";
+    }
+    return NULL;
+}
+
+/* A copied FILE arrives as "file:///...%20..." links, sometimes under a "copy"/"x-special/..." header. Make it the plain path(s),
+ * one per line. Anything that is not such a list is left exactly as it is. `out` must be at least strlen(in)+1. */
+static int kh_paste_file_list(const char *in, char *out) {
+    if (!strstr(in, "file://")) return 0;
+    size_t o = 0;
+    for (const char *l = in; *l;) {
+        size_t n = strcspn(l, "\r\n");
+        if (n && !strncmp(l, "file://", 7)) {
+            if (o) out[o++] = '\n';
+            for (size_t i = 7; i < n; i++) {
+                unsigned v;
+                if (l[i] == '%' && i + 2 < n && sscanf((char[]){ l[i + 1], l[i + 2], 0 }, "%2x", &v) == 1 && v) { out[o++] = (char)v; i += 2; }
+                else out[o++] = l[i];
+            }
+        } else if (n && strncmp(l, "x-special/", 10) && !(n == 4 && !strncmp(l, "copy", 4)) && !(n == 3 && !strncmp(l, "cut", 3))) return 0;   /* ordinary text that mentions a link */
+        l += n; while (*l == '\r' || *l == '\n') l++;
+    }
+    out[o] = 0; return o > 0;
+}
+
+/* Insert pasted text at an armed field's cursor, reusing the same one-char insert primitive typing goes through.
+ * cli_io is a single line (its buffer is NOT newline-escaped through the frame round trip): a newline becomes a
+ * space and trailing newlines are dropped. text_area keeps newlines. CR LF is one newline. A tab is a space.
+ * Anything changed, unspellable or cut off is said in the top-right tag. */
 static void kh_clipboard_insert_text(Elem *e, const char *text) {
     if (!e || !text) return;
+    char *files = malloc(strlen(text) + 1);
+    if (files && kh_paste_file_list(text, files)) text = files;
     int is_area = (strcmp(e->tag, "text_area") == 0);
-    char *buf = is_area ? kh_ta_reserve(e, strlen(kh_ta(e)) + strlen(text) + 2) : e->input_buffer;
+    char *buf = is_area ? kh_ta_reserve(e, strlen(kh_ta(e)) + strlen(text) * 3 + 2) : e->input_buffer;
     size_t cap = is_area ? kh_ta_cap(e) : sizeof(e->input_buffer);
-    for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
-        char c = (char)*p;
-        if (c == '\r') continue;
-        if (c == '\n' && !is_area) c = ' ';
-        if (c == '\n') { kh_text_insert_at_cursor(buf, cap, &e->cursor, '\n'); continue; }
-        if (c < 32 || c > 126) continue; /* v1: ASCII-only, same scope the typed-char path already has */
-        kh_text_insert_at_cursor(buf, cap, &e->cursor, c);
+    size_t end = strlen(text);
+    if (!is_area) while (end && (text[end - 1] == '\n' || text[end - 1] == '\r')) end--;
+    const unsigned char *p = (const unsigned char *)text, *stop = p + end;
+    int simplified = 0, unknown = 0, cut = 0;
+    while (p < stop) {
+        unsigned cp = kh_paste_next_cp(&p);
+        char one[2] = { 0, 0 };
+        const char *out = one;
+        if (cp == '\r') { if (*p == '\n') continue; cp = '\n'; }
+        if (cp == '\n') one[0] = is_area ? '\n' : ' ';
+        else if (cp == '\t') one[0] = ' ';
+        else if (cp < 32 || cp == 127) continue;
+        else if (cp < 127) one[0] = (char)cp;
+        else {
+            out = kh_paste_ascii(cp);
+            if (!out) { out = "?"; unknown++; }
+            else if (*out && *out != ' ') simplified++;
+        }
+        if (!*out) continue;
+        if (strlen(buf) + strlen(out) + 1 > cap) { cut++; continue; }
+        for (; *out; out++) kh_text_insert_at_cursor(buf, cap, &e->cursor, *out);
     }
+    if (simplified || unknown || cut) {
+        size_t o = (size_t)snprintf(g_clip_tag, sizeof(g_clip_tag), "pasted:");
+        if (cut) o += snprintf(g_clip_tag + o, sizeof(g_clip_tag) - o, " %d did not fit", cut);
+        if (unknown) o += snprintf(g_clip_tag + o, sizeof(g_clip_tag) - o, " %d shown as ?", unknown);
+        if (simplified) o += snprintf(g_clip_tag + o, sizeof(g_clip_tag) - o, " %d made plain", simplified);
+        g_clip_copied_at = time(NULL);
+        kh_focus_debug_log("PASTE %s", g_clip_tag);
+    }
+    free(files);
     e->sel_anchor = e->cursor; /* a paste lands as a plain cursor, no selection */
     if (is_area) default_text_area_save(e); else default_cli_io_save(e);
     if (elem_has_class(e, "cli-grow")) assign_nav_and_layout();
@@ -13324,7 +13410,7 @@ static void redraw_body(void) {
          * hq_idle_tick() redraws once more to clear it when it ages. */
         if (g_clip_copied_at && (time(NULL) - g_clip_copied_at) <= 2) {
             XftColor cc = xft_color(g_theme_accent);
-            const char *tag = "copied";
+            const char *tag = g_clip_tag;
             XGlyphInfo ge;
             XftTextExtentsUtf8(dpy, font_ui, (const FcChar8 *)tag, (int)strlen(tag), &ge);
             XftDrawStringUtf8(xftdraw_buf, &cc, font_ui,
@@ -17287,15 +17373,20 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
     if (ev->type == SelectionClear) {
         return; /* lost CLIPBOARD/PRIMARY ownership - real, expected, nothing to do */
     }
-    if (ev->type == SelectionNotify && g_paste_pending) {
+    if (ev->type == SelectionNotify && g_paste_pending && ev->xselection.selection == g_atom_clipboard) {      /* the selection test keeps an XDND drop out of here */
         g_paste_pending = 0;
         XSelectionEvent *se = &ev->xselection;
-        if (se->property != None && g_default_input_elem) {
+        if (se->property == None && se->target == g_atom_utf8) {      /* an old program that only offers STRING */
+            g_paste_pending = 1;
+            XConvertSelection(dpy, g_atom_clipboard, XA_STRING, g_atom_paste_prop, win, CurrentTime);
+            XFlush(dpy);
+        } else if (se->property != None && g_default_input_elem) {
             Atom got_type; int got_fmt; unsigned long nitems, after; unsigned char *data = NULL;
             if (XGetWindowProperty(dpy, win, g_atom_paste_prop, 0, (long)(sizeof(g_clipboard_text) / 4),
                                    True, AnyPropertyType, &got_type, &got_fmt,
                                    &nitems, &after, &data) == Success && data) {
-                kh_clipboard_insert_text(g_default_input_elem, (const char *)data);
+                if (got_fmt == 8) kh_clipboard_insert_text(g_default_input_elem, (const char *)data);
+                else { snprintf(g_clip_tag, sizeof(g_clip_tag), "paste: too large"); g_clip_copied_at = time(NULL); }      /* INCR transfer: not read here */
                 XFree(data);
                 if (!g_quit) redraw();
             }

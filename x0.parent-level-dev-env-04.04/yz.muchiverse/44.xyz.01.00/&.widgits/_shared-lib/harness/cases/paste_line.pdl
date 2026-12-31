@@ -1,0 +1,120 @@
+# paste_line (2026-12-30): Ctrl+V into the hai-voice typing line with REAL XTest keys (xdotool) on a PRIVATE Xvfb, the clipboard owned by a SECOND program (ops/clip_own_op.c).
+# The REAL renderer (built here from the shared source), the REAL voice-light.xhtpm + .css and the REAL voice_ear (so Enter after a paste is followed into heard.txt). Judged on cli_io_state.txt, the file the line saves on every change.
+# The line holds ASCII: a newline or tab is a space, a plain spelling replaces what it can, the rest is '?', and what does not fit is counted in the log (and the top-right tag, not judged here).
+# Needs: KH_XVFB = an Xvfb program, KH_XDISPLAY = an UNUSED display like :93 (never a real screen), xdotool. The click point depends on the DejaVu Sans font.
+RESULTS | ../results/paste_line.txt
+NEEDENV | KH_XVFB | KH_XDISPLAY
+ENV | LC_ALL | C
+ENV | WAYLAND_DISPLAY |
+ENV | DISPLAY | $KH_XDISPLAY
+
+CASE    | build
+SCRATCH |
+ENV | HOME | $T
+MKDIR | house/#.desktop
+MKDIR | house/&.hq-apps/voice-light/state
+MKDIR | house/&.widgits/listener/ops/+x
+MKDIR | .local/share/house-listener
+COPY | &.hq-apps/voice-light/voice-light.xhtpm | house/&.hq-apps/voice-light/voice-light.xhtpm
+COPY | &.hq-apps/voice-light/voice-light.css | house/&.hq-apps/voice-light/voice-light.css
+COPY | &.hq-apps/voice-light/topbar.pdl | house/&.hq-apps/voice-light/topbar.pdl
+COPY | _.monads/_.livedesk-taskbar/ops/entity_menu_default.css | house/&.hq-apps/voice-light/entity_menu_default.css
+COPY | &.widgits/listener/commands.pdl | house/&.widgits/listener/commands.pdl
+COPY | &.widgits/listener/wake.pdl | house/&.widgits/listener/wake.pdl
+WRITE | house/&.hq-apps/voice-light/state/ui.txt | p_s=0\np_o=0\np_oc=0\np_lc=1\nvl_head=LIVE\n
+RUN | nice | -n | 10 | sh | -c | gcc -std=c11 -O2 -w $(pkg-config --cflags xft) -I "$HOUSE/&.widgits/_shared-lib" -o "$T/render.+x" "$HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c" "$HOUSE/&.widgits/_shared-lib/khtpm_css_parser.c" "$HOUSE/&.widgits/_shared-lib/khtpm_ui_scale.c" -lX11 -lXext $(pkg-config --libs xft fontconfig) -lm
+EXPECT_EXIT | 0 | renderer-built
+RUN | gcc | -O2 | -Wall | -Werror | -o | $T/clip.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/clip_own_op.c | -lX11
+EXPECT_EXIT | 0 | clip-owner-built
+SPAWN | X | $KH_XVFB | $KH_XDISPLAY | -screen | 0 | 1400x900x24 | -nolisten | tcp
+SLEEP | 2000
+EXPECT_ALIVE | $X | private-x-server-is-up
+SPAWN | R | $T/render.+x | $T/house | $T/house/&.hq-apps/voice-light/voice-light.xhtpm
+SLEEP | 4000
+EXPECT_ALIVE | $R | renderer-is-up
+RUN | xdotool | mousemove | 580 | 757 | click | 1
+SLEEP | 800
+RUN | xdotool | click | 1
+SLEEP | 800
+RUN | xdotool | type | --delay | 60 | ok
+SLEEP | 500
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=ok\n | CONTROL-real-keys-reach-the-line
+
+CASE    | other-program
+WRITE | short.txt | from another program
+SPAWN | C1 | $T/clip.+x | $T/short.txt
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | BackSpace | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=from another program\n | real-Ctrl+V-pastes-another-programs-text
+RUN | xdotool | key | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=from another programfrom another program\n | a-second-Ctrl+V-pastes-again
+
+CASE    | relay-code-22
+RUN | xdotool | key | ctrl+a | BackSpace
+SLEEP | 500
+RUN | sh | -c | echo "KEY_PRESSED: 22" >> "$T/house/#.desktop/entity_menu_history/$R.txt"
+SLEEP | 1500
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=from another program\n | the-relay-code-pastes-the-same
+
+CASE    | many-lines-and-non-ascii
+RUN | sh | -c | printf 'one\r\ntwo\nthree\tfour\rfive\n\n' > "$T/lines.txt"
+SPAWN | C2 | $T/clip.+x | $T/lines.txt
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | BackSpace | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=one two three four five\n | HAND-newlines-and-tabs-are-spaces-and-the-trailing-ones-go
+RUN | sh | -c | printf 'caf\303\251 \342\200\234q\342\200\235 \342\200\223 it\342\200\231s\342\200\246 \344\270\255\360\237\230\200 end' > "$T/uni.txt"
+SPAWN | C3 | $T/clip.+x | $T/uni.txt
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | BackSpace | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=cafe "q" - it's... ?? end\n | HAND-plain-spellings-and-a-mark-for-the-rest
+EXPECT_HAS | house/&.hq-apps/voice-light/kh_focus_debug.log | PASTE pasted: 2 shown as ? 6 made plain | HAND-the-loss-is-said
+
+CASE    | string-only-owner
+RUN | sh | -c | printf 'na\357ve' > "$T/latin.txt"
+SPAWN | C4 | $T/clip.+x | $T/latin.txt | --string
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | BackSpace | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=naive\n | a-STRING-only-program-still-pastes
+
+CASE    | long-and-send
+RUN | sh | -c | seq -s ' ' 1 200 > "$T/long.txt"
+SPAWN | C5 | $T/clip.+x | $T/long.txt
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | BackSpace | ctrl+v
+SLEEP | 1000
+RUN | sh | -c | cut -d= -f2- "$T/house/&.hq-apps/voice-light/cli_io_state.txt" > "$T/got.txt"; cmp "$T/got.txt" "$T/long.txt"
+EXPECT_EXIT | 0 | HAND-691-characters-arrive-whole
+# built only now: a voice_ear present at window start is launched as the window's module (microphone, its own view); here only its say verb is wanted
+RUN | nice | -n | 10 | gcc | -std=gnu11 | -O2 | -w | -o | $T/house/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+EXPECT_EXIT | 0 | voice_ear-built
+RUN | xdotool | key | Return
+SLEEP | 2000
+RUN | grep | -q | -F | [typed] 1 2 3 4 5 | $T/.local/share/house-listener/heard.txt
+EXPECT_EXIT | 0 | Enter-sends-the-pasted-line
+RUN | grep | -q | -F | 198 199 200 | $T/.local/share/house-listener/heard.txt
+EXPECT_EXIT | 0 | and-its-end-is-not-cut
+
+CASE    | too-long
+RUN | sh | -c | seq -s ' ' 1 1000 > "$T/huge.txt"
+SPAWN | C6 | $T/clip.+x | $T/huge.txt
+SLEEP | 500
+RUN | xdotool | key | ctrl+v
+SLEEP | 1500
+RUN | sh | -c | cut -d= -f2- "$T/house/&.hq-apps/voice-light/cli_io_state.txt" > "$T/got.txt"; head -c 2047 "$T/huge.txt" > "$T/want.txt"; echo >> "$T/want.txt"; cmp "$T/got.txt" "$T/want.txt"
+EXPECT_EXIT | 0 | HAND-the-first-2047-are-kept
+EXPECT_HAS | house/&.hq-apps/voice-light/kh_focus_debug.log | PASTE pasted: 1845 did not fit | HAND-3892-less-2047-is-said
+
+CASE    | own-copy
+RUN | xdotool | key | ctrl+a | BackSpace
+RUN | xdotool | type | --delay | 60 | abc
+SLEEP | 500
+RUN | xdotool | key | ctrl+a | ctrl+c | End | ctrl+v
+SLEEP | 800
+EXPECT_HAS | house/&.hq-apps/voice-light/cli_io_state.txt | say2=abcabc\n | NEGATIVE-our-own-copy-still-pastes-as-before
+
+CLEAN |
