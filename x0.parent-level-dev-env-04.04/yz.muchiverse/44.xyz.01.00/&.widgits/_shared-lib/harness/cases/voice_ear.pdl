@@ -164,3 +164,46 @@ RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | schedule | p | h | del r99
 EXPECT_EXIT | 1 | NEGATIVE-no-such-row
 RUN | $T/&.widgits/livedesk-clock/ops/+x/lc_clock.+x | $T | daemon-stop
 CLEAN |
+CASE | fresh-page
+# JB 2026-12-31: a PAGE row with the flag "fresh" (topbar.pdl) is a page not started yet. The live page shows its rows and writes what is typed; the fresh page shows no chat and no sessions,
+# writes nothing, and its picked page is remembered in state/page.txt by `voice_ear page ID` (an unknown id is refused). Scratch house $T: the topbar.pdl is a COPY of the live one, the ear is built where the house expects it.
+# NOT COVERED here (look at a photo instead): the Q0 strip and the idle desks are drawn into the office picture, which needs the company calendar and the org chart.
+SCRATCH |
+MKDIR | &.widgits/listener/ops/+x
+MKDIR | &.hq-apps/voice-light/state
+RUN | mkdir | -p | $T/home/.local/share/house-listener
+ENV | HOME | $T/home
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Wno-format-truncation | -Wno-unused-function | -Wno-misleading-indentation | -O2 | -o | $T/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+EXPECT_EXIT | 0 | compiles
+COPY | &.hq-apps/voice-light/topbar.pdl | &.hq-apps/voice-light/topbar.pdl
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 2 | $T/quiet.wav
+RUN | sh | -c | printf "%s\174claude\174LIVE ROW BEFORE\n" "$(date +%s)" > $T/home/.local/share/house-listener/heard.txt
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/home/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
+EXPECT_EXIT | 0 | CONTROL-the-live-run-ends
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | page_label=page:tearit-castle | CONTROL-the-open-page-is-the-first-row
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | page_fresh=0 | CONTROL-the-live-page-is-not-fresh
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | LIVE ROW BEFORE | CONTROL-the-live-page-shows-its-rows
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | say | $T/&.hq-apps/voice-light | $T | LIVE TYPED
+EXPECT_EXIT | 0 | CONTROL-a-typed-line-on-the-live-page
+EXPECT_HAS | home/.local/share/house-listener/heard.txt | [typed] LIVE TYPED | CONTROL-is-written-to-the-live-chat
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | page | tearit-castle-backup
+EXPECT_EXIT | 0 | the-fresh-page-is-picked
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | page | no-such-page
+EXPECT_EXIT | 1 | NEGATIVE-an-unknown-page-is-refused
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | say | $T/&.hq-apps/voice-light | $T | FRESH TYPED
+RUN | grep | -c | FRESH TYPED | home/.local/share/house-listener/heard.txt
+EXPECT_OUT_IS | 0 | NEGATIVE-nothing-typed-on-a-fresh-page-reaches-the-live-chat
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/home/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
+EXPECT_EXIT | 0 | the-fresh-run-ends
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | page_label=page:tearit-castle-backup | HAND-the-bar-shows-the-picked-page
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | page_fresh=1 | HAND-the-page-is-fresh
+EXPECT_LACKS | &.hq-apps/voice-light/state/chat.txt | LIVE ROW BEFORE | NEGATIVE-no-live-rows-on-a-fresh-page
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | n_sess=0 | HAND-no-session-history
+RUN | grep | -c | . | home/.local/share/house-listener/heard.txt
+EXPECT_OUT_IS | 2 | NEGATIVE-the-live-rows-are-untouched-and-nothing-was-added
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | page | tearit-castle
+EXPECT_EXIT | 0 | back-to-the-live-page
+RUN | $T/&.widgits/listener/ops/+x/voice_ear.+x | run | --file | $T/quiet.wav | --data | $T/home/.local/share/house-listener | --ui | $T/&.hq-apps/voice-light/state/ui.txt
+EXPECT_HAS | &.hq-apps/voice-light/state/chat.txt | LIVE ROW BEFORE | HAND-back-on-the-live-page-the-rows-return
+EXPECT_HAS | &.hq-apps/voice-light/state/ui.txt | page_fresh=0 | HAND-back-is-not-fresh
+CLEAN |

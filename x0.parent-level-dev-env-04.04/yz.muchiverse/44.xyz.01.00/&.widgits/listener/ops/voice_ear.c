@@ -44,6 +44,39 @@ static int run_to(const char *out, char *const av[]) {
 #include "mic_level.c"
 static char g_data[PL], g_ui[PL], g_wake[PL], g_hear[PL], g_house[PL], g_last[200] = "say Claude or Emma, then talk";
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
+/* The top bar's pages (&.hq-apps/voice-light/topbar.pdl): BOOK | id | label and PAGE | book id | page id | flag. The flag "fresh" (JB 2026-12-31) marks a page not started yet: no chat, Q0,
+ * idle desks, and nothing typed or heard is written from it. The page open is the one named in <ui folder>/page.txt (written by `voice_ear page ID`), else the first PAGE row. */
+static void topbar_path(char *out, size_t cap) { snprintf(out, cap, "%.3000s/&.hq-apps/voice-light/topbar.pdl", g_house); }
+static void page_path(char *out, size_t cap) { snprintf(out, cap, "%s", g_ui); char *q = strrchr(out, '/'); if (q) snprintf(q + 1, cap - (size_t)(q + 1 - out), "page.txt"); }
+static int pdl_fields(const char *l, char f[][64], int max) {       /* the '|' fields of one row, trimmed; returns how many */
+    int n = 0; const char *p = l;
+    while (n < max) { const char *q = strchr(p, '|'); size_t k = q ? (size_t)(q - p) : strlen(p); while (k && isspace((unsigned char)*p)) { p++; k--; } while (k && isspace((unsigned char)p[k - 1])) k--; if (k > 63) k = 63; memcpy(f[n], p, k); f[n][k] = 0; n++; if (!q) break; p = q + 1; }
+    return n;
+}
+static void page_open(char *book, size_t bc, char *page, size_t pc, int *fresh) {
+    char t[PL + 64], l[300], f[8][64], want[64] = ""; FILE *g; int first = 1; book[0] = page[0] = 0; *fresh = 0;
+    page_path(t, sizeof t); if ((g = fopen(t, "r"))) { if (fgets(want, sizeof want, g)) want[strcspn(want, "\r\n")] = 0; fclose(g); }
+    topbar_path(t, sizeof t); if (!(g = fopen(t, "r"))) return;
+    while (fgets(l, sizeof l, g)) if (pdl_fields(l, f, 8) >= 2 && !strcmp(f[0], "BOOK")) { snprintf(book, bc, "%s", f[1]); break; }
+    rewind(g);
+    while (fgets(l, sizeof l, g)) if (pdl_fields(l, f, 8) >= 3 && !strcmp(f[0], "PAGE") && !strcmp(f[1], book)) {
+        if (first || (want[0] && !strcmp(f[2], want))) { snprintf(page, pc, "%s", f[2]); *fresh = pdl_fields(l, f, 8) >= 4 && !strcmp(f[3], "fresh"); }
+        if (!first && want[0] && !strcmp(f[2], want)) break;
+        first = 0;
+    }
+    fclose(g);
+}
+static int page_is_fresh(void) { char b[64], n[64]; int f = 0; page_open(b, sizeof b, n, sizeof n, &f); return f; }
+/* `voice_ear page ID` (the top bar's page list): the page is remembered in <ui folder>/page.txt. An ID that is not a PAGE row of the open book is refused (1). */
+static int page_set(const char *id) {
+    char b[64], n[64], t[PL + 64], l[300], f[8][64], tmp[PL + 80]; int fresh = 0, ok = 0; FILE *g, *w;
+    page_open(b, sizeof b, n, sizeof n, &fresh); topbar_path(t, sizeof t); if (!(g = fopen(t, "r"))) return 1;
+    while (fgets(l, sizeof l, g)) if (pdl_fields(l, f, 8) >= 3 && !strcmp(f[0], "PAGE") && !strcmp(f[1], b) && !strcmp(f[2], id)) ok = 1;
+    fclose(g); if (!ok) return 1;
+    page_path(t, sizeof t); snprintf(tmp, sizeof tmp, "%s.%d", t, (int)getpid()); if (!(w = fopen(tmp, "w"))) return 1;
+    fprintf(w, "%s\n", id); if (fclose(w) || rename(tmp, t)) { unlink(tmp); return 1; }
+    return 0;
+}
 #include "office.c"
 /* The three panels (SESSIONS, ORG, CHAT) collapse one by one to the bottom bar. <ui folder>/panels.txt holds which are OPEN, three digits (sessions, org, chat); no file = all open.
  * It outlives the window, so the choice survives a redraw and a reopen. */
@@ -95,13 +128,15 @@ static void clock_line(char *b, size_t cap) {
 }
 /* the top bar's book and page cells (&.hq-apps/voice-light/topbar.pdl): the first BOOK row is open, its PAGE rows are listed, the first one is the open page */
 static void topbar(char *b, size_t cap) {
-    char p[PL + 64], l[200], book[48] = "", page[64] = "", a[48], c[64]; size_t off = 0; int nb = 0, np = 0; snprintf(p, sizeof p, "%.3000s/&.hq-apps/voice-light/topbar.pdl", g_house); FILE *f = fopen(p, "r");
-    while (f && off + 300 < cap && fgets(l, sizeof l, f)) {
-        if (sscanf(l, "BOOK | %47[^ |] | %63[^ |\n]", a, c) == 2) { if (!nb) snprintf(book, sizeof book, "%s", a); off += (size_t)snprintf(b + off, cap - off, "bk_%d_label=%s\nbk_%d_class=%s\n", nb, c, nb, nb ? "" : "pchq-menu-active"); nb++; }
-        else if (sscanf(l, "PAGE | %47[^ |] | %63[^ |\n]", a, c) == 2 && !strcmp(a, book)) { if (!np) snprintf(page, sizeof page, "%s", c); off += (size_t)snprintf(b + off, cap - off, "pg_%d_label=%s\npg_%d_class=%s\n", np, c, np, np ? "" : "pchq-menu-active"); np++; }
+    char p[PL + 64], l[300], f[8][64], book[64] = "", page[64] = ""; size_t off = 0; int nb = 0, np = 0, fresh = 0; FILE *g;
+    page_open(book, sizeof book, page, sizeof page, &fresh); topbar_path(p, sizeof p); g = fopen(p, "r");
+    while (g && off + 300 < cap && fgets(l, sizeof l, g)) {
+        if (pdl_fields(l, f, 8) < 3) continue;
+        if (!strcmp(f[0], "BOOK")) { off += (size_t)snprintf(b + off, cap - off, "bk_%d_label=%s\nbk_%d_class=%s\n", nb, f[2], nb, nb ? "" : "pchq-menu-active"); nb++; }
+        else if (!strcmp(f[0], "PAGE") && !strcmp(f[1], book)) { off += (size_t)snprintf(b + off, cap - off, "pg_%d_label=%s\npg_%d_id=%s\npg_%d_class=%s\n", np, f[2], np, f[2], np, !strcmp(f[2], page) ? "pchq-menu-active" : ""); np++; }
     }
-    if (f) fclose(f);
-    snprintf(b + off, cap - off, "n_bk=%d\nn_pg=%d\nbook_label=book:%s\npage_label=page:%s\n", nb, np, book[0] ? book : "?", page[0] ? page : "?");
+    if (g) fclose(g);
+    snprintf(b + off, cap - off, "n_bk=%d\nn_pg=%d\nbook_label=book:%s\npage_label=page:%s\npage_fresh=%d\n", nb, np, book[0] ? book : "?", page[0] ? page : "?", fresh);
 }
 /* The top bar's "player" cell (JB 2026-12-30): the house Play control, as rpg-edit's tb-player and LyfeDesk's player menu have it. The mode is the one LyfeDesk itself reads and writes,
  * <house>/#.desktop/khtpm_play_mode.state.txt (first line mode=on|off), so both bars always agree. `voice_ear player play` flips it, `player stop` sets it off. It starts and stops no process.
@@ -119,7 +154,7 @@ static int player(const char *verb) {
 static void light(const char *cls, const char *head, int bar) {
     static char old[6000]; static double when; char b[6000], tmp[PL + 8]; int i, n;
     double t = now(); static char ocls[24]; if (!strcmp(cls, ocls) && t - when < 0.25) return;        /* at most 4 writes a second in one state */
-    n = snprintf(b, sizeof b, "vl_cls=%s\nvl_arm=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, strcmp(cls, "vl-off") ? "armed-mark" : "", head, g_last);
+    n = snprintf(b, sizeof b, "vl_cls=%s\nvl_arm=%s\nvl_head=%s\nvl_text=%s\nvl_bar=", cls, strcmp(cls, "vl-off") ? "armed-mark" : "", head, page_is_fresh() ? "" : g_last);
     for (i = 0; i < 12; i++) n += snprintf(b + n, sizeof b - (size_t)n, "%s", i < bar ? "\xE2\x96\x88" : "\xE2\x96\x91");
     n += snprintf(b + n, sizeof b - (size_t)n, "\n");
     clock_line(b + n, sizeof b - (size_t)n); n += (int)strlen(b + n);
@@ -168,6 +203,7 @@ static void drop(const char *why, int n, double peak, double fl) {
 }
 /* one row onto <data>/heard.txt or typed.txt, under <data>/heard.lock. At 200 rows the oldest are moved to <name>-archive.txt first (golden rule, JB 2026-12-29: never just trim) and the newest 100 stay. */
 static int rows_append(const char *path, const char *row) {
+    if (page_is_fresh()) return 0;      /* a fresh page (topbar.pdl flag): what is typed or heard there is not written to the live house */
     char lp[PL + 16], tmp[PL + 48], ar[PL + 48], rows[200][2300]; int n = 0, i, rc = 0; FILE *f;
     snprintf(lp, sizeof lp, "%s/heard.lock", g_data); int lk = open(lp, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (lk >= 0) flock(lk, LOCK_EX);
     if ((f = fopen(path, "r"))) { while (fgets(rows[n % 200], sizeof rows[0], f)) n++; fclose(f); }
@@ -278,11 +314,11 @@ static void thinkers(char *out, size_t cap) {
 /* the side panel's list and the chosen session's last 60 rows, as key=value lines for the window; long lines are cut at a space into rows of their own */
 static void chat(int live) {
     static off_t old = -1; static int was = -1; static long wsel = -1; struct stat st; char p[PL + 16], o[PL + 40], tmp[PL + 48], l[2300]; static char rows[MAXR][2300]; int n = 0, i, j, k = 0, ns = 0, sel, start[MAXR]; FILE *f, *w;
-    long want = picked();
-    snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st)) st.st_size = 0;
-    char th[600], *tp; static char wth[600]; thinkers(th, sizeof th);
-    if (st.st_size == old && live == was && want == wsel && !strcmp(th, wth)) return;
-    old = st.st_size; was = live; wsel = want; snprintf(wth, sizeof wth, "%s", th); f = fopen(p, "r");
+    long want = picked(); int fresh = page_is_fresh(); static int wfresh = -1;      /* a fresh page shows no rows, no sessions and no thinking marks */
+    snprintf(p, sizeof p, "%s/heard.txt", g_data); if (stat(p, &st) || fresh) st.st_size = 0;
+    char th[600], *tp; static char wth[600]; if (fresh) th[0] = 0; else thinkers(th, sizeof th);
+    if (st.st_size == old && live == was && want == wsel && !strcmp(th, wth) && fresh == wfresh) return;
+    old = st.st_size; was = live; wsel = want; wfresh = fresh; snprintf(wth, sizeof wth, "%s", th); f = fresh ? NULL : fopen(p, "r");
     while (f && fgets(l, sizeof l, f)) { char *a = strchr(l, '|'); if (!a || !strchr(a + 1, '|')) continue; if (n == MAXR) { memmove(rows, rows + 1, sizeof rows - sizeof rows[0]); n--; } snprintf(rows[n++], sizeof rows[0], "%s", l); }
     if (f) fclose(f);
     for (i = 0; i < n; i++) if (!i || atol(rows[i]) - atol(rows[i - 1]) > SESSION_GAP) start[ns++] = i;
@@ -381,6 +417,7 @@ int main(int c, char **v) {
     if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
     if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
+    if (c > 2 && !strcmp(v[1], "page")) return page_set(v[2]);                              /* the top bar's page list: remembered in state/page.txt */
     if (c > 2 && !strcmp(v[1], "player")) return player(v[2]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
     if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);

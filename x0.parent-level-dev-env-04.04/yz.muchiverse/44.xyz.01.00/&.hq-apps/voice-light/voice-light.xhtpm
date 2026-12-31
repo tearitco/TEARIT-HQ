@@ -26,7 +26,7 @@
       </repeat>
         <item id="bk-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
       <repeat count="${n_pg}" bind="pg">
-        <item id="po-${pg.#}" class="pchq-menu-row dropdown-child ${pg.class}" target_id="tb-page" label="${pg.label}" action="void"/>
+        <item id="po-${pg.#}" class="pchq-menu-row dropdown-child ${pg.class}" target_id="tb-page" label="${pg.label}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' page ${pg.id}"/>
       </repeat>
         <item id="pg-cancel" class="pchq-menu-row dropdown-child quiet" target_id="tb-page" label="- cancel -" action="void"/>
         <item id="mn-s" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Sessions show / hide" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle s"/>

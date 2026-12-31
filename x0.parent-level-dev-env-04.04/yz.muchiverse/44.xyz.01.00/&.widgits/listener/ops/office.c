@@ -30,11 +30,11 @@ static void of_where(Org *o) {
 /* the team for the bottom bar, in the same order as the ledger and the live rows; a style with "bar no" (the owner) is left out */
 typedef struct { char name[48], job[80]; int busy; } Agent;
 static int read_team(Agent *ag, int max) {
-    static Org o; org_derive(&o, g_house, g_data); of_where(&o); int n = 0;
+    static Org o; org_derive(&o, g_house, g_data); of_where(&o); int n = 0, fresh = page_is_fresh();      /* a fresh page (topbar.pdl): no busy marks */
     for (int i = 0; i < o.nn && n < max; i++) {
         OrgStyle s; org_style(g_house, o.n[i].style, &s); if (!s.bar) continue;
         OrgMachine m = { "", "" }; if (o.n[i].machine[0]) org_machine(g_house, o.n[i].machine, &m);
-        snprintf(ag[n].name, sizeof ag[n].name, m.text[0] ? "%.29s (%s)" : "%.47s", o.n[i].label, m.text); snprintf(ag[n].job, sizeof ag[n].job, "%s", o.n[i].job); ag[n++].busy = o.n[i].busy;
+        snprintf(ag[n].name, sizeof ag[n].name, m.text[0] ? "%.29s (%s)" : "%.47s", o.n[i].label, m.text); snprintf(ag[n].job, sizeof ag[n].job, "%s", o.n[i].job); ag[n++].busy = fresh ? 0 : o.n[i].busy;
     }
     return n;
 }
@@ -232,6 +232,7 @@ static void office(void) {
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
     org_derive(&o, g_house, g_data); of_slack(&o); of_where(&o);
+    int fresh = page_is_fresh(); if (fresh) for (i = 0; i < o.nn; i++) o.n[i].busy = 0;      /* a fresh page: no busy and no slacking marks */
     unsigned char side[ORG_MAX] = { 0 }; unsigned long shape = 5381, art = (unsigned long)of_asleep();
     for (i = 0; i < o.nn; i++) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
@@ -245,9 +246,10 @@ static void office(void) {
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);
+    shape = shape * 33 + (unsigned long)fresh;      /* the not-started page redraws the office once */
     { static unsigned long faces; if (faces != shape) { faces = shape; of_chat_faces(&o, st); } }
     of_calendar_sync(); CcStatus cal; char cal_head[64] = ""; int top = 0;      /* the company calendar strip; no calendar = the office as before */
-    if (of_calendar_status(&cal)) { top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
+    if (of_calendar_status(&cal)) { if (fresh) { cal.year = 1; cal.quarter = 0; cal.count = 0; cal.full = 0; }      /* a page not started reads Q0: nothing elapsed */ top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
     int rv = of_review_page(); if (rv) working = 0;      /* the reviews page covers the desks */
     unsigned long bg = ofb_sig(); if (rv) bg = 0;      /* sky phase, fade step, ship move; hidden under the reviews page */
     shape = shape * 33 + (unsigned long)ob.mt + (unsigned long)ob.sz;
