@@ -1,0 +1,8 @@
+# multisig.pdl - m-of-n approval for protected wallets (ops/multisig_op.c is the one authority; chain_send and chain_miner call it).
+# Owner 2026-12-31: house and jb are PUBLIC demo wallets; anything serious needs multisig.
+# SECTION | KEY    | VALUE
+# A TX or LOCK FROM the wallet above threshold (millicones) is HELD until `required` distinct signers from `signers` have signed.
+# PLACEHOLDER: threshold 10000 (one block reward) and required 2 are not owner-decided; signers are EMPTY, so every transfer
+# above threshold is HELD (fail closed) until the owner names the signer wallets and their keys live outside the repo.
+PROTECT | house | threshold=10000 required=2 signers=
+PROTECT | jb    | threshold=10000 required=2 signers=

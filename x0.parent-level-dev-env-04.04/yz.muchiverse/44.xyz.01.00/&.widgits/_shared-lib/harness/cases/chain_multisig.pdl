@@ -1,0 +1,139 @@
+# chain_multisig: LOCKED cases for m-of-n approval of protected transfers (041.pal-chain ops/multisig_op.c; chain_send and chain_miner call it) and the chain watcher (ops/chain_watch_op.c).
+# SCRATCH only. Rule: multisig.pdl (PROTECT rows), a TX above threshold from a protected wallet is HELD until required distinct listed signers sign MSIG|<chain>|TX|<from>|<to>|<amount>|<nonce> (Ed25519, context chain:<chain>).
+# Keys: alice = the fixture key sig_test_key.pem (passphrase harness-test-only); bob and carol are fresh test keys made in this case. Signatures are not literals: each one is checked by sig_op verify.
+# NOT covered here: the LOCK (escrow) path of the miner gate (compiled, not driven), the 256 KiB alert cap (not driven), a live loop start, the real chain (untouched).
+RESULTS | ../results/chain_multisig.txt
+SCRATCH |
+ENV | SIG_PASSPHRASE | harness-test-only
+COPY | &.widgits/_shared-lib/ops/+x/sig_op.+x | 041.pal-chain/ops/+x/sig_op.+x
+MKDIR | 041.pal-chain/keys
+COPY | &.widgits/_shared-lib/harness/fixtures/sig_test_key.pem | 041.pal-chain/keys/alice.pem
+
+CASE | multisig-build
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/041.pal-chain/ops/+x/multisig_op.+x | $HOUSE/041.pal-chain⛓️/ops/multisig_op.c
+EXPECT_EXIT | 0 | multisig_op-builds-warning-free
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/041.pal-chain/ops/+x/chain_send.+x | $HOUSE/041.pal-chain⛓️/ops/chain_send.c
+EXPECT_EXIT | 0 | chain_send-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/041.pal-chain/ops/+x/chain_miner.+x | $HOUSE/041.pal-chain⛓️/ops/chain_miner.c | -lcrypto | -lm
+EXPECT_EXIT | 0 | chain_miner-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/041.pal-chain/ops/+x/chain_watch_op.+x | $HOUSE/041.pal-chain⛓️/ops/chain_watch_op.c
+EXPECT_EXIT | 0 | chain_watch_op-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/041.pal-chain/ops/+x/chain_new.+x | $HOUSE/041.pal-chain⛓️/ops/chain_new.c
+EXPECT_EXIT | 0 | chain_new-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | $HOUSE/041.pal-chain⛓️/ops/chain_create_wallet.c | -lcrypto
+EXPECT_EXIT | 0 | chain_create_wallet-builds
+RUN | gcc | -std=gnu11 | -O2 | -w | -o | $T/041.pal-chain/ops/+x/chain_balance.+x | $HOUSE/041.pal-chain⛓️/ops/chain_balance.c
+EXPECT_EXIT | 0 | chain_balance-builds
+
+CASE | multisig-setup
+ENV | PRISC_PROJECT_ROOT | $T/041.pal-chain
+ENV | CHAIN_DIFFICULTY_HEX_ZEROS | 1
+RUN | $T/041.pal-chain/ops/+x/chain_new.+x | ms | --signing | 0 | --cap | 0
+EXPECT_EXIT | 0 | ms-chain-created
+ENV | PRISC_PROJECT_ROOT | $T/041.pal-chain/chains/ms
+WRITE | 041.pal-chain/chains/ms/multisig.pdl | PROTECT\pvault\pthreshold=1000 required=2 signers=alice,bob,carol\nPROTECT\plockedw\pthreshold=1000 required=1 signers=\n
+RUN | $T/041.pal-chain/ops/+x/sig_op.+x | keygen | $T/041.pal-chain/keys/bob.pem
+CAPTURE | pubBob
+EXPECT_EXIT | 0 | bob-key-made
+RUN | $T/041.pal-chain/ops/+x/sig_op.+x | keygen | $T/041.pal-chain/keys/carol.pem
+CAPTURE | pubCarol
+EXPECT_EXIT | 0 | carol-key-made
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | alice | pw | fde83f690ff40fc4a8e891ac18e0376e43a23c493dc8b0cbd829b5e0086fcf0a
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | bob | pw | $pubBob
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | carol | pw | $pubCarol
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | mallory | pw
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | vault | pw
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | minerw | pw
+RUN | $T/041.pal-chain/ops/+x/chain_create_wallet.+x | lockedw | pw
+EXPECT_EXIT | 0 | wallets-made
+RUN | $T/041.pal-chain/ops/+x/chain_miner.+x | vault | --blocks | 1
+EXPECT_EXIT | 0 | vault-funded-by-mining
+RUN | $T/041.pal-chain/ops/+x/chain_balance.+x | vault
+EXPECT_OUT_IS | 10500 | vault-has-one-reward
+
+CASE | multisig-rule
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | rule | vault
+EXPECT_OUT_IS | threshold=1000 required=2 signers=alice,bob,carol | rule-read-from-pdl
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | rule | bob
+EXPECT_EXIT | 1 | unprotected-wallet-has-no-rule
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | verify | chain-x | TX | lockedw | bob | 5000 | 7
+EXPECT_EXIT | 1 | broken-rule-fails-closed-above-threshold
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | verify | ms | TX | vault | bob | 1000 | 7
+EXPECT_EXIT | 0 | at-threshold-is-free
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | verify | ms | TX | bob | vault | 5000 | 7
+EXPECT_EXIT | 0 | sender-not-protected-is-free
+
+CASE | multisig-send-held
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 500
+EXPECT_EXIT | 0 | free-send-under-threshold-goes-through
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000
+EXPECT_EXIT | 4 | over-threshold-without-nonce-is-held
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | -
+EXPECT_EXIT | 4 | over-threshold-without-approvals-is-held
+EXPECT_LACKS | 041.pal-chain/chains/ms/data/pending_tx.txt | TX\pvault\pbob\p5000\p | held-send-queued-nothing
+
+CASE | multisig-signatures
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | sign | $T/041.pal-chain/keys/alice.pem | ms | alice | TX | vault | bob | 5000 | 7
+CAPTURE | sA
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | sign | $T/041.pal-chain/keys/bob.pem | ms | bob | TX | vault | bob | 5000 | 7
+CAPTURE | sB
+RUN | $T/041.pal-chain/ops/+x/multisig_op.+x | sign | $T/041.pal-chain/keys/carol.pem | ms | carol | TX | vault | bob | 5000 | 8
+CAPTURE | sC8
+EXPECT_EXIT | 0 | two-signers-and-a-third-made
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | $sA
+EXPECT_EXIT | 4 | single-signer-is-held
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | alice:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+EXPECT_EXIT | 3 | forged-signature-refused
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | $sA,$sA
+EXPECT_EXIT | 3 | duplicate-signer-refused
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | mallory:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+EXPECT_EXIT | 3 | unlisted-signer-refused
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 6000 | 7 | - | $sA,$sB
+EXPECT_EXIT | 3 | approvals-for-5000-refused-on-6000
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 8 | - | $sA,$sB
+EXPECT_EXIT | 3 | approvals-for-nonce-7-refused-on-nonce-8
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | $sA,$sC8
+EXPECT_EXIT | 3 | a-third-party-signature-for-another-nonce-refused
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | $sA,$sB
+EXPECT_EXIT | 0 | two-of-three-approvals-send
+EXPECT_HAS | 041.pal-chain/chains/ms/data/pending_tx.txt | \pn=7\pms=alice: | approved-line-carries-nonce-and-approvals
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 5000 | 7 | - | $sA,$sB
+EXPECT_EXIT | 3 | replayed-nonce-refused
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 500 | 9 | - | $sA
+EXPECT_EXIT | 0 | free-send-ignores-approvals-under-threshold
+
+CASE | multisig-miner-gate
+RUN | $T/041.pal-chain/ops/+x/chain_miner.+x | minerw | --blocks | 1
+EXPECT_EXIT | 0 | miner-includes-approved-line
+RUN | $T/041.pal-chain/ops/+x/chain_balance.+x | vault
+EXPECT_OUT_IS | 4500 | vault-paid-500-5000-and-500
+RUN | $T/041.pal-chain/ops/+x/chain_balance.+x | bob
+EXPECT_OUT_IS | 6000 | bob-received-all-three
+APPEND | 041.pal-chain/chains/ms/data/pending_tx.txt | TX\pvault\pcarol\p3000\p1\pinj-a\n
+APPEND | 041.pal-chain/chains/ms/data/pending_tx.txt | TX\pvault\pcarol\p3000\p2\pinj-b\pn=8\pms=alice:000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n
+APPEND | 041.pal-chain/chains/ms/data/pending_tx.txt | TX\pvault\pbob\p5000\p3\pinj-c\pn=7\pms=$sA,$sB\n
+RUN | $T/041.pal-chain/ops/+x/chain_miner.+x | minerw | --blocks | 1
+EXPECT_HAS | 041.pal-chain/chains/ms/data/rejected_tx.txt | multisig: held | unsigned-injected-line-held-at-mining
+EXPECT_HAS | 041.pal-chain/chains/ms/data/rejected_tx.txt | multisig: refused | forged-injected-line-refused-at-mining
+EXPECT_HAS | 041.pal-chain/chains/ms/data/rejected_tx.txt | nonce already used | replayed-approval-refused-at-mining
+EXPECT_LACKS | 041.pal-chain/chains/ms/data/blockchain.txt | inj- | no-injected-line-in-the-ledger
+RUN | $T/041.pal-chain/ops/+x/chain_balance.+x | carol
+EXPECT_OUT_IS | 0 | carol-received-nothing-from-injection
+RUN | $T/041.pal-chain/ops/+x/chain_balance.+x | vault
+EXPECT_OUT_IS | 4500 | vault-unchanged-by-injection
+
+CASE | multisig-watch
+ENV | PRISC_PROJECT_ROOT | $T/041.pal-chain/chains/ms
+WRITE | 041.pal-chain/chains/ms/watch.pdl | WATCH\pvault\pnote\nWATCH\pbob\pnote\n
+RUN | $T/041.pal-chain/ops/+x/chain_watch_op.+x | once
+EXPECT_EXIT | 0 | baseline-round-runs
+RUN | $T/041.pal-chain/ops/+x/chain_watch_op.+x | once
+RUN | $T/041.pal-chain/ops/+x/chain_send.+x | vault | bob | 100
+EXPECT_EXIT | 0 | small-send-for-the-watcher
+RUN | $T/041.pal-chain/ops/+x/chain_miner.+x | minerw | --blocks | 1
+RUN | $T/041.pal-chain/ops/+x/chain_watch_op.+x | once
+EXPECT_HAS | 041.pal-chain/chains/ms/net/watch_alerts.txt | ALERT\p | alert-row-written
+EXPECT_HAS | 041.pal-chain/chains/ms/net/watch_last_line.txt | vault balance 4500 to 4400 | one-short-voice-line-names-the-changed-wallet
+RUN | $T/041.pal-chain/ops/+x/chain_watch_op.+x | once
+RUN | grep | -c | ^ALERT | $T/041.pal-chain/chains/ms/net/watch_alerts.txt
+EXPECT_OUT_IS | 2 | one-alert-row-per-changed-wallet-and-none-on-the-idle-round

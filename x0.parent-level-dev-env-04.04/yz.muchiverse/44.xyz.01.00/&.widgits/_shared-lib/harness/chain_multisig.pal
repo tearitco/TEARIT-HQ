@@ -1,0 +1,4 @@
+# chain_multisig.pal - LOCKED acceptance harness for m-of-n approval of protected chain transfers and the chain watcher. Read results/chain_multisig.txt.verdict.txt.
+exec ./ops/+x/harness_case_op.+x cases/chain_multisig.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/chain_multisig.pdl
+halt

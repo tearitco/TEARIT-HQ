@@ -1,0 +1,4 @@
+# watch.pdl - wallets that ops/chain_watch_op.c watches (read-only). Owner 2026-12-31: watch the public demo wallets.
+# SECTION | KEY   | VALUE
+WATCH | house | public demo wallet
+WATCH | jb    | public demo wallet

@@ -39,12 +39,12 @@
 #include <fcntl.h>
 #include <sys/wait.h>
 
-#define MAX_LINE 1024
+#define MAX_LINE 4096
 #define MAX_PATH 4096
 #define PATH_BUF (MAX_PATH + 256)
 
 static char project_root[MAX_PATH] = ".";
-static char g_sigtail[256] = "";
+static char g_sigtail[4096] = "";
 
 static void resolve_root(void) {
     const char *env = getenv("PRISC_PROJECT_ROOT");
@@ -121,6 +121,30 @@ static int verify_sig(const char *pub, const char *chain, const char *msg, const
     if (c == 0) { int nul = open("/dev/null", O_WRONLY); if (nul >= 0) { dup2(nul, 1); dup2(nul, 2); } execl(exe, exe, "verify", pub, ctx, msg, sig, (char *)NULL); _exit(97); }
     time_t t0 = time(NULL); int st;
     for (;;) { pid_t r = waitpid(c, &st, WNOHANG); if (r == c) return WIFEXITED(st) && WEXITSTATUS(st) == 0 ? 1 : 0; if (time(NULL) - t0 > 10) { kill(c, SIGKILL); waitpid(c, &st, 0); return -1; } usleep(20000); } }
+/* MULTISIG (ops/multisig_op.c, the one authority for the rule): exit 0 free or approved, 2 held, anything else refused. chain id from chain.pdl, default cones, as the miner reads it. */
+static int valid_nonce_arg(const char *n) {
+    if (!n || !n[0] || strlen(n) > 18) return 0;
+    for (const char *p = n; *p; p++) if (!isdigit((unsigned char)*p)) return 0;
+    return 1;
+}
+static int run_multisig_verify(const char *from, const char *to, long amount, const char *nonce, const char *ms) {
+    char cfg[PATH_BUF];
+    snprintf(cfg, sizeof cfg, "%s/multisig.pdl", project_root);
+    if (access(cfg, F_OK)) return 0;   /* no multisig.pdl = no protected wallets on this chain: the op is not consulted */
+    char chain[64] = "cones", exe[PATH_BUF], amt[32];
+    pdl_row("CHAIN", "id", chain, sizeof chain);
+    snprintf(exe, sizeof exe, "%s/ops/+x/multisig_op.+x", project_root);
+    snprintf(amt, sizeof amt, "%ld", amount);
+    char *av[12]; int n = 0;
+    av[n++] = exe; av[n++] = "verify"; av[n++] = chain; av[n++] = "TX"; av[n++] = (char *)from; av[n++] = (char *)to;
+    av[n++] = amt; av[n++] = (char *)(nonce ? nonce : ""); if (ms) av[n++] = (char *)ms; av[n] = NULL;
+    pid_t c = fork();
+    if (c < 0) return 3;
+    if (c == 0) { int nul = open("/dev/null", O_WRONLY); if (nul >= 0) dup2(nul, 1); execv(exe, av); _exit(97); }
+    int st = 0; waitpid(c, &st, 0);
+    return WIFEXITED(st) ? WEXITSTATUS(st) : 3;
+}
+
 int main(int argc, char **argv) {
     if (argc < 4) {
         fprintf(stderr, "Usage: chain_send.+x <from_wallet_id> <to_wallet_id> <amount_millicones> [<nonce> <sig_hex>]\n");
@@ -154,7 +178,9 @@ int main(int argc, char **argv) {
 
 
     {   char req[16] = "0", chain[64] = "cones"; pdl_row("SIGNING", "required", req, sizeof req); pdl_row("CHAIN", "id", chain, sizeof chain);
-        const char *nonce = argc > 5 ? argv[4] : NULL, *sig = argc > 5 ? argv[5] : NULL;
+        const char *nonce = argc > 5 ? argv[4] : NULL, *sig = (argc > 5 && strcmp(argv[5], "-")) ? argv[5] : NULL;
+        const char *ms = argc > 6 ? argv[6] : NULL;   /* multisig approvals ms=w:sig,... (ops/multisig_op.c) */
+        if (argc > 7) { fprintf(stderr, "Too many arguments.\n"); return 1; }
         if (argc == 5) { fprintf(stderr, "A signed send needs <nonce> <sig_hex> together.\n"); return 1; }
         if (!strcmp(req, "1") && !sig) { fprintf(stderr, "This chain requires signed transactions (SIGNING | required).\n"); return 3; }
         if (sig) {
@@ -164,7 +190,22 @@ int main(int argc, char **argv) {
             int v = verify_sig(pub, chain, msg, sig); if (v < 0) { fprintf(stderr, "Could not run sig_op (ops/+x/sig_op.+x).\n"); return 3; }
             if (!v) { fprintf(stderr, "Signature does not verify.\n"); return 3; }
             if (nonce_used(from, nonce)) { fprintf(stderr, "Nonce already used by this wallet (replay).\n"); return 3; }
-            snprintf(g_sigtail, sizeof g_sigtail, "|n=%s|s=%s", nonce, sig); } }
+            snprintf(g_sigtail, sizeof g_sigtail, "|n=%s|s=%s", nonce, sig); }
+    if (ms) {   /* MULTISIG (ops/multisig_op.c): a transfer over a protected wallet threshold needs its approvals; the op decides, not this file */
+        if (!valid_nonce_arg(nonce)) { fprintf(stderr, "A multisig send needs a nonce (1-18 digits).\n"); return 1; }
+        if (nonce_used(from, nonce)) { fprintf(stderr, "Nonce already used by this wallet (replay).\n"); return 3; }
+        int mv = run_multisig_verify(from, to, amount, nonce, ms);
+        if (mv == 2) { fprintf(stderr, "HELD: this transfer needs more signatures (see the line above).\n"); return 4; }
+        if (mv != 0) { fprintf(stderr, "Multisig refused the transfer.\n"); return 3; }
+        if (!g_sigtail[0]) snprintf(g_sigtail, sizeof g_sigtail, "|n=%s", nonce);
+        size_t used = strlen(g_sigtail);
+        snprintf(g_sigtail + used, sizeof g_sigtail - used, "|ms=%s", ms);
+    } else {
+        int mv = run_multisig_verify(from, to, amount, nonce ? nonce : "", NULL);
+        if (mv == 2) { fprintf(stderr, "HELD: this transfer needs multisig approvals; sign it with ops/+x/multisig_op.+x sign and resend with ms=.\n"); return 4; }
+        if (mv != 0) { fprintf(stderr, "Multisig refused the transfer.\n"); return 3; }
+    }
+    }
     long balance = current_balance(from);
     if (balance < 0) {
         fprintf(stderr, "Could not determine sender balance.\n");

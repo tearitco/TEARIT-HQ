@@ -44,6 +44,8 @@ echo "--- Building pal-chain ops (real SHA-256 via OpenSSL) ---"
 gcc $CFLAGS -o "ops/+x/chain_create_wallet.+x" "ops/chain_create_wallet.c" -lcrypto
 gcc $CFLAGS -o "ops/+x/chain_login.+x" "ops/chain_login.c" -lcrypto
 gcc $CFLAGS -o "ops/+x/chain_balance.+x" "ops/chain_balance.c"
+gcc $CFLAGS -o "ops/+x/multisig_op.+x" "ops/multisig_op.c"
+gcc $CFLAGS -o "ops/+x/chain_watch_op.+x" "ops/chain_watch_op.c"
 gcc $CFLAGS -o "ops/+x/chain_send.+x" "ops/chain_send.c"
 gcc $CFLAGS -o "ops/+x/chain_miner.+x" "ops/chain_miner.c" -lcrypto
 gcc $CFLAGS -o "ops/+x/chain_inbox_watcher.+x" "ops/chain_inbox_watcher.c" -lcrypto

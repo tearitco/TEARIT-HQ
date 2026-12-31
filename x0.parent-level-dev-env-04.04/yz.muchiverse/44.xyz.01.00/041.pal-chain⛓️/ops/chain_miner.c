@@ -249,12 +249,40 @@ static int escrow_signature_ok(char **tf, int tnf, char *why, size_t why_sz) {
 
 /* Applies one tx (fields already split, tnf fields). validate=0: replay, just
  * apply. validate=1: refuse an invalid line, writing the reason to why. 1 = ok. */
+/* MULTISIG (ops/multisig_op.c is the one authority; every pending TX and LOCK is checked here, so a line written straight into pending_tx.txt, or one a peer propagated, cannot skip a hold). TX: from tf[1], to tf[2], nonce from field 6. LOCK: from tf[2], to <esc>/<agent>, nonce from field 7. The op returns 0 free or approved, 2 held, anything else refused; a nonce that was already used is refused when ms= is present. */
+static int multisig_ok(char **tf, int tnf, int is_lock, char *why, size_t why_sz) {
+    char cfg[PATH_BUF];
+    snprintf(cfg, sizeof cfg, "%s/multisig.pdl", project_root);
+    if (access(cfg, F_OK)) return 1;   /* no multisig.pdl = no protected wallets on this chain (a chain with the rule file has the op, see scripts/build.sh) */
+    const char *nonce = "", *ms = NULL;
+    for (int i = is_lock ? 7 : 6; i < tnf; i++) { if (!strncmp(tf[i], "n=", 2)) nonce = tf[i] + 2; else if (!strncmp(tf[i], "ms=", 3)) ms = tf[i] + 3; }
+    char exe[PATH_BUF], to[256], *av[12]; int n = 0;
+    snprintf(exe, sizeof exe, "%s/ops/+x/multisig_op.+x", project_root);
+    if (is_lock) snprintf(to, sizeof to, "%s/%s", tf[1], tf[4]); else snprintf(to, sizeof to, "%s", tf[2]);
+    const char *from = is_lock ? tf[2] : tf[1];
+    av[n++] = exe; av[n++] = "verify"; av[n++] = g_chain_id; av[n++] = is_lock ? "LOCK" : "TX";
+    av[n++] = (char *)from; av[n++] = to; av[n++] = tf[3]; av[n++] = (char *)nonce; if (ms) av[n++] = (char *)ms; av[n] = NULL;
+    pid_t c = fork();
+    if (c < 0) { snprintf(why, why_sz, "multisig: could not run multisig_op"); return 0; }
+    if (c == 0) { int nul = open("/dev/null", O_WRONLY); if (nul >= 0) { dup2(nul, 1); dup2(nul, 2); } execv(exe, av); _exit(97); }
+    int st = 0; waitpid(c, &st, 0);
+    int rc = WIFEXITED(st) ? WEXITSTATUS(st) : 97;
+    if (rc == 0) {
+        if (ms && nonce_seen(from, nonce)) { snprintf(why, why_sz, "nonce already used (replay)"); return 0; }
+        return 1;
+    }
+    if (rc == 2) snprintf(why, why_sz, "multisig: held, needs more approvals");
+    else snprintf(why, why_sz, "multisig: refused (op exit %d)", rc);
+    return 0;
+}
+
 static int apply_tx(char **tf, int tnf, int validate, char *why, size_t why_sz) {
     why[0] = '\0';
     if (strcmp(tf[0], "TX") == 0 && tnf >= 6) {
         if (validate && g_has_pdl && strcmp(tf[1], "_burn") == 0) { snprintf(why, why_sz, "TX from _burn"); return 0; }
         long long amt = atoll(tf[3]);
         if (validate && !tx_signature_ok(tf, tnf, why, why_sz)) return 0;
+        if (validate && !multisig_ok(tf, tnf, 0, why, why_sz)) return 0;
         for (int i = 6; i < tnf; i++) if (!strncmp(tf[i], "n=", 2)) nonce_note(tf[1], tf[i] + 2);
         *wallet_bal(tf[1]) -= amt; *wallet_bal(tf[2]) += amt;
     } else if (strcmp(tf[0], "FAUCET") == 0 && tnf >= 5) {
@@ -264,6 +292,7 @@ static int apply_tx(char **tf, int tnf, int validate, char *why, size_t why_sz) 
     } else if (strcmp(tf[0], "LOCK") == 0 && tnf >= 7) {
         long long amt = atoll(tf[3]);
         if (validate && !escrow_signature_ok(tf, tnf, why, why_sz)) return 0;
+        if (validate && !multisig_ok(tf, tnf, 1, why, why_sz)) return 0;
         if (validate) {
             if (!g_escrow_enabled) { snprintf(why, why_sz, "escrow disabled"); return 0; }
             if (amt <= 0) { snprintf(why, why_sz, "amount must be positive"); return 0; }
