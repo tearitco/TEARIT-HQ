@@ -4,6 +4,7 @@
  * Never deaf: tick only dispatches; slow work lives in the handle processes. Off: the file <data>/standin/OFF. */
 #include "oz_common.c"
 static char g_out[PL + 40];
+static void review(void);
 static void say(const char *text) {
     char f[PL], lk[PL + 32], bin[PL + 64]; if (cfg("say", f, sizeof f)) { append(f, text); append(f, "\n"); return; }
     snprintf(lk, sizeof lk, "%s/say.lock", g_oz); int fd = open(lk, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); if (fd >= 0) flock(fd, LOCK_EX);
@@ -11,6 +12,7 @@ static void say(const char *text) {
     char *a[] = { "timeout", "300", bin, "--fast", "--as", "oz", "--voice", "oz-voice", "--max-chars", "600", "--text", (char *)text, NULL }; run_argv(a, NULL, NULL, 0);
     if (fd >= 0) close(fd);
 }
+static void state(const char *s, const char *line);
 static void state(const char *s, const char *line) {
     char p[PL + 32], r[400], when[16]; time_t t = time(NULL); strftime(when, sizeof when, "%T", localtime(&t));
     snprintf(p, sizeof p, "%s/fsm.log", g_oz); snprintf(r, sizeof r, "%s %s %.200s\n", when, s, line); append(p, r);
@@ -71,6 +73,7 @@ static int pdl_edit(const char *name, const char *key, const char *val, char *r,
     FILE *w = fopen(path, "w"); if (!w) return 0; fputs(out, w); fclose(w);
     snprintf(r, cap, "Changed %s %s from %s to %s. The old file is kept.", name, key, was, val); return 1;
 }
+static void hai(const char *in, int ours, char *out, size_t cap);
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
     regmatch_t m[8]; char a[120], b[600], p[PL + 120];
@@ -79,7 +82,7 @@ static int tool(const char *line, char *r, size_t cap) {
     if (rx(s, "^(show )?([a-z0-9_-]+) settings", m, 3)) { group(s, m[2], a, sizeof a); if (pdl_edit(a, NULL, NULL, r, cap)) return 1; }
     if (strlen(s) < 80 && rx(s, "\\b(one|1|two|2) notes?\\b", m, 2)) return pdl_edit("hum", "notes", rx(s, "\\b(one|1) notes?\\b", NULL, 0) ? "1" : "2", r, cap);
     if (rx(s, "^(remember|learn|teach yourself) (that )?([a-z0-9 ]+) means (.+)$", m, 5)) { char keys[120], row[900]; group(s, m[3], keys, sizeof keys); group(s, m[4], b, sizeof b); for (char *c = b; *c; c++) if (*c == '|') *c = ' ';
-        snprintf(p, sizeof p, "%s/bank.pdl", g_oz); snprintf(row, sizeof row, "CONCEPT | taught%ld | %s | %.380s\n", (long)time(NULL), keys, b); append(p, row); snprintf(r, cap, "Learned it. When you say %s I will use that.", keys); return 1; }
+        snprintf(p, sizeof p, "%s/bank.pdl", g_oz); snprintf(row, sizeof row, "CONCEPT | taught%ld | %s | %.380s\n", (long)time(NULL), keys, b); append(p, row); static char t_[900]; snprintf(t_, sizeof t_, "/teach %s = %s", keys, b); char hr[200]; hai(t_, 1, hr, sizeof hr); snprintf(r, cap, "Learned it. When you say %s I will use that.", keys); return 1; }
     if (rx(s, "^code (job|jobs|next)( +([a-z0-9_-]+))?|^coding jobs|^work the queue", m, 4)) {
         if (rx(s, "^code job +[a-z0-9]", NULL, 0)) group(s, m[3], a, sizeof a); else snprintf(a, sizeof a, "%s", rx(s, "next|queue", NULL, 0) ? "next" : "list");
         code_op(a, r, cap); return 1; }
@@ -94,6 +97,7 @@ static int tool(const char *line, char *r, size_t cap) {
         time_t t = time(NULL); strftime(a, sizeof a, "convo-%F-%H%M%S.md", localtime(&t)); snprintf(p, sizeof p, "%s/%s", g_out, a); FILE *f = fopen(p, "w"); if (!f) return 0; fputs(q, f); fclose(f);
         snprintf(r, cap, "Saved our chat to %s.", a); return 1; }
     if (rx(s, "^list (my )?files", NULL, 0)) { DIR *d = opendir(g_out); struct dirent *e; snprintf(r, cap, "Files:"); while (d && (e = readdir(d))) if (e->d_name[0] != '.' && strlen(r) + 80 < cap && strlen(r) < 400) { size_t at = strlen(r); snprintf(r + at, cap - at, " %.60s", e->d_name); } if (d) closedir(d); return 1; }
+    if (rx(s, "^(groz )?(review|report on) (yourself|oz)$|^groz review$", NULL, 0)) { review(); snprintf(r, cap, "Review done."); return 1; }
     if (rx(s, "what time", NULL, 0)) { time_t t = time(NULL); strftime(r, cap, "It is %H:%M on %A %B %d.", localtime(&t)); return 1; }
     if (rx(s, "^(job:|draft |research |ask a (free )?worker( to)? |have a worker )[ :]*(.+)$", m, 5)) { group(s, m[4], b, sizeof b); workers(b, r, cap); return 1; }
     return table_job(s, r, cap);
@@ -112,11 +116,38 @@ static int model_tool(const char *line, char *r, size_t cap) {
     return tool(again, r, cap);
 }
 /* concept bank -> gemma writes notes -> gemma answers from them -> plain checks. Returns 1 when the line should go to a slow model instead. */
+/* OZ's own copy of hai-cli (<data>/oz/hai): instant, private, learns by /teach and /say. Returns hai's first reply line.
+ * A heard line never becomes a command: a leading '/' is cut unless OUR code wrote it (the `ours` flag). */
+static void hai(const char *in, int ours, char *out, size_t cap) {
+    char cmd[PL], p[PL + 32]; static char raw[BIG]; out[0] = 0; while (!ours && *in == '/') in++;
+    if (!cfg("hai", cmd, sizeof cmd)) { snprintf(p, sizeof p, "%s/hai/bin/hai", g_oz); if (access(p, X_OK)) return; snprintf(cmd, sizeof cmd, "cd \"$D/oz/hai\" && ./bin/hai"); }
+    snprintf(p, sizeof p, "%s/hai.lock", g_oz); int fd = open(p, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); if (fd >= 0) flock(fd, LOCK_EX);
+    static char line[BIG]; snprintf(line, sizeof line, "%s\n", in); sh(cmd, line, raw, sizeof raw, 30); if (fd >= 0) close(fd);
+    const char *q = strstr(raw, "hai> "); if (q) snprintf(out, cap, "%.*s", (int)strcspn(q + 5, "\n"), q + 5);
+}
+/* the meaning inside "You taught me about "x": meaning (confidence N%)" */
+static void hai_fact(const char *line, char *out, size_t cap) {
+    char r[700]; out[0] = 0; hai(line, 0, r, sizeof r); char *m = strstr(r, "You taught me about "); if (!m || !(m = strstr(m, "\": "))) return;
+    char *end = strstr(m, " (confidence"); if (!end || atoi(end + 13) < 30) return; *end = 0; snprintf(out, cap, "%s", m + 3);
+}
+/* bank -> hai: each concept's id word is taught its fact (distilled from trusted rows only) */
+static void seed(void) {
+    char p[PL + 32], l[900]; static char in[BIG]; size_t n = 0; snprintf(p, sizeof p, "%s/bank.pdl", g_oz); FILE *f = fopen(p, "r"); int k = 0;
+    while (f && fgets(l, sizeof l, f)) { char id[24], keys[200], fact[400]; if (sscanf(l, "CONCEPT | %23s | %199[^|]| %399[^\n]", id, keys, fact) != 3 || !strncmp(id, "taught", 6) || n > sizeof in - 700) continue;
+        n += (size_t)snprintf(in + n, sizeof in - n, "/teach %s = %s\n", id, fact); k++; }
+    if (f) fclose(f);
+    char r[700]; if (n) { in[n - 1] = 0; hai(in, 1, r, sizeof r); } printf("Taught hai %d concepts.\n", k);
+}
 /* does the answer just say the owner's words back? more than half of its longer words are in the line */
 static int echoes(const char *ans, const char *line) {
     int all = 0, same = 0; char low[900], w[40]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
     for (const char *c = ans; *c;) { int k = 0; while (*c && !isalpha((unsigned char)*c)) c++; while (isalpha((unsigned char)*c)) { if (k < 39) w[k++] = (char)tolower((unsigned char)*c); c++; } w[k] = 0; if (k > 3) { all++; same += strstr(low, w) != NULL; } }
     return all > 3 && same * 2 > all;
+}
+/* "owns" finds "owner", "deleting" finds "delete": drop a plural s, then ing / er / e */
+static void stem(const char *w, char *out, size_t cap) {
+    snprintf(out, cap, "%s", w); size_t n = strlen(out); if (n > 3 && out[n - 1] == 's') out[--n] = 0;
+    if (n > 5 && !strcmp(out + n - 3, "ing")) out[n -= 3] = 0; else if (n > 4 && !strcmp(out + n - 2, "er")) out[n -= 2] = 0; if (n > 3 && out[n - 1] == 'e') out[--n] = 0;
 }
 static int brain(const char *line, char *r, size_t cap) {
     char p[PL + 32], l[900], ids[3][24] = { "", "", "" }, facts[3][400] = { "", "", "" }, words[64][24]; double score[3] = { 0, 0, 0 }; int nw = 0;
@@ -125,30 +156,66 @@ static int brain(const char *line, char *r, size_t cap) {
     if (rx(line, "\\b(good|no|bad) oz\\b", NULL, 0)) {
         char last[200], one[24]; int off = 0, k, good = rx(line, "\\bgood oz\\b", NULL, 0); snprintf(l, sizeof l, "%s/last", g_oz); slurp(l, last, sizeof last);
         while (sscanf(last + off, "%23s%n", one, &k) == 1) { off += k; char row[80]; snprintf(row, sizeof row, "W | %s | %d\n", one, good); append(p, row); }
+        static char qa[2400]; snprintf(l, sizeof l, "%s/last_qa", g_oz); slurp(l, qa, sizeof qa); char *a = strchr(qa, '\n');
+        if (good && a) { *a++ = 0; char w[40] = "", *t; for (t = strtok(qa, " ,.?!"); t; t = strtok(NULL, " ,.?!")) if (strlen(t) > strlen(w)) snprintf(w, sizeof w, "%s", t);
+            for (char *c = a; *c; c++) if (*c == '\n') *c = ' '; static char say_[2400]; snprintf(say_, sizeof say_, "/say %s = %s", w, a); char hr[200]; if (w[0]) hai(say_, 1, hr, sizeof hr); }
         snprintf(r, cap, "Noted. I will use that idea %s.", good ? "more" : "less"); return 0; }
     snprintf(p, sizeof p, "%s/bank.pdl", g_oz); FILE *f = fopen(p, "r");
     while (f && fgets(l, sizeof l, f)) {
         char id[24], keys[200], fact[400]; if (sscanf(l, "CONCEPT | %23s | %199[^|]| %399[^\n]", id, keys, fact) != 3) continue;
-        int hit = 0; for (char *t = strtok(keys, " "); t; t = strtok(NULL, " ")) for (int i = 0; i < nw; i++) if (!strcmp(t, words[i])) { hit++; break; }
+        int hit = 0; for (char *t = strtok(keys, " "); t; t = strtok(NULL, " ")) for (int i = 0; i < nw; i++) { char a_[40], b_[40]; stem(t, a_, sizeof a_); stem(words[i], b_, sizeof b_); if (!strcmp(a_, b_)) { hit++; break; } }
         if (!hit) continue; int good = 1, all = 2; char tag[40]; snprintf(tag, sizeof tag, "W | %s | ", id); for (char *q = W; (q = strstr(q, tag)); q += strlen(tag)) { good += q[strlen(tag)] == '1'; all++; }
         double s = (double)hit * good / all; for (int i = 0; i < 3; i++) if (s > score[i]) { for (int j = 2; j > i; j--) { score[j] = score[j - 1]; strcpy(ids[j], ids[j - 1]); strcpy(facts[j], facts[j - 1]); } score[i] = s; strcpy(ids[i], id); strcpy(facts[i], fact); break; }
     }
     if (f) fclose(f);
     char all[1400], last[90]; snprintf(all, sizeof all, "%s %s %s", facts[0], facts[1], facts[2]); snprintf(last, sizeof last, "%s %s %s", ids[0], ids[1], ids[2]);
+    char hf[500]; hai_fact(line, hf, sizeof hf); if (hf[0]) { static char was[1400]; snprintf(was, sizeof was, "%s", all); snprintf(all, sizeof all, "%s. %.800s", hf, was); }
+    static char chat[1 << 16]; snprintf(p, sizeof p, "%s/heard.txt", g_data); slurp(p, chat, sizeof chat); char *tail = chat + strlen(chat); int nl = 0; while (tail > chat && nl < 5) if (*--tail == '\n') nl++;
     snprintf(p, sizeof p, "%s/last", g_oz); FILE *lf = fopen(p, "w"); if (lf) { fputs(last, lf); fclose(lf); }
+    for (int i = 0; i < 3; i++) if (!strcmp(ids[i], "approve")) { snprintf(r, cap, "%s", facts[i]); state("FACT-ONLY", line); return 0; }
     int hard = strlen(line) > 160 || rx(line, "\\b(why|how (do|would|should|can)|plan|design|explain|compare)\\b", NULL, 0);
     static char q[BIG], notes[2000], ans[2000];
-    if (ids[0][0]) {
+    if (ids[0][0] || hf[0]) {
         snprintf(q, sizeof q, "FACTS: %s\nMessage from JB: %s\nWrite short notes: which facts answer the message. Do not invent anything.", all, line); ask("gemma3:1b", q, 120, notes, sizeof notes);
-        snprintf(q, sizeof q, "You are OZ, a friendly helper, talking to JB. FACTS: %s\nNOTES: %s\nJB: %s\nAnswer JB in two or three natural sentences using only the facts.", all, notes, line);
+        snprintf(q, sizeof q, "You are OZ, a friendly helper, talking to JB. Recent chat: %.700s\nFACTS: %s\nNOTES: %s\nJB: %s\nAnswer JB in one or two plain sentences using only the facts. No greeting, no flattery.", tail, all, notes, line);
     } else {
         if (hard) return 1;
-        snprintf(q, sizeof q, "You are OZ, a friendly helper. You are talking to JB.\nJB: %s\nReply in one short friendly sentence. Claim no actions and no facts.", line);
+        snprintf(q, sizeof q, "You are OZ, a friendly helper. You are talking to JB. Recent chat: %.700s\nJB: %s\nReply in one short plain sentence. Claim no actions and no facts.", tail, line);
     }
     int ok = ask("gemma3:1b", q, 150, ans, sizeof ans);
     int bad = !ok || echoes(ans, line) || rx(ans, "claude,|\\bjeb\\b|escalate|\\bI (have|just) (made|created|fixed|sent|started|done)|as an ai|language model", NULL, 0);
-    snprintf(r, cap, "%.500s", !bad ? ans : ids[0][0] ? all : "Got it, JB. Noted.");
+    if (!bad && (ids[0][0] || hf[0])) { char v[200]; snprintf(q, sizeof q, "FACTS: %s\nQuestion: %s\nDraft answer: %s\nDoes the draft answer the question and agree with the facts? Reply with one word: YES or NO.", all, line, ans);
+        if (ask("gemma3:1b", q, 5, v, sizeof v) && rx(v, "^[^a-z]*no\\b", NULL, 0)) { bad = 1; state("JUDGED-NO", ans); } }
+    snprintf(r, cap, "%.500s", !bad ? ans : (ids[0][0] || hf[0]) ? all : "Got it, JB. Noted.");
+    snprintf(p, sizeof p, "%s/last_qa", g_oz); FILE *qf = fopen(p, "w"); if (qf) { fprintf(qf, "%.300s\n%s\n", line, r); fclose(qf); }
     return 0;
+}
+/* held-out questions: how many answers contain the word they must */
+static void exam(void) {
+    char p[PL + 32], l[400], r[1400], row[120]; snprintf(p, sizeof p, "%s/exam.pdl", g_oz); FILE *f = fopen(p, "r"); int n = 0, ok = 0;
+    while (f && fgets(l, sizeof l, f)) { char q[200], want[60]; if (sscanf(l, "Q | %199[^|]| %59[^\n]", q, want) != 2) continue; q[strlen(q) - 1] = 0; int deep_ = brain(q, r, sizeof r); int hit = !deep_ && strcasestr(r, want) != NULL; n++; ok += hit; printf("%s | %s | %.120s\n", hit ? "ok  " : "MISS", q, deep_ ? "(would escalate)" : r); }
+    if (f) fclose(f);
+    snprintf(p, sizeof p, "%s/exam.tsv", g_oz); snprintf(row, sizeof row, "%ld\t%d\t%d\n", (long)time(NULL), ok, n); append(p, row); printf("EXAM %d of %d\n", ok, n);
+}
+/* every few hours: a compact picture of OZ goes to the bigger llama "groq" model on the Mac, which reports and suggests. Saved for the Boss and JB. */
+static void review(void) {
+    char p[PL + 40], mark[PL + 32]; static char bank[BIG / 2], fsm[1 << 17], ex[4000], prompt[BIG], ans[BIG / 2];
+    snprintf(p, sizeof p, "%s/bank.pdl", g_oz); slurp(p, bank, 5000); snprintf(p, sizeof p, "%s/fsm.log", g_oz); slurp(p, fsm, sizeof fsm); snprintf(p, sizeof p, "%s/exam.tsv", g_oz); slurp(p, ex, sizeof ex);
+    const char *ft = strlen(fsm) > 2500 ? fsm + strlen(fsm) - 2500 : fsm, *et = strlen(ex) > 200 ? ex + strlen(ex) - 200 : ex;
+    snprintf(mark, sizeof mark, "%s/thinking", g_data); mkdir(mark, 0700); strcat(mark, "/groz"); FILE *m = fopen(mark, "w"); if (m) { fprintf(m, "%ld\n", (long)time(NULL)); fclose(m); }
+    say("Groz is thinking. I sent a compact copy of myself for review, so give it a while.");
+    snprintf(prompt, sizeof prompt, "You review OZ, a small voice-chat assistant made of a concept bank, a gemma model and simple tools.\nCONCEPT BANK:\n%s\nRECENT ACTIVITY:\n%s\nEXAM SCORES (time, right, total):\n%s\nWrite a short report: 1) what is weak, 2) three concrete improvements, 3) up to five new CONCEPT rows as CONCEPT | id | keywords | fact, using only facts already shown.", bank, ft, et);
+    int ok = ask("llama3-groq-tool-use:8b", prompt, 600, ans, sizeof ans); unlink(mark);
+    if (!ok) { say("Groz did not answer this time."); return; }
+    char n[80]; time_t t = time(NULL); strftime(n, sizeof n, "oz-review-%F-%H%M.md", localtime(&t)); snprintf(p, sizeof p, "%s/%s", g_out, n); append(p, ans);
+    char msg[200]; snprintf(msg, sizeof msg, "Groz finished its review. It is in %s, unchecked.", n); say(msg);
+}
+/* from the pal loop: at most one review per `review` hours (config row, default 3; 0 = never) */
+static void routine(void) {
+    char h[16], p[PL + 32]; struct stat st; int hours = cfg("review", h, sizeof h) ? atoi(h) : 3; snprintf(p, sizeof p, "%s/reviewed", g_oz);
+    if (hours <= 0 || (!stat(p, &st) && time(NULL) - st.st_mtime < hours * 3600L)) return;
+    FILE *f = fopen(p, "w"); if (f) { fputs("x\n", f); fclose(f); }
+    if (!fork()) { if (!fork()) { review(); } _exit(0); } wait(NULL);
 }
 static void deep(const char *line, const char *model) {
     char m[300], p[PL + 120]; static char q[1200], ans[BIG];
@@ -202,7 +269,7 @@ int main(int argc, char **argv) {
         char *a[] = { reg, g_house, "register", me, "keep", "0", "oz", "listener", "oz", "oz.pal", NULL }; run_argv(a, NULL, NULL, 0);
         if (chdir(dir)) return 1; execl(pr, pr, "oz.pal", (char *)NULL); return 1; }
     static char r[1400]; const char *x = argc > 2 ? argv[2] : "";
-    if (!strcmp(argv[1], "start")) { sh("cp -rn \"$H/&.widgits/listener/oz-data/.\" \"$D/oz/\"; test -f \"$D/jobs.pdl\" || cp \"$D/oz/jobs.pdl\" \"$D/jobs.pdl\"", NULL, NULL, 0, 30); tick(1); } else if (!strcmp(argv[1], "tick")) tick(0); else if (!strcmp(argv[1], "handle")) handle(x);
-    else if (!strcmp(argv[1], "tool")) { if (!tool(x, r, sizeof r)) return 1; puts(r); } else if (!strcmp(argv[1], "brain")) { puts(brain(x, r, sizeof r) ? "ESCALATE" : r); } else return 2;
+    if (!strcmp(argv[1], "start")) { sh("cp -rn \"$H/&.widgits/listener/oz-data/.\" \"$D/oz/\"; test -f \"$D/jobs.pdl\" || cp \"$D/oz/jobs.pdl\" \"$D/jobs.pdl\"", NULL, NULL, 0, 30); tick(1); } else if (!strcmp(argv[1], "tick")) { tick(0); routine(); } else if (!strcmp(argv[1], "handle")) handle(x);
+    else if (!strcmp(argv[1], "tool")) { if (!tool(x, r, sizeof r)) return 1; puts(r); } else if (!strcmp(argv[1], "brain")) { puts(brain(x, r, sizeof r) ? "ESCALATE" : r); } else if (!strcmp(argv[1], "seed")) seed(); else if (!strcmp(argv[1], "review")) review(); else if (!strcmp(argv[1], "exam")) exam(); else return 2;
     return 0;
 }

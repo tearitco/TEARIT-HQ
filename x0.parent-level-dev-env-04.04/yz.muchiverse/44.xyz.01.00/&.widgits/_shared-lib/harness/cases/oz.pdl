@@ -3,7 +3,7 @@ RESULTS | ../results/oz.txt
 CASE    | oz
 CLEAN |
 SCRATCH |
-RUN | sh | -c | mkdir -p d/oz out; printf 'OZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 ask \174 cat reply.json\n' > d/oz/config.pdl; cp "$HOUSE/&.widgits/listener/oz-data/bank.pdl" d/oz/; printf '{"response":"Gemma says hello JB."}' > reply.json; echo ready
+RUN | sh | -c | mkdir -p d/oz out; printf 'OZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 review \174 0\nOZ \174 ask \174 cat reply.json\n' > d/oz/config.pdl; cp "$HOUSE/&.widgits/listener/oz-data/bank.pdl" d/oz/; printf '{"response":"Gemma says hello JB."}' > reply.json; echo ready
 EXPECT_OUT | ready | setup
 RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'hai create milk.txt with two litres'; cat out/milk.txt
 EXPECT_OUT | two litres | file-tool-makes-the-file
@@ -23,3 +23,7 @@ RUN | sh | -c | cp "$HOUSE/&.widgits/listener/oz-data/editable.pdl" d/oz/; mkdir
 EXPECT_OUT | from 2 to 1 | oz-edits-a-pdl-row-and-keeps-the-old-file
 RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'set hum nonsense 9'
 EXPECT_OUT | no setting | unknown-setting-is-refused
+RUN | sh | -c | printf '{"response":"The Boss approves it"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'who approves deleting files'
+EXPECT_OUT | Only JB approves | approval-is-never-paraphrased
+RUN | sh | -c | printf 'hai> You taught me about \042zork\042: a green lamp (confidence 60)\n' > hai.txt; printf 'OZ \174 hai \174 cat hai.txt\n' >> d/oz/config.pdl; printf '{"response":"NO"}' > reply.json; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'zork?'
+EXPECT_OUT | green lamp | hai-adds-a-fact-and-a-judged-no-falls-back-to-it

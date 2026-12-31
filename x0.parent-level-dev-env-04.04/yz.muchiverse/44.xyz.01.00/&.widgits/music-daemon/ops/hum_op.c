@@ -39,6 +39,8 @@ static int run(const char *dir, char *const a[]) {
 }
 /* a hum is one or two soft flute notes, not the whole tune (JB 2026-12-31): keep the header, take the first flute pitches of the
  * generated phrase (so they stay in the mood's scale) and play just those. */
+/* the same voice as Cursword's speech (voice_say airy level 4 + their EQ cut of the mids), so a hum is known to be theirs; the low cut is lower than for speech or the deep notes would go */
+#define CURSWORD_FX "[0:a]apad=pad_dur=0.6,highpass=f=80,asplit[dry][w];[w]afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8[wh];[dry][wh]amix=inputs=2:weights=0.8 0.35:normalize=0,chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,equalizer=f=1100:t=o:w=2.5:g=-30,volume=2.4,alimiter=limit=0.8"
 static void trim_to_hum(const char *tune) {
     static char out[8192]; char l[200]; size_t n = 0; int pit[2], k = 0, any = 0; FILE *f = fopen(tune, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) { int t, p;
@@ -46,10 +48,12 @@ static void trim_to_hum(const char *tune) {
         if (!strncmp(l, "bars=", 5)) snprintf(l, sizeof l, "bars=1\n");
         if (n + strlen(l) < sizeof out - 200) n += (size_t)snprintf(out + n, sizeof out - n, "%s", l); }
     fclose(f); if (!k) pit[k++] = any ? any : 72;
-    for (int i = 0; i < k; i++) n += (size_t)snprintf(out + n, sizeof out - n, "NOTE track=2 pitch=%d start=%d len=%d vel=80\n", pit[i], i * 480, i == k - 1 ? 720 : 420);
+    int deep = rand() % 5 ? 24 : 12;          /* most hums sit two octaves down: it sounds like a hum (JB 2026-12-31) */
+    for (int i = 0; i < k; i++) n += (size_t)snprintf(out + n, sizeof out - n, "NOTE track=2 pitch=%d start=%d len=%d vel=90\n", pit[i] - deep, i * 480, i == k - 1 ? 960 : 420);
     if ((f = fopen(tune, "w"))) { fputs(out, f); fclose(f); }
 }
 static int once(int dry) {
+    srand((unsigned)time(NULL) ^ (unsigned)getpid());
     char w[PL + 32], tune[PL + 48], wav[PL + 48], seq[PL + 32], syn[PL + 32], seed[32], ph[8], v[16], pv[32];
     snprintf(w, sizeof w, "%s/cursword", g_data); mkdir(w, 0700); snprintf(w, sizeof w, "%s/cursword/hum", g_data); mkdir(w, 0700);
     snprintf(tune, sizeof tune, "%s/p.txt", w); snprintf(wav, sizeof wav, "%s/s.wav", w);
@@ -59,6 +63,9 @@ static int once(int dry) {
     char *a[] = { seq, "--data", ".", "--mood", mood, "--seed", seed, "--phrase", ph, "-o", tune, NULL };
     char *b[] = { syn, "--data", ".", "--volume", v, "-o", wav, tune, NULL };
     if (run(g_music, a) || (trim_to_hum(tune), run(g_music, b))) { fprintf(stderr, "hum_op: the synth failed\n"); return 1; }
+    char fx[PL + 48]; snprintf(fx, sizeof fx, "%s/fx.wav", w);
+    char *e[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", wav, "-filter_complex", CURSWORD_FX, "-fs", "3000000", fx, NULL };
+    if (!run(NULL, e)) rename(fx, wav); else fprintf(stderr, "hum_op: the voice effect failed, humming without it\n");
     int hum; last_row(&hum);
     if (!hum) {
         char lk[PL + 16], hp[PL + 16]; snprintf(lk, sizeof lk, "%s/heard.lock", g_data); snprintf(hp, sizeof hp, "%s/heard.txt", g_data);
@@ -78,6 +85,5 @@ int main(int argc, char **argv) {
     if (strcmp(argv[3], "loop")) return 2;
     char lk[PL + 32]; snprintf(lk, sizeof lk, "%s/cursword", g_data); mkdir(lk, 0700); snprintf(lk, sizeof lk, "%s/cursword/hum.lock", g_data);
     int one = open(lk, O_WRONLY | O_CREAT | O_CLOEXEC, 0600); if (one < 0 || flock(one, LOCK_EX | LOCK_NB)) return 0;
-    srand((unsigned)time(NULL));
     for (;;) { settings(); sleep((unsigned)(mn + rand() % (mx - mn + 1))); settings(); if (due()) once(0); }
 }
