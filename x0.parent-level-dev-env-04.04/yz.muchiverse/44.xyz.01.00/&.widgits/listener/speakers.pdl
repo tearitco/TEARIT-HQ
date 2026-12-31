@@ -33,4 +33,4 @@ SPEAKER | greybeard | greybeard-voice | 0 | soft
 SPEAKER | boss | boss-voice | 0 | plain
 SPEAKER | cube | cube-voice | 0 | plain
 # cursword (2026-12-30, JB: "a whisper in the air if possible reverb"): the 4th field airy1, airy2 or airy3 is the whisper (voice_say airy_filter). His alone.
-SPEAKER | cursword | en-GB-ThomasNeural | 0 | airy2
+SPEAKER | cursword | en-GB-ThomasNeural | 0 | airy1

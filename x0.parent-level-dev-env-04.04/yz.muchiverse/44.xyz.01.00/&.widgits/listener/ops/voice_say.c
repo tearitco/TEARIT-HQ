@@ -8,6 +8,7 @@
  * Data default ~/.local/share/house-listener. The runner is found from this binary: ops/+x -> ../../../../@.apps/pet-trainer/ops/pet_tts_local.py. */
 #define _GNU_SOURCE
 #include <stdio.h>
+#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -66,8 +67,8 @@ static int remote_synth(const char *host, const char *voice, const char *txt_pat
  * 3 = the same whisper, farther off in a longer hall. Anything else = no effect. It runs AFTER the tail silence is joined on, so the echo dies away inside it. */
 static const char *airy_filter(int level) {
 #define WHISPER "afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,"
-    if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=0.75";
-    if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=1.0";
+    if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.0";
+    if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=3.5";
     if (level == 3) return "," WHISPER "highpass=f=500,lowpass=f=6500,aecho=0.8:0.8:110|230|370|520:0.45|0.33|0.22|0.14,volume=0.9";
     return "";
 }
@@ -256,8 +257,19 @@ int main(int argc, char **argv) {
     const char *tmp = getenv("TMPDIR"); if (!tmp) tmp = "/tmp";
     snprintf(wav, sizeof wav, "%.1000s/say_%d.wav", tmp, (int)getpid()); snprintf(wav2, sizeof wav2, "%.1000s/say_%d_d.wav", tmp, (int)getpid());
     struct timespec t0, t1; clock_gettime(CLOCK_MONOTONIC, &t0);
+    /* VOICE_KEEP=1: a short fixed line ("Here.") is made once and then played from <data>/said-cache at once (JB 2026-12-30: "should respond immediately").
+     * Only lines up to 60 bytes, and only while the folder holds fewer than 200 of them. The name is a hash of voice, effects and words. */
+    char kept[PL] = ""; const char *play = NULL; char wavx[PL] = ""; int via_remote = 0; long ms = 0;
+    if (getenv("VOICE_KEEP") && !outwav && strlen(out) <= 60) {
+        unsigned long long k = 1469598103934665603ULL;
+        const char *part[] = { voice, getenv("VOICE_AIRY"), getenv("VOICE_DEEPER"), getenv("VOICE_SOFT"), out };
+        for (int i = 0; i < 5; i++) { for (const unsigned char *c = (const unsigned char *)(part[i] ? part[i] : ""); *c; c++) { k ^= *c; k *= 1099511628211ULL; } k ^= 31; k *= 1099511628211ULL; }
+        k ^= (unsigned long long)lead; k *= 1099511628211ULL;
+        snprintf(kept, sizeof kept, "%.4000s/said-cache/%016llx.wav", dd, k);
+        if (access(kept, R_OK) == 0) { play = kept; goto say_it; }
+    }
     /* where to synthesize: --remote user@host, else the first line of <data>/remote_tts.txt, unless --local or --tts (a test stub) is given; a remote failure falls back to the local runner (one stderr line says so) */
-    char rhost[256] = "", txt[PL]; int via_remote = 0, rc = -1;
+    char rhost[256] = "", txt[PL]; int rc = -1;
     if (!no_remote && (remote || !tts)) { if (remote) snprintf(rhost, sizeof rhost, "%.255s", remote); else { char rp[PL]; snprintf(rp, sizeof rp, "%.4000s/remote_tts.txt", dd); FILE *rf = fopen(rp, "r"); if (rf) { if (fgets(rhost, sizeof rhost, rf)) rhost[strcspn(rhost, "\r\n")] = 0; fclose(rf); } } }
     if (rhost[0]) {
         snprintf(txt, sizeof txt, "%.1000s/say_%d.txt", tmp, (int)getpid());
@@ -274,8 +286,8 @@ int main(int argc, char **argv) {
         if (rc != 0 || access(wav, R_OK) != 0) { fprintf(stderr, "voice_say: the voice runner failed (%d); a voice name must be a KMAP row of voices.pdl\n", rc); unlink(wav); return 1; }
     }
     clock_gettime(CLOCK_MONOTONIC, &t1);
-    long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
-    const char *play = wav; char wavx[PL]; snprintf(wavx, sizeof wavx, "%.1000s/say_%d_x.wav", tmp, (int)getpid());
+    ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
+    play = wav; snprintf(wavx, sizeof wavx, "%.1000s/say_%d_x.wav", tmp, (int)getpid());
     if (voice_fx(voice, wav, wavx)) play = wavx;
     const char *ap = getenv("VOICE_AIRY"); const char *airy = airy_filter(ap ? atoi(ap) : 0);
     if (lead > 0 || airy[0]) {
@@ -286,13 +298,19 @@ int main(int argc, char **argv) {
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }
     if (outwav) { char *mv[] = { "mv", "-f", (char *)play, (char *)outwav, NULL }; rc = run_to(NULL, mv); unlink(wav); unlink(wav2); unlink(wavx); return rc ? 1 : 0; }      /* made, not played */
+    if (kept[0]) {                                                   /* keep this one for next time */
+        char cdir[PL]; snprintf(cdir, sizeof cdir, "%.4000s/said-cache", dd); mkdir(cdir, 0700);
+        int have = 0; DIR *cd = opendir(cdir); if (cd) { while (readdir(cd)) have++; closedir(cd); }
+        if (have < 200) { char *cp[] = { "cp", "-f", (char *)play, kept, NULL }; run_to("/dev/null", cp); }
+    }
+say_it: ;
     char mark[PL]; snprintf(mark, sizeof mark, "%.4000s/playing.txt", dd); { FILE *pm = fopen(mark, "w"); if (pm) { fprintf(pm, "%d\n", (int)getpid()); fclose(pm); } }   /* the always-on ear closes while this names a living process */
     char vs[32]; snprintf(vs, sizeof vs, "--volume=%d", file_vol * 65536 / 100);
     char *a3[] = { (char *)player, file_vol == 100 ? (char *)play : vs, file_vol == 100 ? NULL : (char *)play, NULL };
-    rc = run_to(NULL, a3); unlink(mark);
+    int rc_play = run_to(NULL, a3); unlink(mark);
     unlink(wav); unlink(wav2); unlink(wavx);
     FILE *f = fopen(ledger, "a"); if (f) { fprintf(f, "SAY | %ld | %s | %zu | %ld | %s\n", (long)time(NULL), voice, m, ms, via_remote ? "remote" : "local"); fclose(f); }
-    if (rc != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc); return 1; }
+    if (rc_play != 0) { fprintf(stderr, "voice_say: the player failed (%d)\n", rc_play); return 1; }
     printf("%s\n", out);
     return 0;
 }
