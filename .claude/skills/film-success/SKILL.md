@@ -34,3 +34,6 @@ Mila and clone: no new row (no verified result of theirs in this record; clone's
 - The pageant `film.pdl` is not in git or XO: the mp4 cannot be rebuilt exactly.
 - No automatic audio-video sync check; one voice per film in `film_op`.
 - The 10-second two-character practice render on the render host was NOT done (see the how-to, section 10).
+
+## RULE (JB 2026-12-31): never lose or delete a film script
+Every film keeps its source beside it and in the repo: scene rows, captions, speaker list, render script, voice and music settings (media files stay out of git). Without the script a film cannot be remade or tweaked. The Terumon pageant film lost its film.pdl this way.
