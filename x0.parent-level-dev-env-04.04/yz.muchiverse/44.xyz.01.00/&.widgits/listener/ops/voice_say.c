@@ -189,9 +189,16 @@ static const char *speaker(const char *name) {
     static char v[64]; char p[PL], l[300], n[64], s[16]; int d; ssize_t k = readlink("/proc/self/exe", p, sizeof p - 40); if (k <= 0) return name;
     p[k] = 0; char *q = strrchr(p, '/'); if (!q) return name;
     strcpy(q, "/../../speakers.pdl"); FILE *f = fopen(p, "r"); if (!f) return name;
-    /* EQ | name | low | mid | high  (dB, -40..12): a speaker's equalizer; applied after the effects */
-    while (fgets(l, sizeof l, f)) { int lo, mid, hi; if (sscanf(l, "EQ | %63s | %d | %d | %d", n, &lo, &mid, &hi) == 4 && !strcmp(n, name)) { char e[48]; snprintf(e, sizeof e, "%d %d %d", lo, mid, hi); setenv("VOICE_EQ", e, 1); } }
-    rewind(f);
+    /* EQ | name | low | mid | high (dB, -40..12) and LEVEL | name | dB (gain in the sound file). Name * = every voice without its own row; a default never
+     * replaces what a named speaker already set (the --fast parts run this again with the plain voice name). */
+    for (int pass = 0; pass < 2; pass++) {
+        const char *want = pass ? name : "*";
+        while (fgets(l, sizeof l, f)) { int lo, mid, hi; char e[48];
+            if (sscanf(l, "EQ | %63s | %d | %d | %d", n, &lo, &mid, &hi) == 4 && !strcmp(n, want)) { snprintf(e, sizeof e, "%d %d %d", lo, mid, hi); setenv("VOICE_EQ", e, pass); }
+            else if (sscanf(l, "LEVEL | %63s | %d", n, &lo) == 2 && !strcmp(n, want)) { snprintf(e, sizeof e, "%d", lo); setenv("VOICE_LEVEL", e, pass); }
+        }
+        rewind(f);
+    }
     while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); else if (!strncmp(s, "airy", 4)) setenv("VOICE_AIRY", s + 4, 1); return v; }
     fclose(f); return name;
 }
@@ -267,8 +274,8 @@ int main(int argc, char **argv) {
     char kept[PL] = ""; const char *play = NULL; char wavx[PL] = ""; int via_remote = 0; long ms = 0;
     if (getenv("VOICE_KEEP") && !outwav && strlen(out) <= 60) {
         unsigned long long k = 1469598103934665603ULL;
-        const char *part[] = { voice, getenv("VOICE_AIRY"), getenv("VOICE_DEEPER"), getenv("VOICE_SOFT"), getenv("VOICE_EQ"), out };
-        for (int i = 0; i < 6; i++) { for (const unsigned char *c = (const unsigned char *)(part[i] ? part[i] : ""); *c; c++) { k ^= *c; k *= 1099511628211ULL; } k ^= 31; k *= 1099511628211ULL; }
+        const char *part[] = { voice, getenv("VOICE_AIRY"), getenv("VOICE_DEEPER"), getenv("VOICE_SOFT"), getenv("VOICE_EQ"), getenv("VOICE_LEVEL"), out };
+        for (int i = 0; i < 7; i++) { for (const unsigned char *c = (const unsigned char *)(part[i] ? part[i] : ""); *c; c++) { k ^= *c; k *= 1099511628211ULL; } k ^= 31; k *= 1099511628211ULL; }
         k ^= (unsigned long long)lead; k *= 1099511628211ULL;
         snprintf(kept, sizeof kept, "%.4000s/said-cache/%016llx.wav", dd, k);
         if (access(kept, R_OK) == 0) { play = kept; goto say_it; }
@@ -298,8 +305,10 @@ int main(int argc, char **argv) {
     char eq[160] = ""; const char *es = getenv("VOICE_EQ"); int lo = 0, mid = 0, hi = 0;
     if (es && sscanf(es, "%d %d %d", &lo, &mid, &hi) == 3) {
         lo = lo < -40 ? -40 : lo > 12 ? 12 : lo; mid = mid < -40 ? -40 : mid > 12 ? 12 : mid; hi = hi < -40 ? -40 : hi > 12 ? 12 : hi;
-        snprintf(eq, sizeof eq, ",bass=g=%d:f=200,equalizer=f=1100:t=o:w=2.5:g=%d,treble=g=%d:f=4000", lo, mid, hi);
+        snprintf(eq, sizeof eq, ",bass=g=%d:f=200,equalizer=f=1100:t=o:w=%s:g=%d,treble=g=%d:f=4000", lo, mid <= -30 ? "2.5" : "1.6", mid, hi);
     }
+    { const char *lv = getenv("VOICE_LEVEL"); int db = lv ? atoi(lv) : 0; db = db < -30 ? -30 : db > 6 ? 6 : db;
+      if (db) { size_t at = strlen(eq); snprintf(eq + at, sizeof eq - at, ",volume=%ddB", db); } }
     if (lead > 0 || airy[0] || eq[0]) {
         char deep[120] = ""; const char *dp = getenv("VOICE_DEEPER"); int pct = dp ? atoi(dp) : 0;
         if (pct > 0 && pct <= 25) snprintf(deep, sizeof deep, "aresample=24000,asetrate=%d,aresample=24000,atempo=%.4f,", 240 * (100 - pct), 100.0 / (100 - pct));

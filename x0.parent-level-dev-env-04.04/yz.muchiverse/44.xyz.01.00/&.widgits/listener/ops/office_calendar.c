@@ -1,3 +1,4 @@
+#include <strings.h>
 /* office_calendar.c - the company calendar strip above the office chart: "YEAR 1  Q2  3/10" and a bar of how full the quarter is.
  * Drawn INSIDE the board picture. The quarter is derived by _shared-lib/company_calendar.c; this file writes nothing. Once a minute it starts `cal_op sync`,
  * the one writer, so finished work shows up without anybody typing. A click on the strip opens the calendar folder. No calendar folder = no strip, the office as before. Included by office.c. */
@@ -36,13 +37,28 @@ static void of_view(const char *prog, const char *flag, const char *target) {
 static void of_calendar_open(const char *folder) { of_view("xdg-open", NULL, folder); }
 /* The window writes every click on its picture to <ui folder>/pieces/display/canvas_click.txt as "x y w h". A press is the first write after half a quiet
  * second (the rest are a drag). The click found there when the ear starts is an old one. */
-/* A click on Lloyd's desk shows the last file he named (<data>/cat-last.txt) selected in the file viewer; none yet = the Desktop's p folder. */
+/* A file the house has an app for opens IN that app (JB 2026-12-30: "cat files should open in editor of house"), through the same op as the desktop's
+ * "Open With". 0 = no house app for it (or the op is not built): the caller shows it in the file viewer as before. */
+static int of_house_open(const char *file) {
+    static const struct { const char *ext, *id; } t[] = { { "md", "editor" }, { "txt", "editor" }, { "pdl", "editor" }, { "json", "editor" }, { "csv", "editor" }, { "c", "editor" },
+        { "xhtpm", "editor" }, { "css", "editor" }, { "log", "editor" }, { "patch", "editor" }, { "mp4", "video" }, { "mp3", "music" }, { "png", "image" }, { "jpg", "image" }, { "bmp", "image" } };
+    const char *dot = strrchr(file, '.'), *id = NULL; if (!dot) return 0;
+    for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) if (!strcasecmp(dot + 1, t[i].ext)) id = t[i].id;
+    char op[PL + 64]; snprintf(op, sizeof op, "%s/$.crypts/ops/+x/open_with_op.+x", g_house);
+    if (!id || access(op, X_OK)) return 0;
+    if (fork()) return 1;
+    for (int fd = 3; fd < 1024; fd++) close(fd);
+    execl(op, op, "open", g_house, id, file, (char *)NULL);
+    _exit(127);
+}
+/* A click on Lloyd's desk opens the last file he named (<data>/cat-last.txt): in the house app for its kind, else selected in the file viewer; none yet = the Desktop's p folder. */
 static OlRect of_cat_box;
 static void of_cat_open(void) {
     char p[PL + 32], file[PL] = "", dir[PL];
     snprintf(p, sizeof p, "%s/cat-last.txt", g_data); FILE *f = fopen(p, "r");
     if (f) { if (fgets(file, sizeof file, f)) file[strcspn(file, "\n")] = 0; fclose(f); }
     if (file[0] != '/' || access(file, F_OK)) { snprintf(dir, sizeof dir, "%s/Documents/temp", getenv("HOME") ? getenv("HOME") : "."); of_calendar_open(dir); return; }
+    if (of_house_open(file)) return;
     if (!access("/usr/bin/nautilus", X_OK)) { of_view("nautilus", "--select", file); return; }
     char *slash = strrchr(file, '/'); if (slash > file) *slash = 0;      /* no nautilus: open the folder */
     of_calendar_open(file);

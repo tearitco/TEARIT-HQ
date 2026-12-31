@@ -36,3 +36,7 @@ SPEAKER | cube | cube-voice | 0 | plain
 SPEAKER | cursword | huum-owen | 0 | airy4
 # equalizer per speaker: EQ | name | low | mid | high, in dB. JB 2026-12-30: "cut all the mid eq out of" Cursword.
 EQ | cursword | 0 | -30 | 2
+# every other voice (JB 2026-12-30): an M shape (less bass, mids scooped, highs rolled off) and a bit under the music's level
+EQ | * | -8 | -14 | -8
+LEVEL | * | -5
+LEVEL | cursword | 0
