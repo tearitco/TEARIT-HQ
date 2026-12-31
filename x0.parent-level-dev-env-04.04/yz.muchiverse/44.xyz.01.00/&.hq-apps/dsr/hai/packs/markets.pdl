@@ -1,0 +1,19 @@
+# markets - what the owner has told Claude about markets and this game, as words hai can be asked about (2026-12-30). Load: /pack markets
+# The owner's strategies are marked "you told me". Rows marked OURS are what the game or the robot runs showed. Not advice for real money.
+DEFINE | strategy | You told me your loop: find stocks near book value, buy and flip them; buy goods and bonds low and sell high; then start a bank, start a company and buy others with it.
+DEFINE | book | You told me: run the general database search for companies trading near book value per share, buy them, and flip them quickly.
+DEFINE | flip | You told me: buy cheap against book, sell when it is dear again. Do not count on more than a 10 to 100 percent jump, and it can go down, so act.
+DEFINE | commodities | You told me: commodities are cyclical, so buy low and sell high. Prices tie to real history, bond yields, food prices, momentum and supply and demand.
+DEFINE | bonds | You told me: bonds are cyclical like commodities. Time them: buy when they stand low and sell when high.
+DEFINE | bank | You told me: the quick flips and the commodity and bond trades usually make enough to start a bank.
+DEFINE | startup | You told me: start a company and buy companies with it, even on credit. The market soon values it higher, so you can flip it with a private offer and more sales.
+DEFINE | management | You told me: use management to get elected chief executive, change the dividend, spend on research and marketing, and expand capital.
+DEFINE | dividends | You told me: dividends give you cash flow. Which way you make money depends on how you need the cash.
+DEFINE | tax | You told me: estimated tax is taken each quarter, an emergency refund can come near bankruptcy, and overpaid tax comes back at year end.
+DEFINE | search | You told me you use all the quick searches to stay informed, and check how your companies are doing from the sell stock list.
+DEFINE | supply | You told me prices should come from real supply and demand: the goods of a whole planet and the needs of its people. You want that in the bigger game.
+DEFINE | cheating | You told me: never cheat. So I only use what a player can see and press.
+DEFINE | crime | You told me: crime will be more like jail, lawyers and lawsuits than cheating. Governments, elections and wars come later.
+DEFINE | practice | You told me you like a real challenge and want to foresee everything before trading in real life.
+DEFINE | diversify | OURS: in robot runs, a player that moved at random nearly always went broke. Having reasons matters more than having many holdings.
+DEFINE | play | OURS: say play and a game number, and I will propose playing that game. I never run it myself; you say yes.
