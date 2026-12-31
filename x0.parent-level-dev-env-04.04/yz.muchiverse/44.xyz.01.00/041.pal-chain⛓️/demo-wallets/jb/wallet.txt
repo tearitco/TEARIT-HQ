@@ -1,0 +1,5 @@
+wallet_id=jb
+password_hash=removed-before-publishing
+created_at=1788687259
+cached_balance=0
+last_processed_block=13999
