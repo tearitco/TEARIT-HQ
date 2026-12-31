@@ -32,3 +32,5 @@ RUN | sh | -c | rm -f d/oz/weights.pdl; sed -i "/ hai /d" d/oz/config.pdl; print
 EXPECT_OUT | learner:lstm | irl-a-complaint-marks-the-answer-rejected
 RUN | sh | -c | OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" brain 'boss'
 EXPECT_OUT | The Boss is Claude | rl-after-rejection-it-quotes-the-fact-instead
+RUN | sh | -c | mkdir -p sk/zed; printf 'Zork is a green lamp kept in the cellar.\n' > sk/zed/SKILL.md; printf '{"response":"F \174 what colour is zork \174 Zork is a green lamp. \174 green\\nF \174 what flies \174 Dragons patrol mountains nightly. \174 Dragons"}' > learn.json; printf '{"response":"no idea"}' > reply.json; printf 'OZ \174 explore \174 0\nOZ \174 say \174 said.txt\nOZ \174 out \174 out\nOZ \174 skills \174 sk\nOZ \174 ask \174 if grep -q "F lines"; then cat learn.json; else cat reply.json; fi\n' > d/oz/config.pdl; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'learn skill zed'; grep -c Dragons d/oz/bank.pdl
+EXPECT_OUT | 1 usable facts of 2. I answered 0 before and 1 after, so I kept | a-skill-is-kept-only-when-it-teaches-and-invented-facts-are-dropped

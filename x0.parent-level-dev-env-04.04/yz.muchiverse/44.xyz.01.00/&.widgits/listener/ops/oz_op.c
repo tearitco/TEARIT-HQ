@@ -77,6 +77,7 @@ static int pdl_edit(const char *name, const char *key, const char *val, char *r,
     snprintf(r, cap, "Changed %s %s from %s to %s. The old file is kept.", name, key, was, val); return 1;
 }
 static void hai(const char *in, int ours, char *out, size_t cap);
+static void learn(const char *name, char *r, size_t cap);
 static int tool(const char *line, char *r, size_t cap) {
     char low[700]; size_t n = 0; for (; line[n] && n < sizeof low - 1; n++) low[n] = (char)tolower((unsigned char)line[n]); low[n] = 0;
     regmatch_t m[8]; char a[120], b[600], p[PL + 120];
@@ -101,6 +102,7 @@ static int tool(const char *line, char *r, size_t cap) {
         snprintf(r, cap, "Saved our chat to %s.", a); return 1; }
     if (rx(s, "^list (my )?files", NULL, 0)) { DIR *d = opendir(g_out); struct dirent *e; snprintf(r, cap, "Files:"); while (d && (e = readdir(d))) if (e->d_name[0] != '.' && strlen(r) + 80 < cap && strlen(r) < 400) { size_t at = strlen(r); snprintf(r + at, cap - at, " %.60s", e->d_name); } if (d) closedir(d); return 1; }
     if (rx(s, "^(groz )?(review|report on) (yourself|oz)$|^groz review$", NULL, 0)) { review(); snprintf(r, cap, "Review done."); return 1; }
+    if (rx(s, "^learn (the )?skill ([a-z0-9-]+)", m, 3)) { group(s, m[2], a, sizeof a); learn(a, r, cap); return 1; }
     if (rx(s, "what time", NULL, 0)) { time_t t = time(NULL); strftime(r, cap, "It is %H:%M on %A %B %d.", localtime(&t)); return 1; }
     if (rx(s, "^(job:|draft |research |ask a (free )?worker( to)? |have a worker )[ :]*(.+)$", m, 5)) { group(s, m[4], b, sizeof b); workers(b, r, cap); return 1; }
     return table_job(s, r, cap);
@@ -265,6 +267,34 @@ static void routine(void) {
     if (hours <= 0 || (!stat(p, &st) && time(NULL) - st.st_mtime < hours * 3600L)) return;
     FILE *f = fopen(p, "w"); if (f) { fputs("x\n", f); fclose(f); }
     if (!fork()) { if (!fork()) { review(); } _exit(0); } wait(NULL);
+}
+/* learn a skill, and keep it only if it teaches something: a model writes "F | question | answer | key word" lines from the SKILL.md;
+ * plain code drops any answer not grounded in the text; OZ is quizzed before and after; the rows stay only if the score rises. */
+struct fact { char q[160], a[300], k[40]; };
+static int quiz(const struct fact *f, int n) { int ok = 0; static char r[1400]; for (int i = 0; i < n; i++) if (!brain(f[i].q, r, sizeof r) && strcasestr(r, f[i].k)) ok++; return ok; }
+static int grounded(const char *answer, const char *text) {
+    int all = 0, in = 0; char w[40]; for (const char *c = answer; *c;) { int k = 0; while (*c && !isalpha((unsigned char)*c)) c++; while (isalpha((unsigned char)*c)) { if (k < 39) w[k++] = *c; c++; } w[k] = 0; if (k > 4) { all++; in += strcasestr(text, w) != NULL; } }
+    return all > 0 && in * 4 >= all * 3;
+}
+static void learn(const char *name, char *r, size_t cap) {
+    char dir[PL], p[PL + 120], n[64]; static char text[6000], prompt[9000], ans[4000], old[BIG * 2]; struct fact f[5]; int nf = 0, seen = 0;
+    snprintf(n, sizeof n, "%.60s", name); safe(n); if (!cfg("skills", dir, sizeof dir)) snprintf(dir, sizeof dir, "%s/../../../.claude/skills", g_house);
+    snprintf(p, sizeof p, "%s/%s/SKILL.md", dir, n); slurp(p, text, sizeof text); if (!text[0]) { snprintf(r, cap, "I have no skill called %s.", n); return; }
+    snprintf(prompt, sizeof prompt, "TEXT:\n%s\n\nWrite up to 5 F lines a helper should remember from the TEXT, exactly in this form, nothing else:\nF | a short question | one plain sentence answer using words from the TEXT | one key word from that answer\nOnly things stated in the TEXT.", text);
+    if (!ask("llama3:latest", prompt, 500, ans, sizeof ans)) { snprintf(r, cap, "The model did not answer."); return; }
+    for (char *l = ans; l && *l && nf < 5;) { char *e = strchr(l, '\n'); if (e) *e++ = 0;
+        if (sscanf(l, " F | %159[^|]| %299[^|]| %39[A-Za-z0-9._-]", f[nf].q, f[nf].a, f[nf].k) == 3) { seen++; if (grounded(f[nf].a, text) && strcasestr(f[nf].a, f[nf].k)) nf++; }
+        l = e; }
+    if (!nf) { snprintf(r, cap, "I learned nothing from %s: none of the %d facts were really in the skill.", n, seen); return; }
+    int before = quiz(f, nf);
+    snprintf(p, sizeof p, "%s/bank.pdl", g_oz); slurp(p, old, sizeof old);
+    for (int i = 0; i < nf; i++) { char keys[200] = "", q[160], row[700]; snprintf(q, sizeof q, "%s", f[i].q); for (char *t = strtok(q, " ,.?!\"'"); t; t = strtok(NULL, " ,.?!\"'")) { for (char *c = t; *c; c++) *c = (char)tolower((unsigned char)*c);
+            if (strlen(t) > 3 && !rx(t, "^(what|when|does|should|would|which|with|from|have|that|this|your|about|there|their)$", NULL, 0) && strlen(keys) + strlen(t) < 190) { strcat(keys, t); strcat(keys, " "); } }
+        snprintf(row, sizeof row, "CONCEPT | L%ld-%d | %s | %s\n", (long)time(NULL) % 100000000L, i, keys, f[i].a); append(p, row); }
+    int after = quiz(f, nf);
+    if (after <= before) { FILE *w = fopen(p, "w"); if (w) { fputs(old, w); fclose(w); } }
+    char row[200], lp[PL + 32]; snprintf(lp, sizeof lp, "%s/learned.tsv", g_oz); snprintf(row, sizeof row, "%ld\t%s\t%d\t%d\t%d\t%s\n", (long)time(NULL), n, nf, before, after, after > before ? "kept" : "dropped"); append(lp, row);
+    snprintf(r, cap, "Skill %s: %d usable facts of %d. I answered %d before and %d after, so I %s them.", n, nf, seen, before, after, after > before ? "kept" : "dropped");
 }
 static void deep(const char *line, const char *model) {
     char m[300], p[PL + 120]; static char q[1200], ans[BIG];
