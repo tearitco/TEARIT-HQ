@@ -16,7 +16,7 @@
 #include <sys/wait.h>
 #define PL 4096
 static char g_data[PL], g_music[PL];
-static int on = 1, mn = 60, mx = 120, quiet = 90, vol = 25; static char mood[32] = "calm";
+static int on = 1, mn = 60, mx = 120, quiet = 90, vol = 80; static char mood[32] = "calm";
 static void settings(void) {
     char p[PL + 32], l[200], k[16], v[32]; snprintf(p, sizeof p, "%s/cursword/hum.pdl", g_data); FILE *f = fopen(p, "r"); if (!f) return;
     while (fgets(l, sizeof l, f)) if (sscanf(l, "HUM | %15s | %31s", k, v) == 2) {
@@ -43,7 +43,7 @@ static int once(int dry) {
     snprintf(tune, sizeof tune, "%s/p.txt", w); snprintf(wav, sizeof wav, "%s/s.wav", w);
     snprintf(seq, sizeof seq, "%s/ops/+x/music_seq.+x", g_music); snprintf(syn, sizeof syn, "%s/ops/+x/music_synth.+x", g_music);
     snprintf(seed, sizeof seed, "%ld", (long)time(NULL) ^ getpid()); snprintf(ph, sizeof ph, "%d", atoi(seed) & 3);
-    snprintf(v, sizeof v, "%.2f", vol / 100.0); snprintf(pv, sizeof pv, "--volume=%d", vol * 655);
+    snprintf(v, sizeof v, "1.00");   /* made at full level; the one volume control is the playback (made quiet twice = inaudible, 2026-12-31) */ snprintf(pv, sizeof pv, "--volume=%d", vol * 655);
     char *a[] = { seq, "--data", ".", "--mood", mood, "--seed", seed, "--phrase", ph, "-o", tune, NULL };
     char *b[] = { syn, "--data", ".", "--volume", v, "-o", wav, tune, NULL };
     if (run(g_music, a) || run(g_music, b)) { fprintf(stderr, "hum_op: the synth failed\n"); return 1; }
@@ -54,7 +54,7 @@ static int once(int dry) {
         FILE *f = fopen(hp, "a"); if (f) { fprintf(f, "%ld|said-cursword|~ hmm, hm hmm ~\n", (long)time(NULL)); fclose(f); }
         if (fd >= 0) close(fd);
     }
-    if (!dry) { char *c[] = { "timeout", "6", "paplay", pv, wav, NULL }; run(NULL, c); }
+    if (!dry) { char *c[] = { "timeout", "15", "paplay", pv, wav, NULL }; run(NULL, c); }
     puts("hummed"); return 0;
 }
 int main(int argc, char **argv) {
