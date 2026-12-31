@@ -1,0 +1,2 @@
+And an unrelated next line no longer counts as yes. 
+Before, it wrote one yes row. After, none.

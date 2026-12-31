@@ -1,0 +1,118 @@
+# music_seq pattern v1 - NOTE lines are the Muchi DAW sequence format (PPQN=480)
+project=music_daemon
+mood=bright
+seed=132384488186608
+time_of_day=day
+weather=clear
+fallback=none
+tempo=108
+beats=4
+bars=4
+ppqn=480
+n_tracks=5
+track0 name=pad inst=pad vol=1.00
+track1 name=bass inst=bass vol=1.00
+track2 name=lead inst=lead vol=1.00
+track3 name=pluck inst=pluck vol=1.00
+track4 name=drums inst=drums vol=1.00
+NOTE track=0 pitch=60 start=0 len=1920 vel=54
+NOTE track=0 pitch=64 start=0 len=1920 vel=59
+NOTE track=0 pitch=67 start=0 len=1920 vel=57
+NOTE track=0 pitch=66 start=1920 len=1920 vel=57
+NOTE track=0 pitch=69 start=1920 len=1920 vel=58
+NOTE track=0 pitch=72 start=1920 len=1920 vel=53
+NOTE track=0 pitch=67 start=3840 len=1920 vel=59
+NOTE track=0 pitch=71 start=3840 len=1920 vel=53
+NOTE track=0 pitch=74 start=3840 len=1920 vel=52
+NOTE track=0 pitch=60 start=5760 len=1920 vel=59
+NOTE track=0 pitch=64 start=5760 len=1920 vel=57
+NOTE track=0 pitch=67 start=5760 len=1920 vel=58
+NOTE track=1 pitch=48 start=0 len=360 vel=92
+NOTE track=1 pitch=48 start=480 len=200 vel=70
+NOTE track=1 pitch=54 start=1920 len=360 vel=92
+NOTE track=1 pitch=54 start=2880 len=360 vel=84
+NOTE track=1 pitch=54 start=2400 len=200 vel=70
+NOTE track=1 pitch=55 start=3840 len=360 vel=92
+NOTE track=1 pitch=48 start=5760 len=360 vel=92
+NOTE track=1 pitch=55 start=6720 len=360 vel=84
+NOTE track=2 pitch=79 start=0 len=240 vel=71
+NOTE track=2 pitch=79 start=480 len=480 vel=81
+NOTE track=2 pitch=81 start=1440 len=480 vel=84
+NOTE track=2 pitch=81 start=1920 len=240 vel=70
+NOTE track=2 pitch=81 start=2160 len=480 vel=86
+NOTE track=2 pitch=81 start=2640 len=480 vel=88
+NOTE track=2 pitch=81 start=3120 len=480 vel=88
+NOTE track=2 pitch=79 start=3840 len=240 vel=72
+NOTE track=2 pitch=81 start=4080 len=480 vel=91
+NOTE track=2 pitch=83 start=4560 len=240 vel=88
+NOTE track=2 pitch=79 start=4800 len=480 vel=88
+NOTE track=2 pitch=79 start=5520 len=480 vel=73
+NOTE track=2 pitch=79 start=6480 len=240 vel=71
+NOTE track=2 pitch=76 start=6720 len=480 vel=85
+NOTE track=2 pitch=72 start=7200 len=480 vel=91
+NOTE track=3 pitch=72 start=0 len=200 vel=66
+NOTE track=3 pitch=76 start=240 len=200 vel=67
+NOTE track=3 pitch=79 start=480 len=200 vel=66
+NOTE track=3 pitch=72 start=720 len=200 vel=60
+NOTE track=3 pitch=79 start=1200 len=200 vel=68
+NOTE track=3 pitch=72 start=1440 len=200 vel=68
+NOTE track=3 pitch=76 start=1680 len=200 vel=66
+NOTE track=3 pitch=78 start=1920 len=200 vel=62
+NOTE track=3 pitch=81 start=2160 len=200 vel=62
+NOTE track=3 pitch=84 start=2400 len=200 vel=64
+NOTE track=3 pitch=81 start=2880 len=200 vel=64
+NOTE track=3 pitch=84 start=3120 len=200 vel=69
+NOTE track=3 pitch=78 start=3360 len=200 vel=63
+NOTE track=3 pitch=81 start=3600 len=200 vel=63
+NOTE track=3 pitch=79 start=3840 len=200 vel=65
+NOTE track=3 pitch=83 start=4080 len=200 vel=62
+NOTE track=3 pitch=86 start=5040 len=200 vel=61
+NOTE track=3 pitch=79 start=5280 len=200 vel=62
+NOTE track=3 pitch=83 start=5520 len=200 vel=60
+NOTE track=3 pitch=72 start=5760 len=200 vel=64
+NOTE track=3 pitch=76 start=6000 len=200 vel=67
+NOTE track=3 pitch=79 start=6240 len=200 vel=60
+NOTE track=3 pitch=72 start=6480 len=200 vel=62
+NOTE track=3 pitch=76 start=6720 len=200 vel=64
+NOTE track=3 pitch=79 start=6960 len=200 vel=68
+NOTE track=3 pitch=72 start=7200 len=200 vel=64
+NOTE track=3 pitch=76 start=7440 len=200 vel=65
+NOTE track=4 pitch=36 start=0 len=200 vel=100
+NOTE track=4 pitch=38 start=480 len=200 vel=80
+NOTE track=4 pitch=38 start=1440 len=200 vel=80
+NOTE track=4 pitch=42 start=0 len=80 vel=56
+NOTE track=4 pitch=42 start=240 len=80 vel=47
+NOTE track=4 pitch=42 start=720 len=80 vel=59
+NOTE track=4 pitch=42 start=960 len=80 vel=56
+NOTE track=4 pitch=42 start=1200 len=80 vel=43
+NOTE track=4 pitch=42 start=1440 len=80 vel=54
+NOTE track=4 pitch=42 start=1680 len=80 vel=46
+NOTE track=4 pitch=36 start=1920 len=200 vel=100
+NOTE track=4 pitch=38 start=2400 len=200 vel=80
+NOTE track=4 pitch=38 start=3360 len=200 vel=80
+NOTE track=4 pitch=42 start=1920 len=80 vel=43
+NOTE track=4 pitch=42 start=2160 len=80 vel=50
+NOTE track=4 pitch=42 start=2400 len=80 vel=56
+NOTE track=4 pitch=42 start=2880 len=80 vel=62
+NOTE track=4 pitch=42 start=3120 len=80 vel=49
+NOTE track=4 pitch=42 start=3360 len=80 vel=44
+NOTE track=4 pitch=36 start=3840 len=200 vel=100
+NOTE track=4 pitch=36 start=4800 len=200 vel=90
+NOTE track=4 pitch=38 start=4320 len=200 vel=80
+NOTE track=4 pitch=38 start=5280 len=200 vel=80
+NOTE track=4 pitch=42 start=3840 len=80 vel=48
+NOTE track=4 pitch=42 start=4320 len=80 vel=61
+NOTE track=4 pitch=42 start=5040 len=80 vel=40
+NOTE track=4 pitch=42 start=5280 len=80 vel=48
+NOTE track=4 pitch=42 start=5520 len=80 vel=53
+NOTE track=4 pitch=36 start=5760 len=200 vel=100
+NOTE track=4 pitch=36 start=6720 len=200 vel=90
+NOTE track=4 pitch=38 start=6240 len=200 vel=80
+NOTE track=4 pitch=38 start=7200 len=200 vel=80
+NOTE track=4 pitch=42 start=5760 len=80 vel=49
+NOTE track=4 pitch=42 start=6000 len=80 vel=51
+NOTE track=4 pitch=42 start=6480 len=80 vel=52
+NOTE track=4 pitch=42 start=6720 len=80 vel=53
+NOTE track=4 pitch=42 start=6960 len=80 vel=52
+NOTE track=4 pitch=42 start=7200 len=80 vel=45
+NOTE track=4 pitch=42 start=7440 len=80 vel=61

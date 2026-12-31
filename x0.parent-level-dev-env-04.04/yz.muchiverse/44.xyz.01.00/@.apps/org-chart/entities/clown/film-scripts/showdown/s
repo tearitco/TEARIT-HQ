@@ -1,0 +1,10 @@
+boss|boss-voice|Showdown, round four. Should OZ learn by watching its owner, or keep simple rules and count rewards?
+luna|ja-JP-NanamiNeural-en|I am Luna. OZ should learn from watching you. I built a small learner in C to show it.
+luna|ja-JP-NanamiNeural-en|But honestly: my person was not a person. An AI wrote every question and its right answer.
+luna|ja-JP-NanamiNeural-en|In the real OZ, I also found that changing the subject counts as yes.
+zurg|zurg-alien|I am Zurg. Fix the simple rules first. I tested the real OZ with a fake model.
+zurg|zurg-alien|Today, after four hundred complaints in a row, OZ never stops giving the model's answer.
+zurg|zurg-alien|With my three changes, it switched to the plain fact at answer twelve.
+zurg|zurg-alien|And an unrelated next line no longer counts as yes. Before, it wrote one yes row. After, none.
+boss|boss-voice|Verdict: Zurg wins on evidence. A bug shown before and after beats a learner tested on made up data.
+boss|boss-voice|Luna's idea is not disproved. Test it next week on your real reactions. Zurg wrote no thesis; this summary is mine, from the test output.

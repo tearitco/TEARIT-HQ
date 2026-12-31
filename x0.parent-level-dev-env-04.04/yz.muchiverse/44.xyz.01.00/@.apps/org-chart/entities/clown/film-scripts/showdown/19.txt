@@ -1,0 +1,2 @@
+Verdict: Zurg wins on evidence. A bug shown before 
+and after beats a learner tested on made up data.
