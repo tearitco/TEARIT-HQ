@@ -122,6 +122,32 @@ static XftFont *font_for_area(const CssStyle *st) {
     return font_for(&z);
 }
 
+/* Width of the line-number strip inside a <text_area class="line-numbers">, 0 for every other box. The numbers belong to the box, not to a
+ * second list beside it: they are placed by the same loop that places the rows, so badge row, font, zoom and wrap cannot drift apart. The
+ * drawing, the click hit test and the wrap measurer all ask here. Room for 3 digits at least, more when the file needs them. */
+static int kh_ta_gutter_w(Elem *e, XftFont *font) {
+    if (!font || strcmp(e->tag, "text_area") != 0 || !elem_has_class(e, "line-numbers")) return 0;
+    int lines = 1;
+    for (const char *p = kh_ta(e); (p = strchr(p, '\n')) != NULL; p++) lines++;
+    char widest[16];
+    int digits = snprintf(widest, sizeof(widest), "%d", lines);
+    if (digits < 3) digits = 3;
+    memset(widest, '0', (size_t)digits); widest[digits] = '\0';
+    XGlyphInfo gi;
+    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)widest, digits, &gi);
+    return gi.xOff + 10;
+}
+
+static void draw_text_emoji(XftFont *f, XftColor *c, int x, int y, const char *s);   /* fwd, defined below */
+/* one line number, right-aligned just left of the text column, on the row's own baseline */
+static void draw_line_number(XftFont *font, XftColor *col, int text_x, int baseline, int n) {
+    char num[16];
+    int len = snprintf(num, sizeof(num), "%d", n);
+    XGlyphInfo gi;
+    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)num, len, &gi);
+    draw_text_emoji(font, col, text_x - 8 - gi.xOff, baseline, num);
+}
+
 /* ---------- REAL sprite textures (2026-08-25, Stage 2 palettes port -
  * ported verbatim from khtpm_hq_render.c's own hq_sprite()/
  * hq_blit_sprite(), itself from khtpm_strip_parser.c's tab_sprite()/
@@ -2583,7 +2609,8 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
         XftFont *font = font_for_area(&e->style);
         const char *default_fg = (window_is_dock() && kh_hex_luma(g_theme_bg) > 140) ? "#1c1c1c" : "#cccccc";
         XftColor col = xft_color(e->style.has_fg_color ? e->style.fg_color : default_fg);
-        int avail_w = e->w > 0 ? (e->x + e->w) - (e->x + 4) : -1;
+        int gutter_w = kh_ta_gutter_w(e, font);
+        int avail_w = e->w > 0 ? (e->x + e->w) - (e->x + 4 + gutter_w) : -1;
         int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
         line_h += 4;
         /* REAL FIX 2026-09-05, direct live report ("interact nav is
@@ -2594,7 +2621,15 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
         int badge_reserve = (e->nav_index > 0 || elem_has_class(e, "nav-zero")) ? line_h : 0;
         int max_lines = (e->h - badge_reserve) / line_h;
         if (max_lines < 1) max_lines = 1;
-        int text_x = e->x + 4;
+        int text_x = e->x + 4 + gutter_w;
+        XftColor num_col;
+        int file_line = 0; /* number of the last logical line drawn */
+        if (gutter_w) {
+            char cls[1][32] = { "lineno" };
+            CssStyle ns;
+            css_compute_style(&g_sheet, "text", NULL, cls, 1, 0, &ns);
+            num_col = xft_color(ns.has_fg_color ? ns.fg_color : "#666666");
+        }
         int ty = e->y + badge_reserve + font->ascent + 2;
         /* REAL FIX 2026-09-05 - same real armed-state check as cli_io's
          * own cli_io_armed just above (see its own comment) - not
@@ -2631,6 +2666,8 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
              * always starts a fresh visual row, independent of the
              * greedy width-wrap below. */
             const char *sp = lp;
+            file_line++;
+            if (gutter_w) draw_line_number(font, &num_col, text_x, ty, file_line);
             int remaining = logical_len;
             do {
                 int last_good_space = -1, i = 0;
@@ -2712,6 +2749,12 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
                 XDrawLine(dpy, buf, gc, text_x, cy0, text_x, cy1);
                 cursor_off = -1;
             }
+        }
+        if (gutter_w) {
+            /* a short file still shows a full strip: number the empty rows under the text */
+            for (int y = ty, row = line_no, n = file_line + 1; row < max_lines; row++, n++, y += line_h)
+                draw_line_number(font, &num_col, text_x, y, n);
+            XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &num_col);
         }
         XftColorFree(dpy, DefaultVisual(dpy, screen), cmap, &col);
     } else

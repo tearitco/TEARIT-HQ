@@ -45,13 +45,10 @@
       <tab id="zoomout" class="tab" action="ZOOM_OUT" label="-"/>
       <tab id="zoomin" class="tab" action="ZOOM_IN" label="+"/>
     </tabbar>
-    <sidebar id="gutter" class="lineno-gutter">
-      <repeat count="${n_lines}" bind="ln">
-      <text label="${ln.##}" class="lineno"/>
-      </repeat>
-    </sidebar>
+    <!-- empty, zero width: the shared layout fills a lone text_area only on a sidebar+panel page. The line numbers are drawn by the box itself. -->
+    <sidebar id="gutter" class="lineno-gutter"></sidebar>
     <panel id="panel" class="edit-panel">
-      <text_area id="editor" content="${content}" rows="20"/>
+      <text_area id="editor" class="line-numbers" content="${content}" rows="20"/>
     </panel>
   </page>
 </window>

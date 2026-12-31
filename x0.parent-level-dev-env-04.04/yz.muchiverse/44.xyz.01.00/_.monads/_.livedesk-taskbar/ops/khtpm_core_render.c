@@ -4603,6 +4603,7 @@ static int kh_elem_in_scope(Elem *e) {
     if (e->id[0] && strncmp(e->id, "chrome-", 7) == 0) return 1;
     return 0;
 }
+static CssSheet g_sheet;   /* (tentative, also declared below) the box's line numbers take their colour from .lineno */
 #include "khtpm_draw_core.c"
 /* ROW_H / CHROME_H are UI-scaled (LIVEDESK-UI-SCALE.md): scaled() is a
  * pure int fn of g_ui_scale_pct (100 = identity), so these stay a
@@ -6901,7 +6902,7 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
                     XftFont *font = font_for_area(&tmp_style);
                     int pad = tmp_style.has_padding ? tmp_style.padding : 4;
                     int avail_w = w - pad * 2;
-                    int lines = wrap_line_count(font, kh_ta(c), avail_w);
+                    int lines = wrap_line_count(font, kh_ta(c), avail_w - kh_ta_gutter_w(c, font));
                     int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
                     line_h += 4;
                     int measured_rows = (lines * line_h + ROW_H - 1) / ROW_H;
@@ -16247,7 +16248,7 @@ static int kh_input_offset_at_click(Elem *e, int px, int py) {
     snprintf(shown_buf, shown_cap, "%s%s", e->label, kh_ta(e));
     const char *shown_label = shown_buf;
     int label_len = (int)strlen(e->label);
-    int text_x = e->x + 4;
+    int text_x = e->x + 4 + kh_ta_gutter_w(e, font);
     int avail_w = e->w > 0 ? (e->x + e->w) - text_x : -1;
     int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
     line_h += 4;

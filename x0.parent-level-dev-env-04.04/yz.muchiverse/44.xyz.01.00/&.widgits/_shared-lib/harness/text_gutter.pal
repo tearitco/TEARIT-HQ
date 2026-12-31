@@ -1,0 +1,4 @@
+# text_gutter (2026-12-30): the editor's line numbers sit on the text box's own rows. See cases/text_gutter.pdl
+exec ./ops/+x/harness_case_op.+x cases/text_gutter.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/text_gutter.pdl
+halt

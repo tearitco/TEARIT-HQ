@@ -13,14 +13,10 @@ window {
     border-color: #333333;
 }
 
-/* REAL, NEW 2026-09-05, direct live request ("we dont need the left
-   sidebar in editor anymore. we can have line numbers tho") - the
-   sidebar is now a narrow line-number gutter, one <text> per line,
-   none nav-focusable. */
+/* Line numbers (2026-12-30): the <text_area class="line-numbers"> draws them itself, on its own rows (.lineno is their colour).
+   The sidebar is only there for the layout, so it takes no room. A second list beside the box could not stay level with its rows. */
 .lineno-gutter {
-    width: 46px;
-    background-color: #141414;
-    border-color: #2a2a2a;
+    width: 0px;
 }
 
 .lineno {

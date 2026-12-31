@@ -1,0 +1,63 @@
+# text_gutter (2026-12-30): the line numbers of text-edit-hq sit level with the rows of its text_area. The REAL renderer (built here from the shared source) and the REAL app .xhtpm + .css on a PRIVATE Xvfb,
+# judged on the window's PIXELS by ops/gutter_judge_op.c (numbers coloured green and text red in the scratch CSS). The manager is not run: the case writes the two files it would.
+# pattern = one mark per text row: 1 number level with it, 0 no number there, X number off. The leading 0 is the red nav badge row; the second 0 after the long line is its wrapped second half.
+# Needs: KH_XVFB = an Xvfb program, KH_XDISPLAY = an UNUSED display like :93 (never a real screen). The pixel rows depend on the DejaVu Sans font.
+RESULTS | ../results/text_gutter.txt
+NEEDENV | KH_XVFB | KH_XDISPLAY
+ENV | LC_ALL | C
+ENV | WAYLAND_DISPLAY |
+ENV | DISPLAY | $KH_XDISPLAY
+
+CASE    | build
+SCRATCH |
+ENV | HOME | $T
+MKDIR | app
+MKDIR | house/#.desktop
+RUN | nice | -n | 10 | sh | -c | gcc -std=c11 -O2 -w $(pkg-config --cflags xft) -I "$HOUSE/&.widgits/_shared-lib" -o "$T/render.+x" "$HOUSE/_.monads/_.livedesk-taskbar/ops/khtpm_core_render.c" "$HOUSE/&.widgits/_shared-lib/khtpm_css_parser.c" "$HOUSE/&.widgits/_shared-lib/khtpm_ui_scale.c" -lX11 -lXext $(pkg-config --libs xft fontconfig) -lm
+EXPECT_EXIT | 0 | renderer-built
+RUN | gcc | -O2 | -o | $T/judge.+x | $HOUSE/&.widgits/_shared-lib/harness/ops/gutter_judge_op.c | -lX11
+EXPECT_EXIT | 0 | judge-built
+COPY | @.apps/text-edit-hq/text-edit-hq-pal.xhtpm | app/text-edit-hq-pal.xhtpm
+COPY | @.apps/text-edit-hq/text-edit-hq-pal.css | app/text-edit-hq-pal.css
+COPY | _.monads/_.livedesk-taskbar/ops/entity_menu_default.css | app/entity_menu_default.css
+APPEND | app/text-edit-hq-pal.css | \n.lineno { color: #00ff00; }\ntext_area { color: #ff0000; }\n
+# n_lines is what the old sidebar list needed; written so the old source shows its numbers and fails on ALIGNMENT, not on having none
+WRITE | app/text_edit_ui.txt | file_path=/x\nn_lines=20\ncontent=seed\n
+WRITE | app/text_area_editor.txt | 1111\n2222\n1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111 1111\n4444\n\n6666
+SPAWN | X | $KH_XVFB | $KH_XDISPLAY | -screen | 0 | 1400x900x24 | -nolisten | tcp
+SLEEP | 2000
+EXPECT_ALIVE | $X | private-x-server-is-up
+
+CASE    | level
+SPAWN | R | $T/render.+x | $T/house | $T/app/text-edit-hq-pal.xhtpm
+SLEEP | 4000
+EXPECT_ALIVE | $R | renderer-is-up
+RUN | $T/judge.+x | judge
+EXPECT_OUT | pattern=0111011  | every-number-level-and-none-on-the-wrapped-half
+
+CASE    | click-after-wrap
+RUN | $T/judge.+x | click | 5 | 9
+EXPECT_EXIT | 0 | clicked
+SLEEP | 500
+EXPECT_HAS | app/text_area_editor.txt | \n94444\n | the-click-at-the-first-glyph-lands-at-the-start-of-that-line
+
+CASE    | zoomed
+RUN | /bin/kill | $R
+SLEEP | 500
+WRITE | app/text_area_editor.txt | 1111\n2222\n3333\n4444
+SPAWN | R2 | $T/render.+x | $T/house | $T/app/text-edit-hq-pal.xhtpm
+SLEEP | 4000
+RUN | $T/judge.+x | judge
+EXPECT_OUT | pattern=01111  | level-before-zoom
+CAPTURE | BEFORE
+RUN | $T/judge.+x | tab | 378 | 21
+SLEEP | 500
+RUN | $T/judge.+x | judge
+EXPECT_OUT | pattern=01111  | level-after-the-plus-tab
+CAPTURE | AFTER
+EXPECT_NE | $BEFORE | $AFTER | the-zoom-really-happened
+RUN | $T/judge.+x | click | 2 | 9
+SLEEP | 500
+EXPECT_HAS | app/text_area_editor.txt | \n92222\n | a-zoomed-click-lands-on-its-own-line
+
+CLEAN |
