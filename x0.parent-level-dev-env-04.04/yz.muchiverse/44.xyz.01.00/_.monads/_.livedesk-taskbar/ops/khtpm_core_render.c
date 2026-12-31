@@ -6361,7 +6361,7 @@ static int scroll_row_span(const Elem *c, int w) {
          * fewer lines, so the box is never shorter than the wrapped
          * span draw needs (gaps, never the 2026-09-23 overlap). */
         if (strcmp(c->tag, "item") == 0 ||
-            (strcmp(c->tag, "text") == 0 && c->segments[0])) {
+            (strcmp(c->tag, "text") == 0 && (c->segments[0] || elem_has_class(c, "nav-text")))) {
             XGlyphInfo ext;
             XftTextExtentsUtf8(dpy, font, (const FcChar8 *)"[ ]99. ", 7, &ext);
             avail_w -= ext.xOff;
@@ -7499,7 +7499,10 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
                 it->x = x0 + pad4; it->y = scr ? items_top + (idx - sc0) * per : yy; it->w = colw - 2 * pad4 - bar_w; it->h = is_st ? rowh : itemh;
                 if (!scr) yy += (is_st ? rowh : itemh + scaled(2));
                 idx++;
-                if (is_st) { it->nav_index = 0; continue; }      /* a scrolling text row has no nav number */
+                /* a scrolling text row has no nav number, unless its window opts in with class="nav-text"
+                 * (2026-12-31: a chat row must be focusable so Ctrl+C copies it, the same opt-in as a
+                 * plain <text> row in the fixed-row path above). */
+                if (is_st && !elem_has_class(it, "nav-text")) { it->nav_index = 0; continue; }
                 it->nav_index = ++g_n_nav;
                 g_nav[g_n_nav - 1] = it;
             }

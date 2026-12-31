@@ -59,7 +59,7 @@
         <text class="vs-head ov-title ov-line" label="CHAT"/>
         <item id="ct" class="ov-min vs-title" label="_" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
         <repeat count="${msgs_count}" bind="msg">
-          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext ${msg.ic}" sprite="${msg.face}" label="${msg.text}" show="${msg.plain}"/>
+          <text id="m${msg.#}" class="${msg.class} ov-line ov-scrolltext nav-text ${msg.ic}" sprite="${msg.face}" label="${msg.text}" show="${msg.plain}"/>
           <item id="k${msg.#}" class="${msg.class} ov-line ov-scrolltext ${msg.ic}" sprite="${msg.face}" label="${msg.text}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' reveal ${msg.at}" show="${msg.link}"/>
         </repeat>
         <!-- the bottom of the chat (ov-foot): the listening strip, then the typing line -->
