@@ -13,7 +13,7 @@ A NAND circuit simulator in the house ("circuit copy cat", after Falstad's Circu
 | Card view and lines | `&.hq-apps/voice-light`, `&.widgits/listener` | cards on a canvas, Shift+/ lines, views y u i o p, right-click menu beside a figure |
 | Possession | Cursword in My Terra | walk and stamp with the arrows |
 | A terminal in a window | `&.hq-apps/cli-hq` (pty_op, vt_core, a canvas) | a sidebar that runs any terminal program |
-| Cursword's brain switch | Greybeard's cursword2.patch (not installed yet) | events / hai / haiku, a state machine, a whisper voice |
+| Cursword's brain switch | `@.apps/cursword` (installed 2026-12-30) | events / hai / haiku, a state machine, a whisper voice |
 
 Missing: the window, part positions, stepping over time, a netlist-to-tape writer.
 

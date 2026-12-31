@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define PATH_MAX_LOCAL 4096
@@ -60,6 +61,22 @@ static void write_escaped_content(FILE *f, const char *buf, int size) {
  * write_ui_file: Write current state to text_edit_ui.txt.
  * Format: file_path=<path>\nstatus=<status>\ncontent=<escaped>\n
  */
+/* The window keeps its text box in <pkg>/text_area_editor.txt and puts it back over content= on every reparse, so a newly opened
+ * (or new) file must be written there too, or the old text stays under the new name and Save would write it into that file.
+ * What was in the box is appended to text_area_editor.previous.txt first (never dropped). */
+static void seed_editor(void) {
+	char box[4200], old[4200], buf[4096]; size_t n;
+	snprintf(box, sizeof box, "%s/text_area_editor.txt", package_dir);
+	snprintf(old, sizeof old, "%s/text_area_editor.previous.txt", package_dir);
+	/* cap: one box is about 4 KB; past 1 MB the file rotates to .1 (2 MB on disk at most) */
+	{ struct stat st; char older[4300]; if (!stat(old, &st) && st.st_size > 1048576) { snprintf(older, sizeof older, "%s.1", old); rename(old, older); } }
+	FILE *in = fopen(box, "rb");
+	if (in) { FILE *out = NULL; while ((n = fread(buf, 1, sizeof buf, in)) > 0) { if (!out) out = fopen(old, "ab"); if (out) fwrite(buf, 1, n, out); }
+		if (out) { fputc('\n', out); fclose(out); } fclose(in); }
+	FILE *f = fopen(box, "wb");
+	if (f) { fwrite(content_buffer, 1, strlen(content_buffer), f); fclose(f); }
+}
+
 static void write_ui_file(void) {
 	char ui_path[PATH_MAX_LOCAL];
 	snprintf(ui_path, sizeof(ui_path), "%s/text_edit_ui.txt", package_dir);
@@ -135,6 +152,7 @@ static void handle_action(const char *cmd) {
 		file_path[0] = '\0';
 		strncpy(status, "New file.", sizeof(status) - 1);
 		status[sizeof(status) - 1] = '\0';
+		seed_editor();
 		write_ui_file();
 	}
 	else if (strcmp(cmd, "SAVE") == 0) {
@@ -267,6 +285,7 @@ int main(int argc, char *argv[]) {
 			if (whole) { snprintf(file_path, sizeof(file_path), "%s", ho); snprintf(status, sizeof(status), "Opened: %s", ho); }
 			else snprintf(status, sizeof(status), "Too big to edit, shown in part (Save As keeps the original): %s", ho);
 		}
+		if (hf) seed_editor();
 		unsetenv("HOUSE_OPEN");
 	}
 
@@ -343,6 +362,7 @@ int main(int argc, char *argv[]) {
 						strncpy(file_path, result, sizeof(file_path) - 1);
 						file_path[sizeof(file_path) - 1] = '\0';
 
+						seed_editor();
 						snprintf(status, sizeof(status), "Opened: %s", result);
 					} else {
 						snprintf(status, sizeof(status), "Failed to open: %s", result);
