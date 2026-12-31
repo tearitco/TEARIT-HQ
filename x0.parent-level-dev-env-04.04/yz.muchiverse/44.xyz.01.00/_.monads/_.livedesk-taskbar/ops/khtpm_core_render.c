@@ -4400,6 +4400,7 @@ static int click_focus_then_activate(Elem *hit) {
         return 1;
     }
     /* overlay chrome buttons (ov-min "_" / ov-close "x") act on ONE click, like a window's own chrome buttons */
+    if (elem_has_class(hit, "kh-in") && g_default_input_elem) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }      /* pressing In leaves the typing line */
     if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close") || elem_has_class(hit, "one-click")) {      /* one-click: opt-in, a button that presses on the first click, as a typing line arms on it */
         g_focus_nav = hit->nav_index;
         return 1;
@@ -13656,7 +13657,13 @@ static void kh_instance_window_pos(void) {
     FILE *fp = fopen(f, "r"); if (!fp) return; int x = -1, y = -1; int ok = fscanf(fp, "%d %d", &x, &y) == 2; fclose(fp);
     if (ok && x >= 0 && y >= 0 && x < 20000 && y < 20000) { g_win_x = x; g_win_y = y; g_inst_pos_set = 1; }
 }
+static void kh_mark_in(Elem *e) {      /* class kh-in: the top bar's In: ON / OFF, as in the editor. ON = no typing line is armed, so keys drive the scene */
+    if (!e) return;
+    if (elem_has_class(e, "kh-in")) snprintf(e->label, sizeof(e->label), "In: %s", g_default_input_elem ? "OFF" : "ON");
+    for (int i = 0; i < e->n_children; i++) kh_mark_in(e->children[i]);
+}
 static void redraw(void) {
+    kh_mark_in(g_window);
     kh_instance_window_pos();
     static int trace = -1;                 /* KH_REDRAW_TRACE=1: one cost line per paint (where the time went), next to the [REDRAW n] line */
     if (trace < 0) trace = getenv("KH_REDRAW_TRACE") != NULL;
