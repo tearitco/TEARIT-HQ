@@ -144,3 +144,9 @@ h-ai apps (img-hai, and later char-hai) are section 3 windows. They are rows in 
 | a line that follows the window | a `<bar>` with **no** width | same |
 
 Do not: hide stepping behind arrow keys on a focused bar (arrows move between rows); draw your own nav badge; give the main bar a fixed width (the window opens at the size the user left it). Then **photograph your window at a narrow size too** and press each numbered item.
+
+## Top bar, clicks and input mode (JB, 2026-12-30)
+- **In is always the first cell on the left of a top bar.** `In: ON` = keys drive the scene; `In: OFF` = the typing line has them.
+- **A new project starts from the rpg-edit window template**: its top bar (In, book, page, menu, db), not a layout of your own.
+- **The house click setting applies to every control** (taskbar Settings, "Click: 2-step", `click_two_step` in `#.desktop/hq_ui.pdl`). Never give one control its own one-click exception; it confuses.
+- **Stress-test on a hidden screen before JB tries it**: arrows with In on and off, typing and Backspace, leaving a typing line, view keys, menus, with the house click setting. Say what was not covered. Never test on his screen or in his live window.

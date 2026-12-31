@@ -9,12 +9,12 @@
   <page name="main">
     <!-- the house top bar (rpg-edit board toolbar: its Book, Page, Menu and db cells), clock kept. Book and page rows: topbar.pdl. The page list does not switch views. -->
     <tabbar id="toolbar" class="pchq-toolbar">
+      <!-- In: ON = keys drive the scene (arrows, views); OFF = the typing line has them. Click the scene or this to turn it on, the typing line to turn it off -->
+      <tab id="tb-in" class="pchq-tb kh-in" label="In: ON" action="void"/>
       <tab id="tb-book" class="pchq-tb" label="${book_label}" onclick="ACTIVATE" target_id="tb-book"/>
       <tab id="tb-page" class="pchq-tb" label="${page_label}" onclick="ACTIVATE" target_id="tb-page"/>
       <tab id="tb-menu" class="pchq-tb" label="Menu" onclick="ACTIVATE" target_id="tb-menu"/>
       <tab id="tb-db" class="pchq-tb" label="db" onclick="ACTIVATE" target_id="tb-db"/>
-      <!-- In: ON = keys drive the scene (arrows, views); OFF = the typing line has them. Click the scene or this to turn it on, the typing line to turn it off -->
-      <tab id="tb-in" class="pchq-tb kh-in" label="In: ON" action="void"/>
       <tab id="vlt" class="vl-time" label="${vl_time}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
       <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void" show="${p_nc}"/>
     </tabbar>

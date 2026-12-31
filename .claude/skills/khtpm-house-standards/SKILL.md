@@ -269,3 +269,9 @@ The house has **no drag slider**. A value the user moves is: a `<bar>` (shows it
 - The mouse wheel over a `%FRAC` bar steps it (renderer, `kh_bar_scrub`).
 - Worked example: `&.hq-apps/video-player-hq` (`.xhtpm`, `.css`, verbs `back fwd voldown volup volume` in `ops/video_player_manager.c`).
 **Before building ANY control:** find the house's existing one (`grep` the layouts and the renderer), say which one you are copying, then build.
+
+## Top bar, clicks and input mode (JB, 2026-12-30)
+- **In is always the first cell on the left of a top bar.** `In: ON` = keys drive the scene; `In: OFF` = the typing line has them.
+- **A new project starts from the rpg-edit window template**: its top bar (In, book, page, menu, db), not a layout of your own.
+- **The house click setting applies to every control** (taskbar Settings, "Click: 2-step", `click_two_step` in `#.desktop/hq_ui.pdl`). Never give one control its own one-click exception; it confuses.
+- **Stress-test on a hidden screen before JB tries it**: arrows with In on and off, typing and Backspace, leaving a typing line, view keys, menus, with the house click setting. Say what was not covered. Never test on his screen or in his live window.
