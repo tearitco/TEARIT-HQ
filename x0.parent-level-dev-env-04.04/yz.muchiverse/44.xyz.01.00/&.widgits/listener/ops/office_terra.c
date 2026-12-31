@@ -83,10 +83,10 @@ static void of_terra_draw(const Org *o, const OlRect *box, const OrgStyle *st) {
         char key[400]; snprintf(key, sizeof key, "%s %s %s", o->n[i].id, o->n[i].style, st[i].art);
         unsigned cp, rgb; of_terra_look(key, &cp, &rgb);
         int cx = r->x + r->w / 2, cy = r->y + r->h / 2;
-        of_rect(cx - 17, cy - 17, 34, 34, o->n[i].busy ? 0x4a3c10 : 0x0c1410);      /* lit while busy */
+        of_rect(cx - 17, cy - 17, 34, 34, o->n[i].busy == 2 ? 0x8c1f1a : o->n[i].busy ? 0x4a3c10 : 0x0c1410);      /* lit while busy */
         if (!strcmp(st[i].frame, "swirl")) { of_swirl(cx - 19, cy - 19, 38, 38); of_rect(cx - 15, cy - 15, 30, 30, 0x0c1410); }
         of_terra_char(cp, cx, cy, 30, rgb);
-        of_text(o->n[i].label, cx, cy + 20, r->w > 96 ? r->w : 96, 1, o->n[i].busy ? 0xffd866 : 0xc9d6c0);
+        of_text(o->n[i].label, cx, cy + 20, r->w > 96 ? r->w : 96, 1, o->n[i].busy == 2 ? 0xff6b60 : o->n[i].busy ? 0xffd866 : 0xc9d6c0);
     }
 }
 
@@ -171,11 +171,11 @@ static void of_terra_2d(const Org *o, const OlRect *box, const OrgStyle *st) {
     for (int i = 0; i < o->nn; i++) {
         const OlRect *r = &box[i]; if (r->w <= 0) continue;
         int cx = r->x + r->w / 2, cy = r->y + r->h / 2, x = cx - C / 2, y = cy - C / 2 - 6;
-        if (o->n[i].busy) of_rect(x + 6, y + C - 6, C - 12, 8, 0xffd866);      /* lit floor while busy */
+        if (o->n[i].busy) of_rect(x + 6, y + C - 6, C - 12, 8, o->n[i].busy == 2 ? 0xe5453a : 0xffd866);      /* lit floor while busy */
         if (!strcmp(st[i].frame, "swirl")) of_swirl(x + 2, y + 6, C - 4, C - 4);
         if (st[i].art[0] == '@') of_own(st[i].art + 1, st[i].band, x, y, C); else if (st[i].art[0] && !strcmp(st[i].band, "mono")) of_blit_mono(st[i].art, x, y, C, C); else if (st[i].art[0]) of_blit(st[i].art, x, y, C, C);
         int n = (int)strlen(o->n[i].label) * 6, wn = n < r->w ? n : r->w; of_rect(cx - wn / 2 - 3, cy + C / 2 - 4, wn + 6, 11, 0x14100c);
-        of_text(o->n[i].label, cx, cy + C / 2 - 2, r->w > 96 ? r->w : 96, 1, o->n[i].busy ? 0xffd866 : 0xffffff);
+        of_text(o->n[i].label, cx, cy + C / 2 - 2, r->w > 96 ? r->w : 96, 1, o->n[i].busy == 2 ? 0xff6b60 : o->n[i].busy ? 0xffd866 : 0xffffff);
     }
     of_text("MY TERRA  2D", of_w / 2, C + 8, of_w - 4 * C, 3, 0x5fe07a);
     of_text("P = 3D   Y U I O VIEWS   BACKTICK CHARACTERS   SHIFT + ? THE CHART", of_w / 2, C + 36, of_w - 4 * C, 1, 0xffffff);

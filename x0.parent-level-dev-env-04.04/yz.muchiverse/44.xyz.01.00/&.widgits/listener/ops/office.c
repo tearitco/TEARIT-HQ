@@ -139,7 +139,7 @@ static unsigned of_swirl_at(int dx, int dy) {
 static void of_swirl(int x, int y, int w, int h) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) of_rect(x + i, y + j, 1, 1, of_swirl_at(i - w / 2, j - h / 2)); }
 static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgRole *rl, const OrgMachine *mc, int top) {
     int x = r->x, y = r->y, bw = r->w, bh = r->h, cx = x + bw / 2, lh = 7 * ts + 4, green = !strcmp(st->frame, "green");
-    of_rect(x, y, bw, bh, a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
+    of_rect(x, y, bw, bh, a->busy == 2 ? 0xe5453a : a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
     if (!strcmp(st->frame, "swirl")) { of_swirl(x, y, bw, bh); of_rect(x + 6, y + 6, bw - 12, bh - 12, 0x241a38); }
     of_blit("SF_Inside_c/037", cx - u / 2, y + 4 - 8 * u / 48, u, u);                /* chair: back, then seat */
@@ -149,7 +149,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
     else if (st->art[0]) of_blit(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);
     int dw = u * 3 / 2 < bw ? u * 3 / 2 : bw;
     of_blit("Inside_b/197", cx - dw / 2, y + 4 + 36 * u / 48, dw, u * 3 / 4);     /* the desk hides the legs: sitting */
-    if (bw >= u * 3 / 2) of_blit(a->busy ? "SF_Inside_c/226" : "SF_Inside_c/225", cx + 14 * u / 48, y + 4 + 29 * u / 48, u * 5 / 8, u * 5 / 8);
+    if (bw >= u * 3 / 2) of_blit(a->busy == 1 ? "SF_Inside_c/226" : "SF_Inside_c/225", cx + 14 * u / 48, y + 4 + 29 * u / 48, u * 5 / 8, u * 5 / 8);
     if (mc->art[0] || mc->text[0]) {      /* the machine badge, top left corner */
         int s = u / 2 > 32 ? 32 : u / 2 < 12 ? 12 : u / 2, tw = mc->text[0] ? (int)strlen(mc->text) * 6 - 1 : 0, pw = mc->art[0] ? s : 0, ph = pw, gw = tw > pw ? tw : pw;
         of_rect(x + 3, y + 3, gw + 2, ph + (tw ? 9 : 0) + 2, 0xc9d6ea);
@@ -164,7 +164,7 @@ static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const Or
     char line[12][32]; int n = of_lines(a, (bw - 6 + ts) / (6 * ts), line);
     int band = y + 64 * u / 48; of_rect(x + 3, band, bw - 6, bh - 3 - (band - y), 0x101010);
     for (int i = 0; i < n; i++) { char *m = strchr(line[i], 1); if (m) for (const char *d = of_dots[of_frame()]; *m == 1; m++, d++) *m = *d; }
-    for (int i = 0; i < n; i++) of_text(line[i], cx, band + 4 + i * lh, bw - 6, ts, a->busy ? 0xffd866 : i && !top ? 0xc9d6ea : 0xffffff);
+    for (int i = 0; i < n; i++) of_text(line[i], cx, band + 4 + i * lh, bw - 6, ts, a->busy == 2 ? 0xff6b60 : a->busy ? 0xffd866 : i && !top ? 0xc9d6ea : 0xffffff);
 }
 #define OF_LINE 0xc9b28a
 static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h * 33 + (unsigned char)*s++; return h * 33 + '|'; }
@@ -173,6 +173,17 @@ static unsigned long of_hash(unsigned long h, const char *s) { while (*s) h = h 
 #include "office_bg.c"
 #include "office_terra.c"
 #include "office_menu.c"
+/* RED = slacking (JB 2026-12-30), worked out live from the same facts as the gold: a desk that has a machine and is not "on call", with no sign of work for OF_SLACK_S.
+ * The sign is <data>/busy/<id>, touched by busy-truth.sh from the running processes. Desks with no machine (voice helpers that wake when called) are never red. */
+#define OF_SLACK_S 600
+static void of_slack(Org *o) {
+    time_t now = time(NULL);
+    for (int i = 0; i < o->nn; i++) {
+        if (o->n[i].busy || !o->n[i].machine[0] || strstr(o->n[i].job, "on call") || strstr(o->n[i].job, "On call")) continue;
+        char p[PL + 96]; struct stat st; snprintf(p, sizeof p, "%.3000s/busy/%.60s", g_data, o->n[i].id);
+        if (stat(p, &st) || now - st.st_mtime > OF_SLACK_S) o->n[i].busy = 2;
+    }
+}
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
@@ -184,7 +195,7 @@ static void office(void) {
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
     if (f) { int a, b; if (fscanf(f, "%d %d", &a, &b) == 2 && a >= 64 && b >= 64 && a <= 4096 && b <= 4096) { W = a; H = b; } fclose(f); }
-    org_derive(&o, g_house, g_data);
+    org_derive(&o, g_house, g_data); of_slack(&o);
     unsigned char side[ORG_MAX] = { 0 }; unsigned long shape = 5381, art = 0;
     for (i = 0; i < o.nn; i++) {
         const OrgNode *a = &o.n[i]; org_style(g_house, a->style, &st[i]); side[i] = (unsigned char)st[i].side;
@@ -194,7 +205,7 @@ static void office(void) {
         shape = of_hash(shape, rl[i].art);      /* a flipped role redraws an idle office */
         memset(&mc[i], 0, sizeof mc[i]); if (a->machine[0]) org_machine(g_house, a->machine, &mc[i]);
         shape = of_hash(of_hash(shape, mc[i].art), mc[i].text);
-        shape = shape * 33 + (unsigned long)a->busy + 4UL * side[i] + 16UL * (unsigned long)(a->parent + 1); working |= a->busy;
+        shape = shape * 33 + (unsigned long)a->busy + 4UL * side[i] + 16UL * (unsigned long)(a->parent + 1); working |= a->busy == 1;
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);
@@ -238,7 +249,8 @@ static void office(void) {
         int span = W - bw - 8; if (span < 1) span = 1;
         long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)(W - (roamers * (bw + 32) - 32)) / 2 - 4 + (long)seat * (bw + 32);      /* still: centred (JB), so never near an edge */
         L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
-    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); static OlRect at[ORG_MAX]; of_terra_settle(&o, L.box, at, W, H); int pv = of_terra_pose(of_terra_flag).pov; if (pv == 0) of_terra_2d(&o, at, st); else if (pv == 5) of_terra_draw(&o, at, st); else of_terra_3d(&o, at, st, W, H, shape); }      /* the same desks, from above */
+    if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); static OlRect at[ORG_MAX]; of_terra_settle(&o, L.box, at, W, H); int pv = of_terra_pose(of_terra_flag).pov; if (!(pv % 5)) ofm_box = at;      /* top-down: clicks hit the figures where they are drawn */
+        if (pv == 0) of_terra_2d(&o, at, st); else if (pv == 5) of_terra_draw(&o, at, st); else of_terra_3d(&o, at, st, W, H, shape); }      /* the same desks, from above */
     else {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);

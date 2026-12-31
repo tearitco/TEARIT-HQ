@@ -317,7 +317,7 @@ int main(int c, char **v) {
     if (c == 2 && !strcmp(v[1], "open")) return open_window("voice-light", "900 100\n");
     if (c > 2 && !strcmp(v[1], "pick")) return pick(atol(v[2]));                             /* the click adds two more words (package, house): not used */
     if (c > 1 && !strcmp(v[1], "mic")) { char p[PL + 16]; snprintf(p, sizeof p, "%s/mic.off", g_data); mkdir(g_data, 0700); if (unlink(p)) { FILE *f = fopen(p, "w"); if (f) fclose(f); } return 0; }      /* the listening strip: microphone off and on. The ear stays running (never drop the listener); while off, what it reads is thrown away unheard */
-    if (c > 4 && !strcmp(v[1], "say")) { snprintf(g_ui, sizeof g_ui, "%.3000s/state/ui.txt", v[2]); return typed_line(v[c - 1]); }                          /* the cli_io: `voice_ear say <package> <house> <text>` */
+    if (c > 4 && !strcmp(v[1], "say")) { char d[PL + 16]; snprintf(d, sizeof d, "%.3000s/state", v[2]); if (!access(d, F_OK)) snprintf(g_ui, sizeof g_ui, "%.3000s/ui.txt", d); return typed_line(v[c - 1]); }                          /* the cli_io: `voice_ear say <package> <house> <text>` */
     if (c > 1 && !strcmp(v[1], "help")) return typed_line("/help");
     if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
     if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
