@@ -14,6 +14,8 @@
  * Log rows: MOVE|robot|move|score|ok or why    BREAK|seed|month|robot|move|the rule    GAME|seed|months|robot=worth in cents,...    CHAIN|name|tried|done|failed    WHY|name|times|words
  *         GAIN|move|times|mean percent of worth gained with no time passing|the most|where: a kind of move that always gains is a hole in the game
  * Exit 1 if a rule was broken. */
+#include <dirent.h>
+#include <time.h>      /* system headers first: the program text included below uses the names time and clock */
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -32,8 +34,6 @@ static int pl_close(FILE *f) { return f && f == pl_led ? fflush(f) : fclose(f); 
 #include "dsr_op.c"
 #undef main
 #undef fprintf
-#include <dirent.h>
-#include <time.h>
 #define PL_WORTH      /* dsr only: the seat's net worth, written beside each recorded choice */
 static long long pl_worth(void);
 #include "../../../&.widgits/_shared-lib/player_core.c"

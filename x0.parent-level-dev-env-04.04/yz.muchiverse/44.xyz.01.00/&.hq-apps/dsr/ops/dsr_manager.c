@@ -37,6 +37,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include "dsr_core.h"
+static const char *amt_words(const Dsr *d);      /* defined in dsr_menus.h, used before it: needed on every system, not only Windows */
 
 #define PB 4096
 
@@ -44,7 +45,6 @@
 /* rename() will not replace an existing file on Windows: without this the window would keep showing the first values forever. */
 #ifdef _WIN32
 #include <windows.h>
-static const char *amt_words(const Dsr *d);
 static void replace_file(const char *from, const char *to) { MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING); }
 #else
 static void replace_file(const char *from, const char *to) { rename(from, to); }
