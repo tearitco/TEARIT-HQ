@@ -42,6 +42,17 @@ static int dsr_after(int now, const int *v, int n) { for (int k = 0; k < n; k++)
 #endif
 /* bring the desk's house clock and the ledger to the same day. real_ms > 0 lets the clock run that long first. */
 static void dsr_autosave(const char *pkg, long long before);
+/* custom mode (never deleted): state/botwhy.txt, one row a computer move, written again from the whole ledger. A classic game has no such file */
+static void cu_explain(const char *pkg) {
+#ifdef DSR_RESUME
+    (void)pkg;
+#else
+    static Dsr w; char tmp[4200], to[4200]; snprintf(tmp, sizeof tmp, "%s/state/botwhy.new", pkg); snprintf(to, sizeof to, "%s/state/botwhy.txt", pkg);
+    snprintf(cu_whypath, sizeof cu_whypath, "%s", tmp); if (!(cu_why = fopen(tmp, "wb"))) return;
+    int ok = dsr_load(pkg, &w); if (cu_why) fclose(cu_why); cu_why = NULL;
+    remove(to); if (ok && w.custom) rename(tmp, to); else remove(tmp);
+#endif
+}
 static void clock_sync(const char *pkg, long long real_ms, int fresh) {
 #ifdef DSR_RESUME
     (void)pkg; (void)real_ms; (void)fresh; return;      /* robots have no clock on the desk */
@@ -84,6 +95,7 @@ static void clock_sync(const char *pkg, long long real_ms, int fresh) {
         }
     }
     const char *gd[] = {root, "gamedate", "dsrclock", "en", 0};
+    if (d.custom && real_ms > 0) cu_explain(pkg);      /* days that pass can end a turn */
     if (dsr_run(bin, gd, date, sizeof date) == 0 && strlen(date) >= 10) { char path[4200]; snprintf(path, sizeof path, "%s/date.txt", root); if ((f = fopen(path, "w"))) { fprintf(f, "%.10s\n", date); fclose(f); } }
 }
 
@@ -123,6 +135,11 @@ int main(int argc, char **argv) {
         int db = 0; for (int i = 0; i < d.n; i++) db += dsr_match(&d, &d.co[i]);
         printf("companies=%d next=%d month=%lld cash=%lld debt=%lld worth=%lld pick=%s price=%lld held=%lld paid=%lld day=%d report=%s prepaid=%lld db=%d short=%lld cocash=%lld shares=%lld\n", d.n, d.next_n, d.month, d.cash, d.debt, dsr_worth(&d), c->tick, c->price, c->held, c->paid, d.day, d.report[0] ? d.report : "none", d.prepaid, db, c->shorted, c->cash, c->shares);
         if (d.hum > 1) { printf("people=%d seat=%d hold=%d turns=%lld", d.hum, d.seat + 1, d.hold, d.turns); for (int k = 0; k < d.hum; k++) printf(" %d:%s=%lld%s", k + 1, dsr_pname(&d, k), dsr_worthof(&d, k), dsr_outof(&d, k) ? "(out)" : ""); printf("\n"); }
+        return 0;
+    }
+    if (!strcmp(verb, "weights")) {      /* custom mode: the facts the computer players weigh, and the weights now. Reads only */
+        if (!d.custom) { printf("classic game: the computer players follow fixed rules and weigh nothing.\n"); return 3; }
+        for (int k = 0; k < CU_NF; k++) printf("WEIGHT | %s | %s | %lld\n", CU_WHO, cu_feat[k], d.cw[k]);
         return 0;
     }
     if (!strcmp(verb, "events")) {      /* world news and tax state, for the tests and long runs */
@@ -185,6 +202,14 @@ int main(int argc, char **argv) {
         if (!rp[0]) why = "Open a report first.";
         else { saves_dir(pkg, dir, sizeof dir); snprintf(nm, sizeof nm, "report-%s-%lld-%lld.txt", rp, d.month, d.day + 0LL); snprintf(from, sizeof from, "%s/state/sheet.txt", pkg); snprintf(to, sizeof to, "%s/%s", dir, nm);
             if (!copy_file(from, to)) why = "Could not write the report."; else snprintf(row, sizeof(row), "PRINTED|%s", nm); }
+    }
+    else if (!strcmp(verb, "setup-mode")) snprintf(row, sizeof(row), "SETMODE|%d", !d.su_mode);      /* classic or custom for the next new game */
+    else if (!strcmp(verb, "teach")) {      /* custom games: teach <fact> <signed delta>. A window hands the house folder over first */
+        const char *f = argc >= 6 ? argv[4] : argc > 3 ? argv[3] : "", *n = argc >= 6 ? argv[5] : argc > 4 ? argv[4] : ""; char *end; long long v = strtoll(n, &end, 10);
+        if (!d.custom) why = "Only a custom game can be taught.";
+        else if (cu_index(f) < 0) why = "No such fact: see the weights verb.";
+        else if (end == n || *end || v < -1000000 || v > 1000000) why = "Type a number from -1000000 to 1000000.";
+        else snprintf(row, sizeof(row), "TEACH|%s|%lld", f, v);
     }
     else if (!strncmp(verb, "setup-", 6)) {      /* what the next new game starts with */
         int b = d.su_bots, y = d.su_years, lv = d.su_level ? d.su_level : 1; long long m = d.su_cash;
@@ -374,7 +399,7 @@ int main(int argc, char **argv) {
     if (!why && !strcmp(verb, "rumor") && dsr_halted(&d, d.pick)) why = "Trading is halted: a takeover bid is pending.";
     if (!why && dsr_haltrow(&d, row)) why = "Trading is halted: a takeover bid is pending.";
     if (!why) why = corp_bar(&d, row);
-    if (d.hold && !why && strcmp(row, "REPORT|off") && strncmp(row, "NEW|", 4) && strncmp(row, "LOADED|", 7) && strncmp(row, "SAVED|", 6) && strncmp(row, "LOOK|", 5) && strncmp(row, "VIEW|", 5)) why = "Press OK on the notice first: a new turn begins.";
+    if (d.hold && !why && strcmp(row, "REPORT|off") && strncmp(row, "NEW|", 4) && strncmp(row, "LOADED|", 7) && strncmp(row, "SAVED|", 6) && strncmp(row, "LOOK|", 5) && strncmp(row, "VIEW|", 5) && strncmp(row, "TEACH|", 6)) why = "Press OK on the notice first: a new turn begins.";
     int pass = d.out && d.hum > 1 && dsr_alive(&d) && !strncmp(row, "TURN|", 5);      /* somebody bankrupt hands the desk on */
     if (d.out && !why && !dsr_stays(row) && !pass) why = d.hum > 1 && dsr_alive(&d) ? "You are bankrupt. Press End Turn for the next player." : "You are bankrupt. File: Restart, or Open a saved game.";
     if (!why && dsr_gameover(&d) && !dsr_stays(row)) why = "The game is over. File: Restart, or Open a saved game.";
@@ -390,6 +415,12 @@ int main(int argc, char **argv) {
     if (!why && !strcmp(verb, "new") && !d.dem_no) { size_t l = strlen(row); snprintf(row + l, sizeof(row) - l, "\nDEMAND|1"); }      /* a new game models industry demand; an older ledger replays without it */      /* after the world, so the others hedge from the start */
     if (!why && !strcmp(verb, "new") && d.su_hum > 1) { char tail[160]; size_t l = strlen(row); dsr_seatwords(&d, 0, NULL, tail, sizeof tail); snprintf(row + l, sizeof(row) - l, "\nHUMANS|%d%s", d.su_hum, tail); }      /* last: everybody begins with what the rows above set up */
     if (!why && !strncmp(row, "SPLIT|", 6) && (!strcmp(d.report, "dosplit") || !strcmp(d.report, "dorsplit"))) strcat(row, "\nREPORT|misc");
+    long long base[CU_NF] = {0};
+    if (!why && !strcmp(verb, "new") && d.su_mode) {      /* custom mode: the base weights go into the ledger, so the game never reads the file again */
+        char wp[4096]; snprintf(wp, sizeof wp, "%s/players/computer.pdl", pkg);
+        if (load_weights(wp)) why = "players/computer.pdl is missing or bad.";
+        else for (int k = 0; k < CU_NF; k++) lookup_weight(CU_WHO, cu_feat[k], &base[k]);
+    }
     int was_over = d.out || dsr_gameover(&d);
     if (why) { snprintf(row, sizeof(row), "REFUSED|%s", why); fprintf(stderr, "dsr_op: %s\n", why); }
     snprintf(path, sizeof(path), "%s/state/ledger.txt", pkg);
@@ -401,7 +432,9 @@ int main(int argc, char **argv) {
     fprintf(f, "%s%s\n", half ? "\n" : "", row);
     /* a game gets world news from its start; a saved game begun without it stays without it, so its ledger replays the same */
     if (!why && d.ev_ok && (!strcmp(verb, "new") || (!d.ev_on && !d.month && strncmp(verb, "load-", 5)))) fprintf(f, "EVENTS|1\n");
+    if (!why && !strcmp(verb, "new") && d.su_mode) { fprintf(f, "CUSTOM|1\n"); for (int k = 0; k < CU_NF; k++) fprintf(f, "CWEIGHT|%s|%lld\n", cu_feat[k], base[k]); }
     fclose(f);
+    if (!why && (d.custom || d.su_mode || !strncmp(verb, "load-", 5))) cu_explain(pkg);
     if (!why && d.years && strcmp(verb, "new") && strncmp(verb, "load-", 5)) dsr_finish(pkg, was_over);
     if (!why && d.set[SET_AUTOSAVE]) dsr_autosave(pkg, d.month);      /* any move can end the turn, so any move can end a quarter. Asked first: it reads the whole game again */
     if (!why && !strcmp(verb, "new")) { char cur[4200]; snprintf(cur, sizeof cur, "%s/state/saves/current", pkg); remove(cur); }      /* a new game has no number yet */

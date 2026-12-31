@@ -444,6 +444,7 @@
 </row>
 <row class="toolbar ${tc}">
 <item label="Start New Game" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'new'"/>
+<item label="Mode: ${su_m}" class="w5 ${sz} btn-${th}" action="'${PKG}/ops/+x/dsr_op.+x' 'setup-mode'"/>
 </row>
 </repeat>
 <repeat count="${n_pn}" bind="pn">

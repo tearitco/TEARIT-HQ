@@ -2,3 +2,6 @@ instances/
 state/saves/
 popup.css
 state/sheet.txt
+# custom mode: derived from the ledger, never committed
+state/botwhy.txt
+state/botwhy.new

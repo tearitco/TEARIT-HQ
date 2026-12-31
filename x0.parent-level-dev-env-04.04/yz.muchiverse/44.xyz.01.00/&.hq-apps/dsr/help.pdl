@@ -310,6 +310,10 @@ LINE | Higher levels lend dearer and charge more for a
 LINE | public offer. When the years run out, the game ends.
 LINE | A computer player founds a holding company of its own
 LINE | and buys control of others with it.
+PAGE
+LINE | Mode: classic is the usual game. In custom the computer
+LINE | players choose their trades by weights that can be taught.
+LINE | state/botwhy.txt says why each of their moves was made.
 TOPIC | Several players
 LINE | New Game Setup, People: 2 to 5 of you at one desk, in
 LINE | turns. Computer players count toward the 5.

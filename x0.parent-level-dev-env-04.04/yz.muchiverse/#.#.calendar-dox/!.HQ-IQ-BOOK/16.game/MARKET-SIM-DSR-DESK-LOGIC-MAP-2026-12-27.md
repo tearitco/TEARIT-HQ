@@ -338,3 +338,9 @@ Added 2026-12-30, rule 11 (new games): Other Trans, Spread Rumors and Harassing 
 Added 2026-12-30, rule 12 (new games): rumors and suits the computer players start come with the month's end as headlines, with no window of their own (`dirt_rivals` in `dsr_dirt.h`).
 
 Added 2026-12-30, rule 13 (new games): each computer player's turn may found or run its own holding company (`dsr_botco` in `dsr_botco.h`, called from `dsr_bots`). Its company is not for sale: nobody else holds a share.
+
+## Custom mode (2026-12-30, owner rule: never deleted)
+- **Where:** the New Game window, button "Mode: classic/custom" beside Start New Game. Classic is the default. Not the same thing as Game Options "Economy: Classic/Custom".
+- **What changes in custom:** computer players choose their trades with `brain_op` from the weights in `players/computer.pdl` (our own numbers), copied into the ledger at New Game. The date line shows " - Custom mode".
+- **hai:** `hai/play-win.ps1 -Desk <folder>` answers "why did bot-2 buy?" from `state/botwhy.txt` and takes "lesson: ... more/less" after a y, through `dsr_op teach`. `dsr_op weights <desk>` shows the current weights.
+- **Not yet seen on screen:** the Mode button and date suffix have not been photographed or clicked.

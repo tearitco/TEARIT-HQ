@@ -1,0 +1,18 @@
+# computer - the base weights of the computer players in a CUSTOM game (ops/dsr_custom.h); classic games never read it. Custom mode is never deleted.
+# A custom New Game copies these rows into its ledger; `dsr_op teach <desk> <fact> <+n or -n>` changes them for that game only. brain_op picks the move
+# with the highest sum of weight x fact; `pass` is what doing nothing scores. Percents are whole numbers, good/bad run from -2 to 2.
+WEIGHT | computer | pass | 100
+WEIGHT | computer | buy | 60
+WEIGHT | computer | sell | 20
+WEIGHT | computer | cobuy | 60
+WEIGHT | computer | cosell | 20
+WEIGHT | computer | found | 200
+WEIGHT | computer | under | 2
+WEIGHT | computer | good | 30
+WEIGHT | computer | roe | 1
+WEIGHT | computer | mom | 0
+WEIGHT | computer | owned | 1
+WEIGHT | computer | spare | 0
+WEIGHT | computer | over | 2
+WEIGHT | computer | bad | 30
+WEIGHT | computer | rise | 0

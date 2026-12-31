@@ -33,6 +33,8 @@
  * Build: gcc -std=gnu11 -Wall -Wextra -Werror -O2 -o brain_op brain_op.c
  * With BRAIN_LIB defined only the choosing is compiled, no main and no `play`: player_core.c includes it that way (2026-12-29).
  */
+#ifndef BRAIN_OP_C      /* games that include the chooser twice (dsr_core.h and player_core.c) get it once */
+#define BRAIN_OP_C
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -603,3 +605,4 @@ int main(int argc, char **argv) {
     return 2;
 }
 #endif      /* BRAIN_LIB */
+#endif

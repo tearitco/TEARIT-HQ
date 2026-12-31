@@ -602,7 +602,7 @@ static int report_lines(const Dsr *d, char out[8][128], const char **title) {
     } else if (!strcmp(d->report, "setup")) {
         *title = "NEW GAME SETUP";
         LINE("For the next New Game. Type a number, or press a choice to step it."); LINE("It starts with %d of %d companies. 2 to 5 players in all.", d->next_n, d->all);
-        if (d->years) LINE("This game: level %d, %d years.", d->level, d->years); else LINE("This game: level %d, no end year.", d->level);
+        if (d->years) LINE("This game: level %d, %d years%s.", d->level, d->years, d->custom ? ", custom mode" : ""); else LINE("This game: level %d, no end year%s.", d->level, d->custom ? ", custom mode" : "");
     } else if (!strcmp(d->report, "names")) {      /* the reference asks for each player's name before a game */
         *title = "ENTER PLAYER NAMES"; LINE("5 to 20 characters each. They hold for the next New Game."); for (int k = 0; k < (d->su_hum < 1 ? 1 : d->su_hum); k++) LINE("Player %d: %s", k + 1, d->su_name[k][0] ? d->su_name[k] : "not named yet");
     } else if (!strcmp(d->report, "buy")) {
@@ -837,6 +837,7 @@ static void publish(const char *pkg) {
       off += (size_t)snprintf(body + off, sizeof(body) - off, "gamedate=%lld-%02d-%02d\n", 2027 + d.month / 12, mon + 1, day);
       off += (size_t)snprintf(body + off, sizeof(body) - off, "dt_line=Date: %s", longdate(d.month, day));
       if (d.years > 0) off += (size_t)snprintf(body + off, sizeof(body) - off, " - Ends in %lld", 2027 + (long long)d.years);
+      if (d.custom) off += (size_t)snprintf(body + off, sizeof(body) - off, " - Custom mode");
       off += (size_t)snprintf(body + off, sizeof(body) - off, "\nearn_line=Next Earnings Release Date: %s\n", dsr_gameover(&d) ? "N/A" : longdate((d.month / 3 + 1) * 3, 1)); }
     off += (size_t)snprintf(body + off, sizeof(body) - off, "moves_left=%lld\n", d.max_moves > 0 && !d.out ? d.max_moves - d.moves : 0);
     off += (size_t)snprintf(body + off, sizeof(body) - off, "me_name=%s\n", d.hum > 1 ? dsr_pname(&d, d.seat) : "you");
@@ -883,6 +884,7 @@ static void publish(const char *pkg) {
             off += (size_t)snprintf(body + off, sizeof(body) - off, "su_c=%s\n", d.su_cash ? money(d.su_cash) : "default");
             if (d.su_years) off += (size_t)snprintf(body + off, sizeof(body) - off, "su_y=%d years\n", d.su_years); else off += (size_t)snprintf(body + off, sizeof(body) - off, "su_y=no end\n");
             off += (size_t)snprintf(body + off, sizeof(body) - off, "su_l=%d\n", d.su_level ? d.su_level : 1);
+            off += (size_t)snprintf(body + off, sizeof(body) - off, "su_m=%s\n", d.su_mode ? "custom" : "classic");
         }
         {   /* choosing how much: each button says the shares and what they cost */
             static const int pct[6] = {1, 5, 10, 25, 50, 0}; DsrCo *pc = &d.co[d.pick];
