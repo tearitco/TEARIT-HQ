@@ -11,6 +11,7 @@ WRITE | mk.sh | N="anoisesrc=r=16000:a=0.002"; ffmpeg -v error -y -f lavfi -i "$
 RUN | sh | $T/mk.sh
 WRITE | hear.sh | #!/bin/sh\necho x >> $T/calls.txt\nif [ $(wc -l < $T/calls.txt) = 1 ]; then echo '[MUSIC] *exhale* Hey Emma \p can you hear me?'; else echo 'Emmanuel went home.'; fi\n
 WRITE | wake.pdl | WAKE \p emma \p emma\n
+WRITE | fixes.pdl | FIX \p went home \p went to the house\nFIX \p man \p wrong\n
 WRITE | watch.sh | # the word arrives as a path, as the renderer passes it\n$T/ear $T/run --file $T/two.wav --data $T/data --ui $T/ui.txt --wake $T/wake.pdl --hear $T/hear.sh & p=$!\nwhile kill -0 $p 2>/dev/null; do cat $T/ui.txt $T/chat.txt >> $T/seen.txt 2>/dev/null; sleep 0.1; done\nwait $p\n
 RUN | chmod | +x | $T/hear.sh
 RUN | sh | $T/watch.sh
@@ -18,7 +19,7 @@ EXPECT_EXIT | 0 | the-ear-ends-with-the-file
 RUN | grep | -c | . | $T/data/heard.txt
 EXPECT_OUT_IS | 2 | HAND-two-spoken-pieces-two-rows
 EXPECT_HAS | data/heard.txt | \pemma\pHey Emma   can you hear me? | HAND-the-name-is-found,-[MUSIC]-is-gone,-a-pipe-cannot-break-the-row
-EXPECT_HAS | data/heard.txt | \p-\pEmmanuel went home. | NEGATIVE-a-longer-word-is-not-the-name
+EXPECT_HAS | data/heard.txt | \p-\pEmmanuel went to the house. | HAND-a-misheard-phrase-is-put-right,-NEGATIVE-a-longer-word-is-not-the-name-nor-half-fixed
 EXPECT_HAS | seen.txt | vl_cls=vl-hear | HAND-the-light-showed-speech
 EXPECT_HAS | seen.txt | vl_cls=vl-on | HAND-the-light-showed-listening
 EXPECT_HAS | ui.txt | MICROPHONE OFF | HAND-the-light-ends-as-off
@@ -30,7 +31,7 @@ RUN | sh | -c | sleep 9 & echo $! > $T/data/playing.txt; $T/ear run --file $T/tw
 EXPECT_OUT_IS | 2 | NEGATIVE-while-a-house-voice-plays-nothing-is-heard
 RUN | sh | -c | $T/ear run --file $T/two.wav --data $T/data --ui $T/ui.txt --hear $T/hear.sh & sleep 1; $T/ear run --file $T/two.wav --data $T/data --ui $T/u2.txt --hear $T/hear.sh; r=$?; wait; exit $r
 EXPECT_EXIT | 4 | NEGATIVE-a-second-ear-is-refused
-EXPECT_HAS | chat.txt |    Emmanuel went home. | HAND-the-chat-history-shows-what-was-heard
+EXPECT_HAS | chat.txt |    Emmanuel went to the house. | HAND-the-chat-history-shows-what-was-heard
 CASE | names-and-pauses
 # HAND: a name alone, a pause, then the request: the request keeps the name. Two names in one sentence: the one said first wins, not the first row of wake.pdl.
 # the microphone button (JB 2026-12-30): off = nothing is heard or sent, the ear keeps running; the command toggles both ways

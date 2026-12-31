@@ -182,6 +182,23 @@ static int rows_append(const char *path, const char *row) {
     if (lk >= 0) close(lk);
     return rc;
 }
+/* mishearings put right before anyone reads the line: fixes.pdl beside wake.pdl (FIX | as heard | meant, whole words, any case). The heard original is kept. */
+static void fix_words(char *t, size_t cap) {
+    char p[PL + 32], l[200], was[1200]; snprintf(p, sizeof p, "%s", g_wake); char *sl = strrchr(p, '/'); snprintf(sl ? sl + 1 : p, 16, "fixes.pdl");
+    FILE *f = fopen(p, "r"); if (!f) return; snprintf(was, sizeof was, "%s", t);
+    while (fgets(l, sizeof l, f)) {
+        char from[64], to[64]; if (sscanf(l, "FIX | %63[^|\n] | %63[^|\n]", from, to) != 2) continue;
+        size_t n = strlen(from), m; while (n && from[n - 1] == ' ') from[--n] = 0; m = strlen(to); while (m && to[m - 1] == ' ') to[--m] = 0; if (!n || !m) continue;
+        for (char *q = t; (q = strcasestr(q, from)); ) {
+            if ((q != t && isalpha((unsigned char)q[-1])) || isalpha((unsigned char)q[n]) || strlen(t) - n + m >= cap) { q++; continue; }
+            memmove(q + m, q + n, strlen(q + n) + 1); memcpy(q, to, m); q += m;
+        }
+    }
+    fclose(f);
+    if (strcmp(was, t)) { char lp[PL + 32], old[PL + 36]; struct stat st; snprintf(lp, sizeof lp, "%s/ear/fixed.txt", g_data); snprintf(old, sizeof old, "%s.1", lp);
+        if (!stat(lp, &st) && st.st_size > 65536) rename(lp, old);
+        if ((f = fopen(lp, "a"))) { fprintf(f, "%ld|%s|%s\n", (long)time(NULL), was, t); fclose(f); } }
+}
 /* child: one piece of sound to one row */
 static void piece(const char *wav, int follow) {
     char cl[PL + 40], txt[PL + 40], sub[PL + 8], heard[PL + 16], tmp[PL + 24], t[1200] = "", who[40], last[2300] = "", row[1400]; int k = 0; FILE *f;
@@ -201,6 +218,7 @@ words:
     while (t[k] == ' ') k++;
     memmove(t, t + k, strlen(t + k) + 1); for (k = (int)strlen(t); k && t[k - 1] == ' ';) t[--k] = 0;
     if (k < 2) _exit(3);                                                                              /* 3 = a noise, no words: main() backs off */
+    fix_words(t, sizeof t);
     who_is(t, who, sizeof who); if (who[0] == '-' && follow) strcpy(who, "reply");
     snprintf(heard, sizeof heard, "%s/heard.txt", g_data);
     if ((f = fopen(heard, "r"))) { char l[2300]; while (fgets(l, sizeof l, f)) strcpy(last, l); fclose(f); }

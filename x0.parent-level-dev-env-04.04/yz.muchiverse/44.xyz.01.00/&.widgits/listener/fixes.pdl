@@ -1,0 +1,18 @@
+# fixes.pdl: words the transcriber often gets wrong, corrected as the line is heard (JB 2026-12-30: "fine tune for misheard voicing early"), before anyone reads it.
+# FIX | as heard (whole words, any case) | what was meant. Only spellings that are never ordinary talk. The original is kept in <data>/ear/fixed.txt. Read on every line: no rebuild.
+FIX | curse word | cursword
+FIX | cursed word | cursword
+FIX | curseword | cursword
+FIX | curse sword | cursword
+FIX | cursor word | cursword
+FIX | xlr | xor
+FIX | x l r | xor
+FIX | cue bot | cube bot
+FIX | q bot | cube bot
+FIX | hay low ez | halo ez
+FIX | hello ez | halo ez
+FIX | halo easy | halo ez
+FIX | grey beard | Greybeard
+FIX | gray beard | Greybeard
+FIX | life desk | LyfeDesk
+FIX | life just | LyfeDesk
