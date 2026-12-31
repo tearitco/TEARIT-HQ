@@ -4,6 +4,11 @@ description: Use BEFORE making any film, video or presentation in the house (the
 ---
 # Film success: what worked, and the standing rule
 
+## Standing rule (owner, 2026-12-31): record learnings in the entity folder
+After ANY film job (success or failure), record what was learned with the entity's own op, in the same session:
+`@.apps/org-chart/ops/+x/entity_save.+x <entity> "<learning>" [script files the entity made]` (run from `44.xyz.01.00`).
+It appends a dated line to `entities/<id>/learnings.md`, writes an `OWNER` row for each script file named (scripts an entity makes are owned by it), and versions the entity folder in its own gitlet repo (`entities/<id>/.gitlet`, author = the entity). Film scripts (scene rows, captions, render settings) are kept in the entity's `film-scripts/` folder, never only in `/tmp` or XO. Harness case `entity_save`.
+
 ## Standing rule (owner, 2026-12-31)
 After any success, save a **skill** and a **memory** the same day:
 1. The skill = how to do it again: commands, file paths, order, traps.

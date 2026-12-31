@@ -67,9 +67,24 @@ void add_command(char *filename) {
     fwrite(buffer, 1, length, blob_file);
     fclose(blob_file);
 
-    FILE *index_file = fopen(".gitlet/index", "a");
-    fprintf(index_file, "%s %s\n", filename, content_hash);
-    fclose(index_file);
+    /* one line per path: drop the older line for this path, then append.
+       (Before: every add appended, so the index grew with duplicates and
+       commit's fixed 4096-byte buffer overflowed.) */
+    FILE *old_index = fopen(".gitlet/index", "r");
+    FILE *new_index = fopen(".gitlet/index_temp", "w");
+    size_t flen = strlen(filename);
+    char iline[4096];
+    while (old_index && new_index && fgets(iline, sizeof(iline), old_index)) {
+        char *sp = strrchr(iline, ' ');
+        if (sp && (size_t)(sp - iline) == flen && strncmp(iline, filename, flen) == 0) continue;
+        fputs(iline, new_index);
+    }
+    if (old_index) fclose(old_index);
+    if (new_index) {
+        fprintf(new_index, "%s %s\n", filename, content_hash);
+        fclose(new_index);
+        rename(".gitlet/index_temp", ".gitlet/index");
+    }
 
     free(buffer);
 }
@@ -81,11 +96,14 @@ void commit_command(char *commit_message) {
         return;
     }
 
-    char line[256];
-    char tree_content[4096] = {0};
-    while (fgets(line, sizeof(line), index_file)) {
-        strcat(tree_content, line);
-    }
+    /* the tree is the whole index: read it at its real size (no fixed buffer) */
+    fseek(index_file, 0, SEEK_END);
+    long index_size = ftell(index_file);
+    fseek(index_file, 0, SEEK_SET);
+    char *tree_content = calloc((size_t)index_size + 1, 1);
+    if (!tree_content) { fclose(index_file); return; }
+    size_t got = fread(tree_content, 1, (size_t)index_size, index_file);
+    tree_content[got] = '\0';
     fclose(index_file);
 
     char tree_hash[9];
@@ -115,9 +133,16 @@ void commit_command(char *commit_message) {
         }
     }
 
-    char commit_content[4096];
+    /* GITLET_AUTHOR=<name> writes an "author" line (the entity account);
+       the commit body is sized to the message, not a fixed 4096 bytes */
+    char author_line[300] = "";
+    const char *author = getenv("GITLET_AUTHOR");
+    if (author && *author) snprintf(author_line, sizeof(author_line), "author %s\n", author);
+    size_t csz = strlen(commit_message) + sizeof(author_line) + 256;
+    char *commit_content = malloc(csz);
+    if (!commit_content) { free(tree_content); return; }
     time_t now = time(NULL);
-    sprintf(commit_content, "tree %s\nparent %s\nDate: %s\n%s\n", tree_hash, parent_hash, ctime(&now), commit_message);
+    snprintf(commit_content, csz, "tree %s\nparent %s\n%sDate: %s\n%s\n", tree_hash, parent_hash, author_line, ctime(&now), commit_message);
 
     char commit_hash[9];
     hash_contents(commit_content, strlen(commit_content), commit_hash);
@@ -126,6 +151,8 @@ void commit_command(char *commit_message) {
     FILE *commit_file = fopen(commit_path, "w");
     fwrite(commit_content, 1, strlen(commit_content), commit_file);
     fclose(commit_file);
+    free(commit_content);
+    free(tree_content);
 
     char head_ref[256];
     head_file = fopen(".gitlet/HEAD", "r");

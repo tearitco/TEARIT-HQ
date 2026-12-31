@@ -1,0 +1,84 @@
+# entity_save (2026-12-31, owner: agents record learnings in the entity folders; scripts an entity makes are OWNED by it; each entity folder is its own gitlet repo, author = the entity). Op: @.apps/org-chart/ops/entity_save.c, gitlet: #.ref/gitlet.c]j0009. Built here in $T, judged on scratch copies only (never the live entities folder).
+RESULTS | ../results/entity_save.txt
+
+
+
+
+CASE    | setup
+SCRATCH |
+ENV | LC_ALL | C
+ENV | ENTITIES_DIR | $T/ents
+ENV | GITLET_BIN | $T/gitlet
+RUN | gcc | -std=gnu99 | -O2 | -w | -o | $T/gitlet | $HOUSE/../../#.ref/gitlet.c]j0009/gitlet.c
+EXPECT_EXIT | 0 | gitlet-builds-from-source
+RUN | gcc | -std=gnu11 | -O2 | -Wall | -o | $T/entity_save | $HOUSE/@.apps/org-chart/ops/entity_save.c
+EXPECT_EXIT | 0 | entity-save-builds
+MKDIR | ents/chaewon/files
+MKDIR | ents/clown
+WRITE | ents/chaewon/README.md | # chaewon\n
+WRITE | ents/chaewon/inventory.pdl | ITEM \p readme \p doc \p 1 \p README.md\n
+WRITE | ents/chaewon/files/cut.c | int main(void) { return 0; }\n
+WRITE | ents/chaewon/files/clip.mp3 | not really audio\n
+WRITE | ents/clown/README.md | # clown (sibling, must stay untouched)\n
+
+CASE    | first-save-records-and-owns
+RUN | $T/entity_save | chaewon | first learning: keep scripts beside the film | files/cut.c
+EXPECT_EXIT | 0 | first-save-exits-0
+EXPECT_OUT | RECORDED chaewon learnings=1 owners=1 | first-save-reports-one-owner-row
+EXPECT_HAS | ents/chaewon/learnings.md | first learning: keep scripts beside the film | the-learning-is-appended
+EXPECT_HAS | ents/chaewon/learnings.md | # chaewon: learnings | the-header-is-written-once
+EXPECT_HAS | ents/chaewon/inventory.pdl | OWNER \p files/cut.c \p chaewon | the-script-has-an-OWNER-row
+EXPECT_HAS | ents/chaewon/inventory.pdl | ITEM \p readme \p doc | the-old-item-row-is-kept
+EXPECT_EXIT | 0 | the-first-save-is-not-refused
+
+CASE    | the-gitlet-repo-is-made-with-the-entity-as-author
+RUN | ls | -a | ents/chaewon/.gitlet
+EXPECT_OUT | HEAD | the-entity-folder-has-its-own-gitlet-repo
+RUN | grep | -rl | author chaewon | ents/chaewon/.gitlet/objects
+EXPECT_OUT | objects/ | the-commit-carries-author-chaewon
+RUN | grep | -rl | files/cut.c | ents/chaewon/.gitlet/objects
+EXPECT_EXIT | 0 | the-script-is-in-the-repo-objects
+RUN | grep | -c | clip.mp3 | ents/chaewon/.gitlet/index
+EXPECT_OUT | 0 | media-is-never-added
+
+CASE    | second-save-appends-and-does-not-duplicate-owner
+RUN | $T/entity_save | chaewon | second learning: the old line stays | files/cut.c
+EXPECT_EXIT | 0 | second-save-exits-0
+EXPECT_OUT | RECORDED chaewon learnings=1 owners=0 | the-owner-row-is-not-written-twice
+RUN | grep | -c | first learning | ents/chaewon/learnings.md
+EXPECT_OUT | 1 | the-first-line-is-never-edited
+RUN | grep | -c | OWNER | ents/chaewon/inventory.pdl
+EXPECT_OUT | 1 | one-OWNER-row-for-one-file
+EXPECT_HAS | ents/chaewon/learnings.md | second learning: the old line stays | the-second-line-is-appended
+
+CASE    | media-and-spaced-names-are-skipped-not-added
+RUN | $T/entity_save | chaewon | third learning with a skipped file
+EXPECT_EXIT | 0 | third-save-exits-0
+EXPECT_OUT | SKIPPED files/clip.mp3 | the-mp3-is-skipped
+RUN | $T/entity_save | chaewon | fourth learning | files/cut.c
+EXPECT_EXIT | 0 | fourth-save-exits-0
+
+CASE    | refusals-write-nothing
+RUN | $T/entity_save | ../clown | escape-attempt
+EXPECT_EXIT | 1 | a-bad-entity-name-is-refused
+RUN | $T/entity_save | chaewon | escape-by-path | ../clown/README.md
+EXPECT_EXIT | 1 | a-file-outside-the-entity-folder-is-refused
+RUN | $T/entity_save | chaewon | missing-owned-file | files/missing.c
+EXPECT_EXIT | 1 | a-missing-owned-file-is-refused
+RUN | $T/entity_save | nobody | no-such-entity
+EXPECT_EXIT | 1 | an-unknown-entity-is-refused
+RUN | $T/entity_save | chaewon
+EXPECT_EXIT | 2 | no-message-is-a-usage-error
+RUN | grep | -c | escape-attempt | ents/chaewon/learnings.md
+EXPECT_EXIT | 1 | the-refused-learnings-are-not-written
+RUN | grep | -c | escape-by-path | ents/chaewon/learnings.md
+EXPECT_EXIT | 1 | the-refused-escape-is-not-written
+EXPECT_HAS | ents/clown/README.md | # clown (sibling, must stay untouched) | the-sibling-entity-is-untouched
+
+CASE    | the-clown-folder-gets-its-own-repo-on-first-save
+RUN | $T/entity_save | clown | first clown learning
+EXPECT_EXIT | 0 | clown-first-save-exits-0
+RUN | ls | -a | ents/clown
+EXPECT_OUT | .gitlet | clown-has-its-own-repo
+RUN | grep | -rl | author clown | ents/clown/.gitlet/objects
+EXPECT_OUT | objects/ | the-clown-commit-carries-author-clown

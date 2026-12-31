@@ -1,0 +1,2 @@
+# ITEM | id | kind (doc, item, gear, food) | qty | path from this folder (docs)
+ITEM | showdown | doc | 1 | film-scripts/showdown

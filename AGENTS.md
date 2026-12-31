@@ -54,6 +54,10 @@ Below the table the rules are in the order they were learned, not the order you 
 
 **End of session checklist:** say which parts a free worker wrote (commit message) or why none could; commit only your paths (see below); put anything you learned that the next agent would otherwise re-learn into the ONE doc a row above points to (not a new file); add a row to that doc's index if you did add a file; if you changed what a human must SEE, update the compendium entry.
 
+## Record learnings in the entity folders (REQUIRED, since 2026-12-31)
+
+After any job, record what you learned with `@.apps/org-chart/ops/+x/entity_save.+x <entity> "<message>" [files it made]` (run from `44.xyz.01.00`). Scripts an entity made are OWNED by it (pass them as files); each entity folder is its own gitlet repo (the entity is the author). Harness case `entity_save`.
+
 ## Commit discipline (REQUIRED, unprompted)
 
 - Never end a work block with uncommitted code. Uncommitted work is
