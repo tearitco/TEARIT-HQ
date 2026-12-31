@@ -6,7 +6,7 @@ Linux. `<house>` is the folder that holds `@.apps` and `xyzfs`. The listener its
 
     cd <house>
     mkdir -p @.apps/cursword/ops/+x '&.widgits/listener/ops/+x'
-    gcc -std=gnu11 -O2 -o @.apps/cursword/ops/+x/cursword_op.+x @.apps/cursword/ops/cursword_op.c
+    gcc -std=gnu11 -O2 -o @.apps/cursword/ops/+x/cursword_op.+x @.apps/cursword/ops/cursword_op.c -lm
     gcc -std=gnu11 -O2 -o '&.widgits/listener/ops/+x/voice_say.+x' '&.widgits/listener/ops/voice_say.c'
     gcc -std=c11 -O2 -w -o '&.widgits/events-hq/ops/+x/khtpm_events_hq_manager.+x' '&.widgits/events-hq/ops/khtpm_events_hq_manager.c'
 
@@ -48,3 +48,7 @@ The `haiku` brain needs `claude` signed in, at `~/.local/bin/claude` or `/usr/lo
 ## A Cursword that already exists on the desk
 
 His menu rows did not change in this round.
+
+## Every line, for learning
+
+Call the block above for **every** chat line, not only ones that name him: `hear` hands the line to the `heard` page first (also when he is busy, then exits 3), and only then decides whether to answer.

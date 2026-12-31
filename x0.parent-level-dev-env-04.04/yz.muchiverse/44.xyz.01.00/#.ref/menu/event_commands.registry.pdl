@@ -1142,6 +1142,12 @@ COMMAND cursword_op
   TEMPLATE exec "$D/@.apps/cursword/ops/+x/cursword_op.+x" row '{from}' '{heard}' '{to}' '{action}'
 END
 
+# cursword_take = take the chat line in (events/heard of Cursword). A PAL line, so no shell wrapper is written.
+COMMAND cursword_take
+  LABEL Cursword: Take line
+  PAL exec ../../../../../ops/+x/cursword_op.+x take
+END
+
 COMMAND pet_verb
   LABEL Pet: do verb
   FIELD1 Verb (give feed sleep wash play touch chat teach praise scold self_care grant):

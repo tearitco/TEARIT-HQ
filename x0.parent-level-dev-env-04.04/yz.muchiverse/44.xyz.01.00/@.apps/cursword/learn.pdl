@@ -1,0 +1,40 @@
+# learn.pdl - what Cursword learns with. Edit and save; nothing to rebuild.
+# Learning only picks which sentence he SAYS. It never touches commands.pdl, so it can never widen what he may run.
+# LEARN off = no chat line is kept and replies rotate as before. The rows are in <data>/cursword/learn/ (mode 0600): they hold what was said near him.
+LEARN | on
+# LEAD = the channel that answers; the others shadow it and are scored on the same rewards
+LEAD | nb
+# CHANNEL | id | kind | setting | harness case       kinds: nb, rep, hai (hai-cli's counter formula, not hai itself), lstm, cmd
+# A new slot is one row. kind cmd runs <setting> (a program, path from the house) as: prog <learn folder> <n> <reply>x n <word>...
+# and reads lines "index score" from it. Do not delete a channel for being slow to show results.
+CHANNEL | nb   | nb   | 1 | cursword_learn
+CHANNEL | rep  | rep  | - | cursword_learn
+CHANNEL | hai  | hai  | - | cursword_learn
+CHANNEL | lstm | lstm | - | cursword_lstm
+# CHOICE | reply        more things he can say, beside the REPLY rows of cursword.pdl
+CHOICE | Hello.
+CHOICE | Good night.
+CHOICE | You are welcome.
+# SEED | reply | words    a starting hint for naive Bayes
+SEED | Hello. | hello hi morning
+SEED | Good night. | night bye goodbye
+SEED | You are welcome. | thanks thank
+# WORD | what | phrase   the sentence must be ONLY this plus his name ("good cursword")
+WORD | reward_good | good
+WORD | reward_good | yes good
+WORD | reward_bad | no
+WORD | reward_bad | bad
+WORD | why | why
+WORD | why | why that
+WORD | scores | scores
+# CAP = bytes of the live rows file; at the cap it is archived (rows.000001.txt, ...), never trimmed
+CAP | rows | 262144
+# REWARD_WAIT = seconds a reply can still be rewarded
+LIMIT | reward | 600
+LIMIT | cmd | 2
+# SAYS | what he says
+SAYS | thanks_good | Good. {} is up.
+SAYS | thanks_bad  | All right. {} is down.
+SAYS | nothing     | I have nothing to grade.
+SAYS | why         | I said {}. {}
+SAYS | no_why      | I have not picked anything yet.

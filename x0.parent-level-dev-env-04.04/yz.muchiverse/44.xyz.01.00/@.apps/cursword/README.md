@@ -48,7 +48,23 @@ A sentence that only mentions "curse word" further on gets a fixed reply. To loo
 a follow-up without it could as well be the television. To allow it, add on the listening page:
 `listening | unnamed | thinking | answer`.
 
-Hai cannot learn from him: its ledger is thrown away after each sentence, so that speech is not kept.
+The `hai` brain cannot learn from him: its ledger is thrown away after each sentence.
+
+## Learning (brain `events`)
+
+He takes in every chat line (`events/heard`), picks which of his sentences to say, and learns from `good cursword` / `no cursword`. `cursword why` says the numbers behind the last pick.
+Learning changes what he says, never what he may run: `commands.pdl` is not touched.
+
+**It keeps what was said near him** in `<data>/cursword/learn/rows.txt` (mode 0600, archived to `rows.NNNNNN.txt` at the `CAP`, never trimmed), visitors and television included. `LEARN | off` in `learn.pdl` stops it.
+
+| File | What |
+|---|---|
+| `learn.pdl` | on/off, the lead channel, the channels (one row each), extra replies, seed words, reward words, caps |
+| `brain.pdl` | the grand brain rows (reward, why, scores), tried before the active table |
+| `tables/direct.pdl` | a second FSM table; `cursword_op use-table direct`, back with `use-table called` |
+| `ops/cursword_learn.c`, `ops/cursword_lstm.c` | the channels: naive Bayes, repetition, hai-cli's counter formula, a small LSTM |
+
+Typed: `cursword_op good | no | why | scores | weights | replay`. Naive Bayes (`nb`) answers; the others shadow it and are scored on the same rewards. Harness cases `cursword_learn`, `cursword_lstm`.
 
 ## Voice
 

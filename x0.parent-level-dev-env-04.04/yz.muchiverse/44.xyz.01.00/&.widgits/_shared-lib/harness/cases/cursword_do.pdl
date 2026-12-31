@@ -20,6 +20,8 @@ MKDIR   | &.widgits/concept-bank/data/words
 COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
 COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
 COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/ops/cursword_learn.c | @.apps/cursword/ops/cursword_learn.c
+COPY    | @.apps/cursword/ops/cursword_lstm.c | @.apps/cursword/ops/cursword_lstm.c
 COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
 COPY    | @.apps/cursword/commands.pdl | @.apps/cursword/commands.pdl
 COPYDIR | @.apps/cursword/events | @.apps/cursword/events
@@ -35,7 +37,7 @@ COPY    | &.widgits/_shared-lib/harness/cases/nand_latch.pdl | &.widgits/_shared
 COPY    | &.widgits/_shared-lib/harness/bank/nand_latch.behavior.pdl | &.widgits/_shared-lib/harness/bank/nand_latch.behavior.pdl
 COPY    | @.apps/nand-logic/ops/nand_sim.c | @.apps/nand-logic/ops/nand_sim.c
 COPY    | @.apps/nand-logic/ops/tape_to_netlist.c | @.apps/nand-logic/ops/tape_to_netlist.c
-RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c | -lm
 EXPECT_EXIT | 0 | builds-strict
 RUN     | gcc | -std=gnu11 | -O2 | -w | -I/usr/include/freetype2 | -I/usr/local/include/freetype2 | -o | @.apps/halo-ez/ops/+x/halo_ez.+x | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -L/usr/local/lib | -lfreetype | -lm
 EXPECT_EXIT | 0 | halo-ez-builds

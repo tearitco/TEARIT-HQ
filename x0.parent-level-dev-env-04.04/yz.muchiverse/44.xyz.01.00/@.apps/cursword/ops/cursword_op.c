@@ -2,6 +2,9 @@
  *   cursword_op hear              a sentence is waiting in <data>/cursword/heard: run the page of the current state (and of THROUGH states after it)
  *   cursword_op spoken            the listener finished playing the reply: the same, with the input "spoken"
  *   cursword_op confirm <id>      typed at a terminal: run the row of commands.pdl that a spoken line asked for and may not run by itself
+ *   cursword_op take                  only events/heard calls this: keep the chat line (see cursword_learn.c)
+ *   cursword_op good|no|why|scores|weights|replay     reward the last reply; show what is behind it; every channel; every weight
+ *   cursword_op use-table <name>      switch the FSM table (called = the event pages, else tables/<name>.pdl)
  *   cursword_op row <from> <heard> <to> <do>   ONE transition row; only the event pages call this. The first row of a page that holds wins.
  *   cursword_op use events|hai|haiku           switch the brain by hand
  *   cursword_op which | state | table          which brain; the current state; every row as FROM | heard | TO | action
@@ -9,7 +12,7 @@
  * out: <data>/cursword/say = what to speak, absent = silence. <data>/cursword/ledger.txt is append-only; state and brain are DERIVED from it:
  *      epoch|state|from|to|heard-column|action   epoch|brain|name   epoch|called|name|reply (a fixed reply)   epoch|model|name|chars-or-fail
  *      epoch|command|row id|how it ended     (never the words that were heard)
- * What was heard is never kept: the file is removed when read, the working copy (turn) is removed when the call ends, a model's reply is not logged.
+ * The files above never hold the words. With LEARN on (learn.pdl) every chat line IS kept, in <data>/cursword/learn/ (0600, archived at a cap, never trimmed).
  * Brains: events = the REPLY rows. hai = `hai_chat turn <data> <ledger> <sentence>` of the hai package, with a throwaway ledger.
  *         haiku = the claude CLI, model haiku, no tools, safe mode, in a fresh /tmp folder; we give it the ROLE row and the sentence on stdin. THE CLI ADDS ITS OWN: account email,
  *                 date, OS, that folder. No flag tried removes them, so a reply with an email address or a home path in it is not spoken.
@@ -81,12 +84,15 @@ static void derive(char *state, size_t sn, char *brain, size_t bn) {
 }
 static void say(const char *text) { FILE *f = fopen(SAY, "w"); if (!f) { perror(SAY); exit(2); } fputs(text, f); fclose(f); printf("%s\n", text); }
 static void says(const char *key) { char t[400]; if (value("SAYS", key, t, sizeof t)) say(t); }
+static const char *learn_pick(const char *sentence, long turn);
+static const char *SENTENCE = "";
 static void fixed_reply(const char *name) {
     static char reply[64][200]; char a[200]; int nr = 0; long calls = 0; char l[1024];
     FILE *f = rows(); while (nr < 64 && next_row(f, "REPLY", a, sizeof a, NULL, 0)) strcpy(reply[nr++], a); fclose(f);
     if (!nr) return;
     if ((f = fopen(LED, "r"))) { while (fgets(l, sizeof l, f)) { char *bar = strchr(l, '|'); if (bar && !strncmp(bar, "|called|", 8)) calls++; }   /* the reply rows, not the state rows that name the state "called" */ fclose(f); }
-    const char *r = reply[calls % nr]; ledger("called|%s|%s", name, r, "", ""); say(r);
+    const char *r = learn_pick(SENTENCE, calls); if (!r) r = reply[calls % nr];
+    ledger("called|%s|%s", name, r, "", ""); say(r);
 }
 
 /* ---- the models ------------------------------------------------------------------------------------------------ */
@@ -401,6 +407,8 @@ static int confirm(const char *id) {
     remove(p); remove(SAY); execute(&c); return 0;
 }
 
+#include "cursword_learn.c"
+
 /* ---- the input and its facts ---------------------------------------------------------------------------------- */
 /* facts of a sentence: named|unnamed, bare|more, first, use_events|use_hai|use_haiku|which */
 static void facts(const char *raw, char *out, size_t cap, char *name, size_t nn) {
@@ -424,6 +432,7 @@ static void facts(const char *raw, char *out, size_t cap, char *name, size_t nn)
     f = rows();
     while (next_row(f, "PHRASE", a, sizeof a, b, sizeof b)) { words(b, want, sizeof want); if (!strcmp(rest, want)) { strncat(out, a, cap - strlen(out) - 2); strcat(out, " "); break; } }
     fclose(f);
+    for (int i = 0; name[0] && lrows("WORD", a, sizeof a, i, b, sizeof b); i++) { words(b, want, sizeof want); if (!strcmp(rest, want)) { strncat(out, a, cap - strlen(out) - 2); strcat(out, " "); break; } }
 }
 /* does every word of the heard column hold? */
 static int holds(const char *column, const char *have) {
@@ -446,6 +455,12 @@ static void row(const char *from, const char *heard, const char *to, const char 
     ledger("state|%s|%s|%s|%s", from, to, heard, act);
     FILE *f = fopen(FIRED, "w"); if (f) { fprintf(f, "%s\n", to); fclose(f); }
     if (!name[0]) snprintf(name, sizeof name, "-");
+    SENTENCE = sentence;
+    if (learning() && (!strcmp(act, "which") || !strcmp(act, "do") || !strncmp(act, "brain_", 6) || !strcmp(act, "scores") || (!strcmp(act, "answer") && strcmp(brain, "events")))) row_add("N\t%ld", (long)time(NULL));
+    if (!strcmp(act, "reward_good")) { reward(1); return; }
+    if (!strcmp(act, "reward_bad")) { reward(-1); return; }
+    if (!strcmp(act, "why")) { why(0); return; }
+    if (!strcmp(act, "scores")) { scores(1); return; }
     if (!strcmp(act, "greet")) fixed_reply(name);
     else if (!strcmp(act, "answer")) { if (strcmp(brain, "events")) ask_model(brain, sentence); else fixed_reply(name); }
     else if (!strcmp(act, "which")) says(brain);
@@ -456,19 +471,56 @@ static void row(const char *from, const char *heard, const char *to, const char 
         else { ledger("brain|%s", b, "", "", ""); says(b); }
     }
 }
+/* ---- tables and the heard page --------------------------------------------------------------------------------- */
+/* the active FSM table: the last `table|name` ledger row. called = the event pages; any other name = tables/<name>.pdl */
+static void active_table(char *o, size_t n) {
+    char l[1024], f1[32], f2[32]; long t; snprintf(o, n, "called"); FILE *f = fopen(LED, "r"); if (!f) return;
+    while (fgets(l, sizeof l, f)) if (sscanf(l, "%ld|%31[^|\n]|%31[^|\n]", &t, f1, f2) == 3 && !strcmp(f1, "table")) snprintf(o, n, "%s", f2);
+    fclose(f);
+}
+/* every `ROW | from | heard | to | action` of a table file; run = try them (the first that holds wins), else print them */
+static void table_file(const char *path, const char *state, int run) {
+    FILE *f = fopen(path, "r"); if (!f) return; char l[1024];
+    while (fgets(l, sizeof l, f)) {
+        char *col[5], *s = l; int k = 0; if (strncmp(l, "ROW", 3)) continue;
+        while (k < 5) { col[k++] = s; char *bar = strchr(s, '|'); if (!bar) break; *bar = 0; s = bar + 1; }
+        if (k < 5) continue;
+        for (int i = 1; i < 5; i++) col[i] = trim(col[i]);
+        if (!run) printf("%s | %s | %s | %s\n", col[1], col[2], col[3], col[4]);
+        else row(strcmp(col[1], "any") ? col[1] : state, col[2], col[3], col[4]);
+    }
+    fclose(f);
+}
+static void play(const char *pkg_name, const char *trigger) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        char script[P], pkg[P]; snprintf(script, sizeof script, "%s/&.widgits/events-hq/ops/play_event.sh", HOUSE); snprintf(pkg, sizeof pkg, "%s/events/%s", APP, pkg_name);
+        int z = open("/dev/null", O_WRONLY); if (z >= 0) { dup2(z, 1); dup2(z, 2); }
+        execlp("bash", "bash", script, pkg, HOUSE, trigger, (char *)NULL); _exit(127);
+    }
+    if (pid > 0) waitpid(pid, NULL, 0);
+}
+/* every chat line goes to the heard page (events/heard), whose command is `cursword_op take`; busy or not */
+static void heard_page(const char *raw) {
+    if (!learning()) return;
+    int lk = lock_file("inlock"); char p[P]; snprintf(p, sizeof p, "%s/line", LDIR);
+    int fd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd >= 0) { if (write(fd, raw, strlen(raw)) < 0) perror(p); close(fd); }
+    play("heard", "heard");
+    if (!access(p, F_OK)) { fprintf(stderr, "cursword_op: the heard page did not take the line\n"); remove(p); }
+    if (lk >= 0) close(lk);
+}
 /* one input through the pages: the page of the current state, then on while the row lands in a THROUGH state */
 static void drive(const char *fx, const char *name, const char *sentence) {
     char state[32], brain[32], to[32], a[64];
     FILE *f = fopen(TURN, "w"); if (!f) { perror(TURN); exit(2); } fprintf(f, "%s\n%s\n%s", fx, name, sentence); fclose(f);
     for (int step = 0; step < 6; step++) {
         derive(state, sizeof state, brain, sizeof brain); remove(FIRED);
-        pid_t pid = fork();
-        if (pid == 0) {
-            char play[P], pkg[P]; snprintf(play, sizeof play, "%s/&.widgits/events-hq/ops/play_event.sh", HOUSE); snprintf(pkg, sizeof pkg, "%s/events/called", APP);
-            int z = open("/dev/null", O_WRONLY); if (z >= 0) { dup2(z, 1); dup2(z, 2); }
-            execlp("bash", "bash", play, pkg, HOUSE, state, (char *)NULL); _exit(127);
+        char tb[32], path[P]; active_table(tb, sizeof tb);
+        if (!step && sentence[0]) { snprintf(path, sizeof path, "%s/brain.pdl", APP); table_file(path, state, 1); }   /* the grand brain's rows first */
+        if (access(FIRED, F_OK)) {
+            if (strcmp(tb, "called")) { snprintf(path, sizeof path, "%s/tables/%s.pdl", APP, tb); table_file(path, state, 1); }
+            else play("called", state);
         }
-        int st; if (pid < 0 || waitpid(pid, &st, 0) < 0) break;
         if (!(f = fopen(FIRED, "r"))) break;                              /* no row held: stay */
         to[0] = 0; if (fgets(to, sizeof to, f)) to[strcspn(to, "\n")] = 0; fclose(f);
         FILE *r = rows(); int through = 0; while (!through && next_row(r, "THROUGH", a, sizeof a, NULL, 0)) through = !strcmp(a, to); fclose(r);
@@ -478,7 +530,9 @@ static void drive(const char *fx, const char *name, const char *sentence) {
 }
 /* every row of the pages, as a person reads them */
 static void table(void) {
-    printf("FROM | heard | TO | action\n");
+    char tb[32], path[P]; active_table(tb, sizeof tb); printf("table %s\nFROM | heard | TO | action\n", tb);
+    snprintf(path, sizeof path, "%s/brain.pdl", APP); table_file(path, "", 0);
+    if (strcmp(tb, "called")) { snprintf(path, sizeof path, "%s/tables/%s.pdl", APP, tb); table_file(path, "", 0); return; }
     for (int pg = 1; pg <= 16; pg++) {
         char p[P], l[1024]; snprintf(p, sizeof p, "%s/events/called/event_pkg/pages/page_%d/event.ir.pdl", APP, pg); FILE *f = fopen(p, "r"); if (!f) continue;
         while (fgets(l, sizeof l, f)) {
@@ -504,15 +558,27 @@ int main(int argc, char **argv) {
     snprintf(DIR_, sizeof DIR_, "%s/cursword", data); mkdir(data, 0700); mkdir(DIR_, 0700);
     snprintf(SAY, sizeof SAY, "%s/say", DIR_); snprintf(LED, sizeof LED, "%s/ledger.txt", DIR_);
     snprintf(TURN, sizeof TURN, "%s/turn", DIR_); snprintf(FIRED, sizeof FIRED, "%s/fired", DIR_);
+    snprintf(LDIR, sizeof LDIR, "%s/learn", DIR_); mkdir(LDIR, 0700);
 
     char state[32], brain[32];
     if (!strcmp(v, "row")) { if (argc != 6) return 2; row(argv[2], argv[3], argv[4], argv[5]); return 0; }   /* under the lock of the hear that runs the page */
     if (!strcmp(v, "table")) { table(); return 0; }
     if (!strcmp(v, "state")) { derive(state, sizeof state, brain, sizeof brain); printf("%s\n", state); return 0; }
+    if (!strcmp(v, "take")) {                                             /* only the heard page calls this */
+        char p[P]; static char line[HEARD]; snprintf(p, sizeof p, "%s/line", LDIR); FILE *f = fopen(p, "r"); if (!f) return 0;
+        size_t n = fread(line, 1, sizeof line - 1, f); line[n] = 0; fclose(f); remove(p); take_line(line); return 0;
+    }
 
     char lk[1100], in[1100]; snprintf(lk, sizeof lk, "%s/lock", DIR_); snprintf(in, sizeof in, "%s/heard", DIR_);
+    static char raw[HEARD];
+    if (!strcmp(v, "hear")) {                                              /* taken in first: a busy Cursword still learns the line */
+        FILE *f = fopen(in, "r"); if (!f) { remove(SAY); return 0; }
+        size_t got = fread(raw, 1, sizeof raw - 1, f); raw[got] = 0; fclose(f); remove(in);
+        for (size_t i = 0; i < got; i++) if ((unsigned char)raw[i] < 32) raw[i] = ' ';
+        heard_page(raw);
+    }
     int lfd = open(lk, O_CREAT | O_RDWR | O_CLOEXEC, 0600); if (lfd < 0) return 2;
-    if (flock(lfd, LOCK_EX | (strcmp(v, "hear") ? 0 : LOCK_NB))) { remove(in); return 3; }   /* a sentence heard while he is busy is dropped */
+    if (flock(lfd, LOCK_EX | (strcmp(v, "hear") ? 0 : LOCK_NB))) return 3;   /* a sentence heard while he is busy is not answered */
 
     if (!strcmp(v, "which")) { remove(SAY); derive(state, sizeof state, brain, sizeof brain); says(brain); return 0; }
     if (!strcmp(v, "use")) {
@@ -521,14 +587,24 @@ int main(int argc, char **argv) {
         if (strcmp(argv[2], "events") && !model_bin(argv[2], bin, sizeof bin)) { snprintf(key, sizeof key, "missing_%s", argv[2]); says(key); return 2; }
         ledger("brain|%s", argv[2], "", "", ""); says(argv[2]); return 0;
     }
+    if (!strcmp(v, "good") || !strcmp(v, "no")) { remove(SAY); reward(v[0] == 'g' ? 1 : -1); return 0; }
+    if (!strcmp(v, "why")) { remove(SAY); why(1); return 0; }
+    if (!strcmp(v, "scores")) { scores(0); return 0; }
+    if (!strcmp(v, "bench")) return argc == 4 ? bench(argv[2], argv[3]) : 2;
+    if (!strcmp(v, "weights")) { weights(); return 0; }
+    if (!strcmp(v, "replay")) { char p[P]; snprintf(p, sizeof p, "%s/lstm.w", LDIR); remove(p); weights(); return 0; }   /* drop the one cache, compute all again */
+    if (!strcmp(v, "use-table")) {
+        char p[P]; if (argc != 3 || !plain_name(argv[2])) return 2;
+        snprintf(p, sizeof p, "%s/tables/%s.pdl", APP, argv[2]);
+        if (strcmp(argv[2], "called") && access(p, R_OK)) { fprintf(stderr, "cursword_op: no %s\n", p); return 2; }
+        ledger("table|%s", argv[2], "", "", ""); ledger("state|%s|%s|%s|%s", "any", "idle", "table", "-"); return 0;
+    }
     if (!strcmp(v, "confirm")) return argc == 3 ? confirm(argv[2]) : 2;
     if (!strcmp(v, "spoken")) { remove(SAY); drive(" anything spoken ", "", ""); return 0; }
     if (strcmp(v, "hear")) return 2;
     remove(SAY);                                                          /* never leave an old reply to be spoken twice */
-    static char raw[HEARD], fx[256], name[200];
-    FILE *f = fopen(in, "r"); if (!f) return 0;
-    size_t got = fread(raw, 1, sizeof raw - 1, f); raw[got] = 0; fclose(f); remove(in);
-    for (size_t i = 0; i < got; i++) if ((unsigned char)raw[i] < 32) raw[i] = ' ';
+    static char fx[256], name[200];
+    if (!raw[0]) return 0;
     facts(raw, fx, sizeof fx, name, sizeof name);
     drive(fx, name, raw);
     return 0;

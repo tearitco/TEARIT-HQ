@@ -1,0 +1,42 @@
+# cursword_lstm: the small LSTM against naive Bayes (and the others) on one fixed made-up chat: 24 lines learned, 8 unseen. The case proves it runs,
+# trains, is bounded and repeatable; the printed scores are the finding. It does NOT require the LSTM to win.
+RESULTS | ../results/cursword_lstm.txt
+CASE    | cursword_lstm
+SCRATCH |
+MKDIR   | xyzfs
+MKDIR   | data/cursword
+MKDIR   | d2/cursword/learn
+MKDIR   | @.apps/cursword/ops/+x
+MKDIR   | 101.mutaclsym_t/system
+MKDIR   | stub
+COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
+COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
+COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/ops/cursword_learn.c | @.apps/cursword/ops/cursword_learn.c
+COPY    | @.apps/cursword/ops/cursword_lstm.c | @.apps/cursword/ops/cursword_lstm.c
+COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
+COPY    | @.apps/cursword/commands.pdl | @.apps/cursword/commands.pdl
+COPY    | @.apps/cursword/learn.pdl | @.apps/cursword/learn.pdl
+COPY    | @.apps/cursword/brain.pdl | @.apps/cursword/brain.pdl
+COPYDIR | @.apps/cursword/events | @.apps/cursword/events
+COPYDIR | @.apps/cursword/tables | @.apps/cursword/tables
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+ENV     | AVANTASY_DATA | $T/data
+WRITE   | train.tsv | Hello.\thello there\nGood night.\tgood night sword\nYou are welcome.\tthank you sword\nYes?\tare you there\nHello.\thi friend\nGood night.\ti am off to bed\nYou are welcome.\tthanks a lot\nYes?\tcan you hear me\nHello.\tgood morning sword\nGood night.\tbye for now\nYou are welcome.\tthat was kind thank you\nYes?\tone question\nHello.\tmorning all\nGood night.\ttime to sleep\nYou are welcome.\tcheers for that\nYes?\they are you awake\nHello.\they i am back\nGood night.\tsee you tomorrow\nYou are welcome.\tmany thanks friend\nYes?\tlisten a moment\nHello.\thello again sword\nGood night.\tnight all\nYou are welcome.\tyou helped me thanks\nYes?\tare you busy\n
+WRITE   | test.tsv | Hello.\thello friend\nHello.\tgood morning all\nGood night.\toff to sleep now\nGood night.\tgood night all\nYou are welcome.\tthank you friend\nYou are welcome.\tthanks sword\nYes?\tare you awake\nYes?\tcan you listen\n
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | bench | train.tsv | test.tsv
+CAPTURE | one
+EXPECT_EXIT | 0 | bench-runs
+EXPECT_OUT | trained on 24 lines | all-lines-learned
+EXPECT_OUT | of 8 | scored-on-unseen-lines
+EXPECT_OUT | lstm \p right | lstm-scored
+EXPECT_NOFILE | data/cursword/learn/rows.txt | bench-writes-no-row
+RUN     | rm | data/cursword/learn/lstm.w
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | bench | train.tsv | test.tsv
+CAPTURE | two
+EXPECT_OUT | lstm \p right | second-run
+RUN     | stat | -c | %s | data/cursword/learn/lstm.w
+CAPTURE | size
+EXPECT_LE | $size | 20000 | weights-file-is-small
+CLEAN   |

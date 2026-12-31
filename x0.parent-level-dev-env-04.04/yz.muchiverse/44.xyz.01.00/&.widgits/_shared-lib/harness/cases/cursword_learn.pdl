@@ -1,0 +1,170 @@
+# cursword_learn: a fixed made-up chat. Cursword takes every line in, picks a reply, is rewarded, and the choice and weight change; replaying the rows gives
+# the same weights; "why" shows them. Also: the archive cap, the allow list fence, a new channel slot by data alone, the other FSM table, LEARN off.
+RESULTS | ../results/cursword_learn.txt
+CASE    | cursword_learn
+SCRATCH |
+MKDIR   | xyzfs
+MKDIR   | data/cursword
+MKDIR   | d2/cursword/learn
+MKDIR   | @.apps/cursword/ops/+x
+MKDIR   | 101.mutaclsym_t/system
+MKDIR   | stub
+COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
+COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
+COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/ops/cursword_learn.c | @.apps/cursword/ops/cursword_learn.c
+COPY    | @.apps/cursword/ops/cursword_lstm.c | @.apps/cursword/ops/cursword_lstm.c
+COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
+COPY    | @.apps/cursword/commands.pdl | @.apps/cursword/commands.pdl
+COPY    | @.apps/cursword/learn.pdl | @.apps/cursword/learn.pdl
+COPY    | @.apps/cursword/brain.pdl | @.apps/cursword/brain.pdl
+COPYDIR | @.apps/cursword/events | @.apps/cursword/events
+COPYDIR | @.apps/cursword/tables | @.apps/cursword/tables
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c | -lm
+EXPECT_EXIT | 0 | builds-strict
+ENV     | AVANTASY_DATA | $T/data
+# --- every line is taken in, through the heard page; only a call is answered ---
+WRITE   | data/cursword/heard | the kettle is on in the kitchen
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | other-talk-not-answered
+EXPECT_HAS | data/cursword/learn/rows.txt | the kettle is on in the kitchen | other-talk-is-taken-in
+EXPECT_HAS | @.apps/cursword/events/heard/master_ledger.txt | trigger=heard | taken-by-the-heard-page
+RUN     | stat | -c | %a | data/cursword/learn/rows.txt
+EXPECT_OUT_IS | 600 | rows-are-private
+WRITE   | data/cursword/heard | cursword how is the blue lamp
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Here. | no-evidence-takes-the-fixed-replies-in-turn
+EXPECT_LACKS | data/cursword/ledger.txt | lamp | state-ledger-keeps-no-speech
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+CAPTURE | w0
+# --- reward: the weight and the next choice change ---
+WRITE   | data/cursword/heard | no cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | All right. Here is down. | typed-no-lowers-the-last-choice
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+CAPTURE | w1
+EXPECT_NE | $w0 | $w1 | weights-changed
+EXPECT_OUT | reply Here. \p good 0 bad 1 weight 0.333333 | weight-went-down
+WRITE   | data/cursword/heard | cursword how is the blue lamp
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Listening. | same-line-now-gets-another-reply
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | good cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Good. Listening is up. | good-raises-the-last-choice
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+EXPECT_OUT | reply Listening. \p good 1 bad 0 weight 0.666667 | weight-went-up
+EXPECT_OUT | rep blue how is lamp the \p Listening. \p heard 1 good 1 bad 0 weight 0.687500 | line-weight
+WRITE   | data/cursword/heard | cursword how is the blue lamp
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Listening. | rewarded-reply-is-chosen-again
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+EXPECT_OUT | heard 2 good 1 bad 0 weight 0.705882 | repetition-raises-the-weight
+WRITE   | data/cursword/heard | cursword where is the lamp
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Listening. | naive-bayes-carries-to-a-new-line
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- why, and every channel side by side ---
+WRITE   | data/cursword/heard | cursword why
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_HAS | data/cursword/say | I said Listening.. Good 1, bad 0, weight 0.67. | why-says-the-weight
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | why
+EXPECT_OUT | word lamp \p under this reply: rewarded 1, punished 0 | why-shows-the-word-counts
+EXPECT_OUT | lstm \p | why-shows-every-channel
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | scores
+EXPECT_OUT | nb \p lead \p nb \p 1 of 1 \p 0 of 0 | score-of-the-lead
+EXPECT_OUT | rep \p shadow \p rep | shadow-rep
+EXPECT_OUT | hai \p shadow \p hai | shadow-hai
+EXPECT_OUT | lstm \p shadow \p lstm | shadow-lstm
+# --- replay: same rows, same weights; in place and from a copy of the rows alone ---
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+CAPTURE | a
+EXPECT_OUT | lstm 2 | lstm-has-weights
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | replay
+CAPTURE | b
+EXPECT_EQ | $a | $b | replay-gives-the-same-weights
+RUN     | cp | data/cursword/learn/rows.txt | d2/cursword/learn/rows.txt
+ENV     | AVANTASY_DATA | $T/d2
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | weights
+CAPTURE | c
+EXPECT_EQ | $a | $c | rows-alone-rebuild-the-weights
+ENV     | AVANTASY_DATA | $T/data
+# --- a busy Cursword still takes the line in ---
+SPAWN   | hold | flock | $T/data/cursword/lock | sleep | 20
+SLEEP   | 300
+WRITE   | data/cursword/heard | the bus was late again today
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_EXIT | 3 | busy
+EXPECT_HAS | data/cursword/learn/rows.txt | the bus was late again today | busy-still-takes-it-in
+RUN     | pkill | -g | $hold
+# --- the cap archives, nothing is trimmed, replay reads the archives ---
+RUN     | sed | -i | s/^CAP .*/CAP \p rows \p 200/ | @.apps/cursword/learn.pdl
+WRITE   | data/cursword/heard | the hedge needs cutting
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+WRITE   | data/cursword/heard | the post has not come
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_EXISTS | data/cursword/learn/rows.000001.txt | archived-at-the-cap
+EXPECT_HAS | data/cursword/learn/rows.000001.txt | the kettle is on | first-line-still-there
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | replay
+CAPTURE | d
+EXPECT_EQ | $a | $d | replay-reads-the-archives
+# --- learning never widens what he may run ---
+WRITE   | data/cursword/heard | cursword delete the lamp
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have no command for that. | rewarded-words-are-still-no-command
+EXPECT_HAS | data/cursword/ledger.txt | command\p-\pno-match | nothing-ran
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | good cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I have nothing to grade. | an-order-is-not-graded
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | cmp | $HOUSE/@.apps/cursword/commands.pdl | @.apps/cursword/commands.pdl
+EXPECT_EXIT | 0 | allow-list-untouched
+# --- a new channel is one data row and any program ---
+WRITE   | stub/slot.c | #include <stdio.h>\nint main(void) { puts("1 1.0"); return 0; }\n
+RUN     | gcc | -O2 | -o | stub/slot | stub/slot.c
+EXPECT_EXIT | 0 | slot-program-builds
+APPEND  | @.apps/cursword/learn.pdl | CHANNEL \p extra \p cmd \p stub/slot \p cursword_learn\n
+WRITE   | data/cursword/heard | cursword and the weather
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+EXPECT_HAS | data/cursword/learn/rows.txt | extra\tYes? | new-slot-picks-in-the-shadow
+WRITE   | data/cursword/heard | good cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | scores
+EXPECT_OUT | extra \p shadow \p cmd \p | new-slot-is-scored
+WRITE   | data/cursword/heard | cursword scores
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_HAS | data/cursword/say | nb | spoken-scores
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword a fine day
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | no
+EXPECT_OUT | is down. | typed-command-reward
+# --- the other FSM table, by data ---
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | use-table | direct
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | table
+EXPECT_OUT | table direct | other-table-is-on
+WRITE   | data/cursword/heard | cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_EXISTS | data/cursword/say | other-table-answers
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | idle | other-table-has-no-listening
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | use-table | called
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | table
+EXPECT_OUT | table called | back
+# --- off means off ---
+RUN     | sed | -i | s/^LEARN .*/LEARN \p off/ | @.apps/cursword/learn.pdl
+WRITE   | data/cursword/heard | a secret made up line
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+RUN     | grep | -r | -c | secret made up | data/cursword/learn
+EXPECT_EXIT | 1 | learn-off-keeps-nothing
+CLEAN   |

@@ -13,10 +13,14 @@ MKDIR   | stub
 COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
 COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
 COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
+COPY    | @.apps/cursword/ops/cursword_learn.c | @.apps/cursword/ops/cursword_learn.c
+COPY    | @.apps/cursword/ops/cursword_lstm.c | @.apps/cursword/ops/cursword_lstm.c
+COPY    | @.apps/cursword/learn.pdl | @.apps/cursword/learn.pdl
+COPY    | @.apps/cursword/brain.pdl | @.apps/cursword/brain.pdl
 COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
 COPY    | @.apps/cursword/test/stub_model.c | stub.c
 COPYDIR | @.apps/cursword/events | @.apps/cursword/events
-RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
+RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c | -lm
 EXPECT_EXIT | 0 | builds-strict
 RUN     | gcc | -std=gnu11 | -O2 | -w | -o | hai/ops/hai_chat | stub.c
 EXPECT_EXIT | 0 | stub-builds

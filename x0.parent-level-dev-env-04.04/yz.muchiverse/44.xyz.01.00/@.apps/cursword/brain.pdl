@@ -1,0 +1,6 @@
+# brain.pdl - the grand brain's own rows. They are tried BEFORE the active table (events/called, or tables/<name>.pdl), in any state.
+# ROW | from (any = every state) | heard (every word must hold) | to | action
+ROW | any | reward_good | speaking | reward_good
+ROW | any | reward_bad  | speaking | reward_bad
+ROW | any | why         | speaking | why
+ROW | any | scores      | speaking | scores

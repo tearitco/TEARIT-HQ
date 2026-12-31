@@ -1,0 +1,9 @@
+# direct.pdl - an alternative machine: no listening state, he answers at once and goes back to waiting for his name.
+# Switch: cursword_op use-table direct      back: cursword_op use-table called
+# ROW | from | heard | to | action
+ROW | idle     | use_events    | speaking | brain_events
+ROW | idle     | which         | speaking | which
+ROW | idle     | first command | speaking | do
+ROW | idle     | first         | speaking | answer
+ROW | idle     | named         | speaking | greet
+ROW | speaking | spoken        | idle     | -
