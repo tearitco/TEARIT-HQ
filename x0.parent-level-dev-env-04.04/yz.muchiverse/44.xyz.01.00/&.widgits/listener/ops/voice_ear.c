@@ -306,7 +306,7 @@ static void chat(int live) {
             if (first && face[0]) fprintf(w, "msg_%d_face=%s\nmsg_%d_ic=sprite-inline\n", k, face, k); else fprintf(w, "msg_%d_face=\nmsg_%d_ic=\n", k, k);
             /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
             fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
-            if (mine) fprintf(w, "msg_%d_class=vc-white\n", k++); else { fprintf(w, "msg_%d_class=%s", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); fprintf(w, "%s\n", alt ? "-b" : ""); } b += c; while (*b == ' ') b++; first = 0;
+            if (mine) fprintf(w, "msg_%d_class=%s\n", k++, alt ? "vc-white-b" : "vc-white"); else {   /* several in a row: white, tan, white */ fprintf(w, "msg_%d_class=%s", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); fprintf(w, "%s\n", alt ? "-b" : ""); } b += c; while (*b == ' ') b++; first = 0;
         }
     }
     if (live && sel == ns - 1) { fprintf(w, "msg_%d_text=%s\nmsg_%d_class=vc-live\nmsg_%d_plain=1\nmsg_%d_link=0\n", k, live == 1 ? ">>>    JB is talking..." : ">>>    writing it down...", k, k, k); k++; }

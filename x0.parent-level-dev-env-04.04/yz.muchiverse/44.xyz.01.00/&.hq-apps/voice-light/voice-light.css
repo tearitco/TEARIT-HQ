@@ -33,6 +33,7 @@ window { background-color: #101010; width: 1160ui; height: 720ui; }
 .vc-boss-name { color: #58a6ff; font-weight: bold; }
 .vc-cursword-name { color: #c58bff; font-weight: bold; }
 .vc-white { color: #ffffff; }
+.vc-white-b { color: #e8d3a8; }   /* the second of two in a row */
 /* the second of two in a row by one speaker: same colour, a little shifted */
 .vc-jb-b { color: #6fe0b4; font-weight: bold; }
 .vc-boss-b { color: #f7d06b; font-weight: bold; }
