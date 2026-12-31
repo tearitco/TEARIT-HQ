@@ -118,7 +118,8 @@ static OlBlock ol_node(int i, int maxw, int x, int y, int draw, int side_ok, int
         for (int k = 0, at = x; k < n; at += q[k].w + gap, k++) ol_column(id[k], give[k], at, y + rail, 1, depth + (k != me));
         OlRect *m = &ol->box[i];
         if (nr && ol_side[right[0]] == 4) {      /* twins: a "side-near" desk is joined on to its parent's right edge (JB 2026-12-31) */
-            OlRect *t = &ol->box[right[0]]; t->x = m->x + m->w; t->y = m->y; }
+            OlRect *t = &ol->box[right[0]]; int ox = t->x + t->w / 2, ob = t->y + t->h, kid[ORG_MAX]; t->x = m->x + m->w; t->y = m->y;
+            if (ol_kids(right[0], kid)) { int ty = t->y + t->h / 2; ol_seg(t->x + t->w, ty, ox, ty); ol_seg(ox, ty, ox, ob); } }      /* its own children hang where it was drawn: join them to where it went */
         if (rail && ol_org->n[i].parent >= 0) ol_seg(m->x + m->w / 2, y, m->x + m->w / 2, m->y);      /* the drop from above reaches the lowered desk */
         for (int s = -1; s <= 1; s += 2) for (int k = me + s; k >= 0 && k < n; k += s) {
             OlRect *z = &ol->box[id[k]]; int my = m->y + (m->h < z->h ? m->h : z->h) / 2, edge = s > 0 ? m->x + m->w : m->x - 1;
