@@ -4,6 +4,7 @@
  * A 13-field row (x y r g b name index dir pattern fx fz yaw fy) whose picture "#.NNEST_ASSETS/tsots-characters/frames/<name>_<index>_<dir>_<pattern>.rgba" (16x24) is found above the desk is drawn as that
  * picture, the way the board engine draws it, fy levels above the column top (yaw is ignored here); a flat shadow marks the floor under a raised one. Build:
  *   gcc -O2 -I. -o bv_gpu_desk_render bv_gpu_desk_render.c bv_gpu_raymarch.c -lm -lEGL -lGLESv2     (run with BV_SHADER_FILE=<ops>/bv_raymarch.frag)
+ * Optional <desk_dir>/shapes.txt (2026-12-30, halo-ez circuits): extra shapes, colours 0..255. BOX x0 y0 z0 x1 y1 z1 r g b | ROD ax ay az bx by bz radius r g b | CYL x z y0 y1 radius r g b | PRISM y0 y1 r g b n x1 z1 ... (n <= 8, convex). No file = the picture is as before.
  * Usage: bv_gpu_desk_render <desk_dir> <out.raw> [yaw_deg [pitch_deg [dist]]]      yaw 0 = the camera stands on the row-0 side looking along +row (row 0 is the bottom of the picture); defaults 35 / -40 / 15.
  * Prints `RENDER <w>x<h> cols=<w>x<h> tallest=<levels> actors=<n> sky_px=<n> solid_px=<n>`. The raw file is 640x400 RGBA (raw_to_png <raw> <png> --size 640x400). Exit 0 ok, 2 no GL or a bad desk. */
 #include <stdio.h>
@@ -61,6 +62,13 @@ int main(int argc, char **argv) {
     sc.legend_n = 1; sc.legend_glyph[0] = 1; sc.legend_rgb[0][0] = sc.legend_rgb[0][1] = sc.legend_rgb[0][2] = 0.5f;
     sc.maker = 1; sc.maker_id = 1; sc.zoff = 0; sc.rock = 0; sc.atlas = atlas; sc.atlas_w = aw; sc.atlas_h = (int)(asz / ((size_t)aw * 4)); sc.atlas_cols = cols; sc.tile_px = px; sc.cells = cells; sc.cells_w = W; sc.cells_h = H;
     sc.light_level = 1.0f; sc.sky[0] = 26 / 255.0f; sc.sky[1] = 26 / 255.0f; sc.sky[2] = 51 / 255.0f;
+    snprintf(p, sizeof p, "%s/shapes.txt", argv[1]);
+    if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f)) { float v[10]; unsigned r, g, b; BvGpuGeo *ge = sc.geo_n < BV_GPU_MAX_GEO ? &sc.geo[sc.geo_n] : NULL;
+        if (sscanf(ln, "BOX %f %f %f %f %f %f %u %u %u", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &r, &g, &b) == 9) { if (sc.box_n < BV_GPU_MAX_BOX) { BvGpuBox *bx = &sc.box[sc.box_n++]; bx->min_x = v[0]; bx->min_y = v[1]; bx->min_z = v[2]; bx->max_x = v[3]; bx->max_y = v[4]; bx->max_z = v[5]; bx->r = r / 255.0f; bx->g = g / 255.0f; bx->b = b / 255.0f; bx->model = -1; } }
+        else if (ge && sscanf(ln, "ROD %f %f %f %f %f %f %f %u %u %u", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &r, &g, &b) == 10) { ge->kind = 2; for (int k = 0; k < 3; k++) { ge->a[k] = v[k]; ge->b[k] = v[3 + k]; } ge->rad = v[6]; ge->rgb[0] = r / 255.0f; ge->rgb[1] = g / 255.0f; ge->rgb[2] = b / 255.0f; sc.geo_n++; }
+        else if (ge && sscanf(ln, "CYL %f %f %f %f %f %u %u %u", &v[0], &v[1], &v[2], &v[3], &v[4], &r, &g, &b) == 8) { ge->kind = 1; ge->a[0] = v[0]; ge->a[2] = v[1]; ge->y0 = v[2]; ge->y1 = v[3]; ge->rad = v[4]; ge->rgb[0] = r / 255.0f; ge->rgb[1] = g / 255.0f; ge->rgb[2] = b / 255.0f; sc.geo_n++; }
+        else if (ge && !strncmp(ln, "PRISM ", 6)) { int n = 0, at = 0, used = 0; if (sscanf(ln + 6, "%f %f %u %u %u %d%n", &v[0], &v[1], &r, &g, &b, &n, &at) == 6 && n >= 3 && n <= 8) { const char *q = ln + 6 + at; int got = 0; while (got < n && sscanf(q, "%f %f%n", &ge->vx[got], &ge->vz[got], &used) == 2) { q += used; got++; } if (got == n) { ge->kind = 0; ge->n = n; ge->y0 = v[0]; ge->y1 = v[1]; ge->rgb[0] = r / 255.0f; ge->rgb[1] = g / 255.0f; ge->rgb[2] = b / 255.0f; sc.geo_n++; } } }
+    } fclose(f); }
     int na = 0; snprintf(p, sizeof p, "%s/events.txt", argv[1]);
     if ((f = fopen(p, "r"))) { while (fgets(ln, sizeof ln, f) && sc.box_n + 2 <= BV_GPU_MAX_BOX) { int x, z, r, g, b, index, dir, pat; char name[40], key[96]; float fx, fz, yaw, fy;
         int got = sscanf(ln, "%d %d %d %d %d %39s %d %d %d %f %f %f %f", &x, &z, &r, &g, &b, name, &index, &dir, &pat, &fx, &fz, &yaw, &fy);

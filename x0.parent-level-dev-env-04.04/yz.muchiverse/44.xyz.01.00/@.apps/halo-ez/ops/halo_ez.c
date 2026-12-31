@@ -56,8 +56,8 @@
 #define FRAME_MS 100      /* current dots: 10 frames a second */
 #define DOT_GAP 16        /* CircuitJS1: dots 16 px apart */
 
-/* the colours are CircuitJS1's: black field, high (+5 V) green, low (0 V) grey, gate bodies light grey, hovered element cyan, current dots yellow */
-#define C_BG     0x000000
+/* the colours are CircuitJS1's on the house's grid: high (+5 V) green, low (0 V) grey, gate bodies light grey, hovered element cyan, current dots yellow */
+#define C_BG     0x12141a      /* the house grid (round 1), under the Falstad look too */
 #define C_HIGH   0x00ff00
 #define C_LOW    0x808080
 #define C_BAD    0xff0000
@@ -83,7 +83,7 @@ typedef struct { char name[32]; int v, unstable; } Net;
 typedef struct { char id[32], label[48], file[96], item[64]; } Chip;    /* item: its row in circuitjs1/menu.pdl */
 typedef struct { float x, y; } Pt;
 typedef struct { int net, from, to, n; Pt p[8]; } Route;                             /* one driver-to-sink path, in pixels, driver first */
-typedef struct { int dots, iec, names, scope, run, speed; } Opts;
+typedef struct { int dots, iec, names, scope, run, speed, view, pov, emoji, lines, back, cjkback, left, right; } Opts;
 
 static char g_house[PL], g_pkg[PL], g_state[PL + 16];
 static Chip *g_chip; static int g_nchip;
@@ -93,7 +93,7 @@ static Route *g_route; static int g_nroute, g_croute;
 static Pt *g_junc; static int *g_junc_net; static int g_njunc, g_cjunc;
 static int g_stamped = -1, g_ox, g_oy;          /* the one circuit on screen */
 static int g_hand, g_cx = 1, g_cy = 3, g_in_on = 1, g_sel = -1, g_unstable, g_quit;
-static Opts g_opt = { 1, 0, 0, 1, 1, 5 };
+static Opts g_opt = { 1, 0, 0, 1, 1, 5, 0, 2, 0, 0, 0, 0, 1, 1 };
 static char g_note[200] = "Cursword is alone. Pick a part (Draw) or a circuit (Circuits), then Enter.";
 static char *g_strip; static int g_nstrip, g_cstrip, g_sigs;    /* g_sigs chars ('0' '1' '?') per column: inputs then outputs, in part order */
 static unsigned char *g_sprite; static int g_sw, g_sh;
@@ -105,6 +105,12 @@ static Item *g_item; static int g_nitem, g_citem;
 static int g_cat = -1;                          /* the category open in the left side bar, -1 = the category list */
 static int g_down = -1, g_mouse_down; static long long g_up_at;      /* the push button being held: which part, by the mouse, or until when */
 static long long now_ms(void);
+static int view_key(int k);
+static int pick_3d(int px, int py);
+static void ent_sync(void);
+static char g_self[PL];
+typedef struct { char name[96]; pid_t pid; } Ent;                    /* one holder process per part on the board (halo_entities.c) */
+static Ent g_ent[64]; static int g_nent, g_entities_on;
 
 /* ---------------- small helpers ---------------- */
 static void *grow(void *p, int n, int *cap, size_t size) {
@@ -130,15 +136,16 @@ static int split(char *l, char **x, int max) {
 static void netlist_path(char *out, size_t cap, const Chip *c) { snprintf(out, cap, "%s/@.apps/nand-logic/%s", g_house, c->file); }
 
 /* ---------------- options (state/options.pdl) ---------------- */
-static const char *const OPT_NAME[] = { "dots", "iec", "names", "scope", "run", "speed" };
-static int *opt_slot(int i) { int *s[] = { &g_opt.dots, &g_opt.iec, &g_opt.names, &g_opt.scope, &g_opt.run, &g_opt.speed }; return s[i]; }
+#define N_OPT 14
+static const char *const OPT_NAME[] = { "dots", "iec", "names", "scope", "run", "speed", "view", "pov", "emoji", "lines", "back", "cjkback", "left", "right" };
+static int *opt_slot(int i) { int *s[] = { &g_opt.dots, &g_opt.iec, &g_opt.names, &g_opt.scope, &g_opt.run, &g_opt.speed, &g_opt.view, &g_opt.pov, &g_opt.emoji, &g_opt.lines, &g_opt.back, &g_opt.cjkback, &g_opt.left, &g_opt.right }; return s[i]; }
 static void load_options(void) {
     char p[PL + 40]; snprintf(p, sizeof p, "%s/options.pdl", g_state);
     FILE *f = fopen(p, "r"); if (!f) return;
     char l[120];
     while (fgets(l, sizeof l, f)) {
         char *x[3]; if (l[0] == '#' || split(l, x, 3) < 3 || strcmp(x[0], "OPT")) continue;
-        for (int i = 0; i < 6; i++) if (!strcmp(x[1], OPT_NAME[i])) { int v = atoi(x[2]); *opt_slot(i) = i == 5 ? (v < 1 ? 1 : v > 9 ? 9 : v) : v != 0; }
+        for (int i = 0; i < N_OPT; i++) if (!strcmp(x[1], OPT_NAME[i])) { int v = atoi(x[2]), lo = i == 5 || i == 7 ? 1 : 0, hi = i == 5 ? 9 : i == 7 ? 4 : i == 6 || i == 11 ? 3 : 1; *opt_slot(i) = v < lo ? lo : v > hi ? hi : v; }
     }
     fclose(f);
 }
@@ -146,7 +153,7 @@ static void save_options(void) {
     char p[PL + 40]; snprintf(p, sizeof p, "%s/options.pdl", g_state);
     FILE *f = fopen(p, "w"); if (!f) return;
     fprintf(f, "# HALO_EZ Options, Run/Stop and current speed (a preference: it never changes a result)\n");
-    for (int i = 0; i < 6; i++) fprintf(f, "OPT | %s | %d\n", OPT_NAME[i], *opt_slot(i));
+    for (int i = 0; i < N_OPT; i++) fprintf(f, "OPT | %s | %d\n", OPT_NAME[i], *opt_slot(i));
     fclose(f);
 }
 
@@ -401,6 +408,7 @@ static void do_enter(void) {
 static void set_in(int on) { g_in_on = on; note(on ? "In ON: arrows walk Cursword (Esc leaves)." : "In OFF: arrows and numbers pick buttons."); }
 
 static void do_key(int c) {
+    if (c > 32 && c < 127 && (c < '1' || c > '9') && view_key(c)) return;
     if (!g_in_on) return;                 /* In OFF: the keys are the window's */
     if (c == 27) set_in(0);
     else if (c == 1000) { if (g_cx > 0) g_cx--; g_sel = -1; }
@@ -431,9 +439,10 @@ static void do_click(int px, int py, int bw, int bh) {
     if (bw < 1 || bh < 1) return;
     px = (int)((long)px * g_iw / bw); py = (int)((long)py * g_ih / bh);
     int cell, x0, y0; geom(&cell, &x0, &y0);
-    if (px < x0 || py < y0 || px >= x0 + cell * GW || py >= y0 + cell * GH) return;
+    int x, y, i;
+    if (g_opt.view == 3) { i = pick_3d(px, py); if (i < 0) return; x = g_ox + g_part[i].x; y = g_oy + g_part[i].y; }
+    else { if (px < x0 || py < y0 || px >= x0 + cell * GW || py >= y0 + cell * GH) return; x = (px - x0) / cell; y = (py - y0) / cell; i = part_at(x, y); }
     g_in_on = 1;
-    int x = (px - x0) / cell, y = (py - y0) / cell, i = part_at(x, y);
     g_cx = x; g_cy = y;
     if (i >= 0 && g_part[i].kind == P_IN) {
         if (two_step() && g_sel != i) { g_sel = i; note("%s selected. Click it again to %s.", g_part[i].name, g_part[i].look == L_BUTTON ? "press" : "flip"); }
@@ -499,6 +508,8 @@ static void find_junctions(void) {
         if (nd >= 3) add_junction(q.x, q.y, net);
     }
 }
+static float out_off(const Part *p, int cell);
+static void in_off(const Part *d, int k, int cell, float *edge, float *dy, float *turn);
 static void build_routes(void) {
     g_nroute = g_nlane = g_njunc = 0;
     if (g_stamped < 0) return;
@@ -514,9 +525,8 @@ static void build_routes(void) {
             if (j == g_npart) continue;
             Part *s = &g_part[j];
             float sx, sy, dx, dy, turn; centre(s, cell, x0, y0, &sx, &sy); centre(d, cell, x0, y0, &dx, &dy);
-            sx += s->kind == P_IN ? in_lead(s, u) : symbol_of(s)->out_edge * u;
-            if (d->kind == P_OUT) { dx -= out_lead(d, u); turn = dx - 14 * u; }
-            else { const Symbol *m = symbol_of(d); turn = dx + m->in_post * u; dx += m->in_edge * u; if (!inverter_like(d)) dy += (k ? 1 : -1) * m->in_dy * u; }
+            sx += out_off(s, cell);
+            float edge, ey, et; in_off(d, k, cell, &edge, &ey, &et); turn = dx + et; dx += edge; dy += ey;
             sx = floorf(sx + .5f); sy = floorf(sy + .5f); dx = floorf(dx + .5f); dy = floorf(dy + .5f);
             Route *r = add_route(net, j, i);
             pt(r, sx, sy);
@@ -703,24 +713,31 @@ static void draw_led(const Part *p, float cx, float cy, float u, uint32_t edge) 
     disc(cx, cy, r - 5, !g_net[p->net].unstable && g_net[p->net].v ? C_BAD : 0x200000);
     text_mid(cx, cy + r + 9 * u, 1.0f, C_BODY, p->name);
 }
+#include "halo_views.c"
 /* everything that does not move. Dots and Cursword are put on a copy of this for each frame. */
 static void draw(void) {
     int cell, x0, y0; geom(&cell, &x0, &y0);
     float u = unit(cell);
     fill(0, 0, g_iw, g_ih, C_BG);
     build_routes();
+    if (g_opt.view == 3) { draw_3d(cell, x0, y0, g_ih - strip_h()); goto below; }
+    draw_grid(cell, x0, y0);
     int at = part_at(g_cx, g_cy), atw = wire_at(g_cx, g_cy);
     if (g_stamped >= 0) {
         for (int pass = 0; pass < 2; pass++) for (int r = 0; r < g_nroute; r++) {      /* low wires first: a live one is never hidden under a dead one */
             Route *w = &g_route[r];
             if ((g_net[w->net].v != 0) != pass) continue;
             uint32_t c = w->net == atw || (at >= 0 && g_part[at].kind == P_IN && g_part[at].net == w->net) ? C_SEL : net_col(w->net);
-            for (int i = 0; i + 1 < w->n; i++) line(w->p[i].x, w->p[i].y, w->p[i + 1].x, w->p[i + 1].y, 3, c);
+            for (int i = 0; i + 1 < w->n; i++) line(w->p[i].x, w->p[i].y, w->p[i + 1].x, w->p[i + 1].y, 3, g_opt.view == 1 && c != C_SEL ? (g_net[w->net].unstable ? C_BAD : g_net[w->net].v ? T_ON : T_OFF) : c);
         }
-        for (int i = 0; i < g_njunc; i++) disc(g_junc[i].x, g_junc[i].y, 4, C_POST);
+        ties_flat(cell, x0, y0);
+        for (int i = 0; i < g_njunc && g_opt.view != 1; i++) disc(g_junc[i].x, g_junc[i].y, 4, C_POST);
         for (int i = 0; i < g_npart; i++) {
             Part *p = &g_part[i];
             float cx, cy; centre(p, cell, x0, y0, &cx, &cy);
+            if (g_opt.view == 1) { card_part(p, cx, cy, cell, i == at); continue; }
+            if (g_opt.view == 2) { cjk_part(p, cx, cy, cell, i == at); continue; }
+            if (g_opt.emoji) { if (i == at) disc(cx, cy, cell * 0.44f, C_SEL); emoji_part(p, cx, cy, cell); part_caption(p, cx, cy + cell * 0.44f); continue; }
             float s = cell >= 52 ? 3.0f : 2.0f;
             if (p->kind == P_GATE) {
                 draw_symbol(symbol_of(p), cx, cy, u, i == at ? C_SEL : C_BODY);
@@ -738,13 +755,17 @@ static void draw(void) {
             }
         }
     }
+    if (g_opt.lines && g_stamped >= 0) root_tag((float)(x0 + cell * GW / 2), (float)(y0 + 12));
+below:
     if (g_unstable) text_mid(g_iw / 2.0f, 30, 2.0f, C_BAD, "UNSTABLE");
+    { char tag[48]; snprintf(tag, sizeof tag, "%s%s%s", g_opt.view == 3 ? POV_NAME[g_opt.pov] : VIEW_NAME[g_opt.view], g_opt.emoji ? " emoji" : "", g_opt.lines ? " lines" : ""); text(g_iw - text_w(1.0f, tag) - 6, 6, 1.0f, C_TEXT, tag); }
     text(6, 6, 1.0f, C_DIM, g_note);
     int sh = strip_h();
     if (sh) { int infow = g_iw >= 420 ? 210 : g_iw / 2; draw_scope(g_ih - sh, sh, infow); draw_info(g_iw - infow + 2, g_ih - sh + 2, infow - 2, sh - 2); }
     else draw_info(g_iw - 210, g_ih - 70, 210, 70);
 }
 static void draw_cursword(void) {
+    if (g_opt.view == 3) return;
     int cell, x0, y0; geom(&cell, &x0, &y0);
     int px = x0 + g_cx * cell, py = y0 + g_cy * cell;
     if (part_at(g_cx, g_cy) < 0 && wire_at(g_cx, g_cy) < 0) draw_sprite(px + 4, py + 4, cell - 8);
@@ -790,7 +811,7 @@ static void publish(const char *name, const char *body, size_t n) { publish_over
 static void frame_out(int compare) {
     size_t n = (size_t)g_iw * (size_t)g_ih * 4;
     memcpy(g_img, g_base, n);
-    if (g_stamped >= 0 && g_opt.run && g_opt.dots) draw_dots();      /* CircuitJS1 draws no current while stopped */
+    if (g_stamped >= 0 && g_opt.run && g_opt.dots && g_opt.view == 0) draw_dots();      /* CircuitJS1 draws no current while stopped */
     draw_cursword();
     publish_over("screen.raw", g_img, n, compare);
 }
@@ -807,6 +828,22 @@ static void write_ui(void) {
     fprintf(f, "run_label=%s\nrun_cls=%s\nspeed=%d of 9\n", g_opt.run ? "RUN / Stop" : "Run / STOP", g_opt.run ? "" : "stopped", g_opt.speed);
     fprintf(f, "circuit_label=%s\n", g_stamped >= 0 ? g_chip[g_stamped].label : "(none)");
     fprintf(f, "n_chip=%d\n", g_nchip);
+    /* the house book : page standard, the two side bars (each collapses; a bottom bar button brings it back), the view rows, and every part on the board as a numbered row */
+    fprintf(f, "book_label=book: halo-ez\npage_label=page: %s\nleft_on=%s\nright_on=%s\nleft_cls=%s\n", g_stamped >= 0 ? g_chip[g_stamped].id : "empty", g_opt.left ? "1" : "", g_opt.right ? "1" : "", g_opt.left ? "rail-on" : "rail-off");
+    fprintf(f, "key_act=%s 'KEY %%KEY'\nleft_act=%s 'OPT left'\nright_act=%s 'OPT right'\n", verb, verb, verb);
+    fprintf(f, "left_label=%s Draw\nright_label=%s Parts\n", g_opt.left ? "hide" : "show", g_opt.right ? "hide" : "show");
+    { static const struct { int key; const char *label; } V[] = { { '/', "/  card look" }, { '`', "`  Chinese" }, { '\\', "\\  emoji" }, { '?', "?  hierarchy lines" }, { 'p', "p  2D / 3D" }, { 'y', "y  3D first person" }, { 'u', "u  3D third person" }, { 'i', "i  3D free roam" }, { 'o', "o  3D bird's eye" }, { 'q', "q  turn left" }, { 'e', "e  turn right" }, { 'w', "w  walk forward" }, { 's', "s  walk back" }, { 'a', "a  walk left" }, { 'd', "d  walk right" } };
+      int nv = (int)(sizeof V / sizeof V[0]); fprintf(f, "n_view=%d\n", nv); for (int i = 0; i < nv; i++) fprintf(f, "view_%d_label=%s\nview_%d_act=%s 'KEY %d'\n", i, V[i].label, i, verb, V[i].key); }
+    fprintf(f, "n_part=%d\n", g_npart);
+    for (int i = 0; i < g_npart; i++) {
+        Part *p = &g_part[i]; char lab[120]; const char *act = "SEL"; char v = sig_char(p);
+        const char *hl = v == '1' ? "H" : v == '0' ? "L" : "?", *sel = i == g_sel ? "> " : "";
+        if (p->kind == P_GATE) snprintf(lab, sizeof lab, "%s%.31s  %s  %s", sel, p->name, inverter_like(p) ? "inverter" : "NAND", hl);
+        else if (p->look == L_BUTTON) { snprintf(lab, sizeof lab, "%s%.31s: %s  button (press)", sel, p->name, hl); act = "PRESS"; }
+        else if (p->kind == P_IN) { snprintf(lab, sizeof lab, "%s%.31s: %s  %s (flip)", sel, p->name, hl, p->look == L_SWITCH ? "switch" : "input"); act = "FLIP"; }
+        else snprintf(lab, sizeof lab, "%s%.31s: %s  %s", sel, p->name, hl, p->look == L_LED ? "LED" : "output");
+        fprintf(f, "part_%d_label=%s\npart_%d_act=%s '%s %s'\n", i, lab, i, verb, act, p->name);
+    }
     /* the left side bar: the category list, or one category's items behind a back row */
     fprintf(f, "cat_open=%s\nback_act=%s BACK\n", g_cat >= 0 ? "1" : "", verb);
     fprintf(f, "cat_title=%s\n", g_cat >= 0 ? g_catv[g_cat].name : "Draw");
@@ -851,6 +888,9 @@ static void write_text(void) {
     fprintf(f, "geom cell=%d x0=%d y0=%d image=%dx%d\n", cell, x0, y0, g_iw, g_ih);
     fprintf(f, "options run=%d speed=%d dots=%d iec=%d names=%d scope=%d\n", g_opt.run, g_opt.speed, g_opt.dots, g_opt.iec, g_opt.names, g_opt.scope);
     fprintf(f, "category %s\n", g_cat >= 0 ? g_catv[g_cat].id : "-");
+    fprintf(f, "view %s pov=%d emoji=%d lines=%d left=%d right=%d\n", VIEW_NAME[g_opt.view], g_opt.pov, g_opt.emoji, g_opt.lines, g_opt.left, g_opt.right);
+    if (g_opt.view == 3) fprintf(f, "camera %.2f %.2f yaw=%.0f tilt=%.0f picture=%d\n", g_camx, g_camz, g_yaw, g_tilt, g_have3d);
+    for (int i = 0; i < g_nent; i++) fprintf(f, "entity %s\n", g_ent[i].name);
     for (int i = 0; i < g_npart; i++) {
         Part *p = &g_part[i];
         if (p->kind == P_IN) fprintf(f, "in %s %d at %d,%d%s%s%s\n", p->name, p->v, g_ox + p->x, g_oy + p->y, p->look ? " " : "", p->look ? LOOK_NAME[p->look] : "", i == g_sel ? " selected" : "");
@@ -885,6 +925,7 @@ static void show(void) {
     publish("screen.receipt.txt", rec, strlen(rec));
     write_text();
     write_ui();
+    ent_sync();
 }
 
 /* ---------------- is the window on screen? ---------------- */
@@ -905,7 +946,7 @@ static int minimized(void) {
     while (fgets(l, sizeof l, f)) if (strstr(l, "title=halo-ez") && strstr(l, "|minimized=1")) m = 1;
     fclose(f); return m;
 }
-static int animating(void) { return g_stamped >= 0 && g_opt.run && g_opt.dots && live_wires() && !minimized(); }
+static int animating(void) { return g_stamped >= 0 && g_opt.run && g_opt.dots && g_opt.view == 0 && live_wires() && !minimized(); }
 
 /* ---------------- inbound ---------------- */
 static long g_off_keys, g_off_hist, g_off_cmd;
@@ -942,7 +983,9 @@ static void do_cmd(char *l) {
     else if (!strcmp(l, "RECORD")) { strip_clear(); strip_add(); note("record cleared"); }
     else if (!strcmp(l, "RUN") || !strncmp(l, "RUN ", 4)) { g_opt.run = on_off(l + 3, g_opt.run); note(g_opt.run ? "running" : "stopped: no current is drawn"); save_options(); }
     else if (!strncmp(l, "SPEED ", 6)) { const char *a = l + 6; int v = !strcmp(a, "+") ? g_opt.speed + 1 : !strcmp(a, "-") ? g_opt.speed - 1 : atoi(a); g_opt.speed = v < 1 ? 1 : v > 9 ? 9 : v; save_options(); }
-    else if (!strncmp(l, "OPT ", 4)) { for (int i = 0; i < 4; i++) { size_t len = strlen(OPT_NAME[i]); if (!strncmp(l + 4, OPT_NAME[i], len) && (l[4 + len] == 0 || l[4 + len] == ' ')) { *opt_slot(i) = on_off(l + 4 + len, *opt_slot(i)); save_options(); } } }
+    else if (!strncmp(l, "KEY ", 4)) { int k = atoi(l + 4); if (k > 32 && k < 127) view_key(k); }
+    else if (!strncmp(l, "SEL ", 4)) { for (int i = 0; i < g_npart; i++) if (!strcmp(g_part[i].name, l + 4)) { g_cx = g_ox + g_part[i].x; g_cy = g_oy + g_part[i].y; g_sel = i; note("%s selected", g_part[i].name); break; } }
+    else if (!strncmp(l, "OPT ", 4)) { for (int i = 0; i < N_OPT; i++) { if (i == 4 || i == 5 || i == 6 || i == 7 || i == 10 || i == 11) continue; size_t len = strlen(OPT_NAME[i]); if (!strncmp(l + 4, OPT_NAME[i], len) && (l[4 + len] == 0 || l[4 + len] == ' ')) { *opt_slot(i) = on_off(l + 4 + len, *opt_slot(i)); save_options(); } } }
     else if (!strcmp(l, "QUIT")) g_quit = 1;
 }
 static int poll_inbound(void) {
@@ -1021,6 +1064,8 @@ static void wait_setup(const char *const *paths, int n) { g_ifd = inotify_init1(
 static void wait_change(int ms) { struct pollfd p = { g_ifd, POLLIN, 0 }; if (poll(&p, 1, ms) > 0) { char junk[2048]; while (read(g_ifd, junk, sizeof junk) > 0) { } } }
 #endif
 
+#include "halo_entities.c"
+
 /* ---------------- open ---------------- */
 static int open_window(const char *house_arg) {
     char house[PL];
@@ -1064,6 +1109,7 @@ int main(int argc, char **argv) {
         FILE *f = fopen(p, "a"); if (!f) return 1;
         fprintf(f, "%s\n", argv[3]); fclose(f); return 0;
     }
+    if (argc >= 5 && !strcmp(argv[1], "entity")) { signal(SIGTERM, on_term); return entity_main(argv[2], argv[3], argv[4]); }
     if (argc >= 3 && !strcmp(argv[1], "open")) return open_window(argv[2]);
     if (argc >= 6 && !strcmp(argv[1], "px")) {
         FILE *f = fopen(argv[2], "rb"); if (!f) return 1;
@@ -1092,6 +1138,9 @@ int main(int argc, char **argv) {
     load_chips();
     load_menu();
     load_sprite();
+    load_looks();
+    emv_load(g_house);
+    { char d[PL + 40]; snprintf(d, sizeof d, "%s/#.desktop", g_house); g_entities_on = argv[0][0] == '/' && !access(d, W_OK); snprintf(g_self, sizeof g_self, "%s", argv[0]); }      /* a house without a desktop folder has no taskbar */
     if (!set_size(g_iw, g_ih)) return 5;
     apply_view();
 
@@ -1124,5 +1173,6 @@ int main(int argc, char **argv) {
             frame_out(0);
         }
     }
+    ent_end();
     return 0;
 }

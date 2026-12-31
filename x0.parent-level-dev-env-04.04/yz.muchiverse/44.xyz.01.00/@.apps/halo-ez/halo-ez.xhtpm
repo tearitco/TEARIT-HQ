@@ -1,26 +1,35 @@
-<!-- halo-ez.xhtpm - HALO_EZ, the house circuit simulator, laid out like CircuitJS1: a menu row (File Edit Draw Scopes Options Circuits) with the house's In first, the black canvas, and the
-     side controls pinned on the right. Layout only; zero per-project C. The module ops/+x/halo_ez.+x draws the canvas and writes state/ui.txt. RULES: no angle brackets inside comments. -->
-<window label="${title}" class="halo-ez database-window user-resizable" vars="state/ui.txt">
+<!-- halo-ez.xhtpm - HALO_EZ, the house circuit simulator, laid out like CircuitJS1 with the house's own top bar (In, book, page) and a View menu; the canvas; the parts and controls pinned on the right;
+     both side bars collapse (their own _ row, or the bottom bar, which also brings them back). Layout only; zero per-project C. The module ops/+x/halo_ez.+x draws the canvas and writes state/ui.txt.
+     The house view keys (keys=) work with In on or off. RULES: no angle brackets inside comments. -->
+<window label="${title}" class="halo-ez database-window user-resizable" vars="state/ui.txt" keys="?/\yuiopqewsad`rtYUIOPQEWSADRT" key_action="${key_act}">
   <module src="@.apps/halo-ez/ops/+x/halo_ez.+x" id="_"/>
   <page name="main">
     <tabbar id="toolbar" class="tab-bar">
       <tab id="tb-in" class="tab he-tb ${interact_class}" label="In: ${interact_label}" relay="${bv_h1},${bv_h2}" action="${in_act}"/>
+      <tab id="tb-book" class="tab he-wide" label="${book_label}" onclick="ACTIVATE" target_id="tb-book"/>
+      <tab id="tb-page" class="tab he-wide" label="${page_label}" onclick="ACTIVATE" target_id="tb-page"/>
       <tab id="tb-file" class="tab he-tb" label="File" onclick="ACTIVATE" target_id="tb-file"/>
       <tab id="tb-edit" class="tab he-tb" label="Edit" onclick="ACTIVATE" target_id="tb-edit"/>
       <tab id="tb-draw" class="tab he-tb" label="Draw" onclick="ACTIVATE" target_id="tb-draw"/>
       <tab id="tb-scopes" class="tab he-tb" label="Scopes" onclick="ACTIVATE" target_id="tb-scopes"/>
       <tab id="tb-options" class="tab he-tb" label="Options" onclick="ACTIVATE" target_id="tb-options"/>
       <tab id="tb-circuits" class="tab he-tb" label="Circuits" onclick="ACTIVATE" target_id="tb-circuits"/>
+      <tab id="tb-view" class="tab he-tb" label="View" onclick="ACTIVATE" target_id="tb-view"/>
     </tabbar>
     <!-- left side bar: CircuitJS1's component categories; opening one swaps the rows for its items behind a back row (the house flow of events-hq's picker: show= gated rows, "< " first) -->
-    <sidebar id="side" class="sidebar he-side">
-      <text label="${cat_title}" class="he-cat-title"/>
+    <sidebar id="side" class="sidebar he-side ${left_cls}">
+      <item id="side-hide" class="he-cat-title" label="_  ${cat_title}" action="${left_act}" show="${left_on}"/>
       <item id="cat-back" class="he-cat he-back" show="${cat_open}" label="&lt; back" action="${back_act}"/>
       <text label="${cat_note}" class="he-note" show="${cat_note}"/>
-      <scrolllist class="from-top">
+      <scrolllist class="from-top" show="${left_on}">
       <repeat count="${n_cat}" bind="cat"><item id="cat-${cat.#}" class="he-cat" label="${cat.label}" action="${cat.act}"/></repeat>
       <repeat count="${n_item}" bind="item"><item id="part-${item.#}" class="${item.cls}" label="${item.label}" action="${item.act}"/></repeat>
       </scrolllist>
+      <item id="bo-this" class="he-row dropdown-child" target_id="tb-book" label="halo-ez (this book)" action="void"/>
+      <item id="bo-cancel" class="he-row dropdown-child quiet" target_id="tb-book" label="- cancel -" action="void"/>
+      <repeat count="${n_chip}" bind="chip"><item id="pg-${chip.#}" class="he-row dropdown-child" target_id="tb-page" label="${chip.label}" action="${chip.load}"/></repeat>
+      <item id="pg-empty" class="he-row dropdown-child" target_id="tb-page" label="empty page" action="${clear_act}"/>
+      <item id="pg-cancel" class="he-row dropdown-child quiet" target_id="tb-page" label="- cancel -" action="void"/>
       <item id="fi-new" class="he-row dropdown-child" target_id="tb-file" label="new (empty board)" action="${clear_act}"/>
       <repeat count="${n_db}" bind="db"><item id="db-${db.#}" class="he-row dropdown-child" target_id="tb-file" label="${db.label}" action="void"/></repeat>
       <item id="fi-cancel" class="he-row dropdown-child quiet" target_id="tb-file" label="- cancel -" action="void"/>
@@ -39,18 +48,25 @@
       <item id="op-cancel" class="he-row dropdown-child quiet" target_id="tb-options" label="- cancel -" action="void"/>
       <repeat count="${n_chip}" bind="chip"><item id="ci-${chip.#}" class="he-row dropdown-child" target_id="tb-circuits" label="${chip.label}" action="${chip.load}"/></repeat>
       <item id="ci-cancel" class="he-row dropdown-child quiet" target_id="tb-circuits" label="- cancel -" action="void"/>
+      <repeat count="${n_view}" bind="view"><item id="vw-${view.#}" class="he-row dropdown-child" target_id="tb-view" label="${view.label}" action="${view.act}"/></repeat>
+      <item id="vw-cancel" class="he-row dropdown-child quiet" target_id="tb-view" label="- cancel -" action="void"/>
     </sidebar>
     <panel id="board" class="he-panel">
       <canvas id="scene" class="he-canvas release" sprite="${canvas_raw}"/>
-      <row id="ctl" class="canvas-overlay-right ov-pin ov-scroll he-ctl">
+      <row id="ctl" class="canvas-overlay-right ov-pin ov-scroll he-ctl" show="${right_on}">
+        <item id="he-hide" class="he-title" label="_  Parts" action="${right_act}"/>
+        <repeat count="${n_part}" bind="part"><item id="on-${part.#}" class="he-btn" label="${part.label}" action="${part.act}"/></repeat>
         <item id="he-reset" class="he-btn" label="Reset" action="${reset_act}"/>
         <item id="he-run" class="he-btn ${run_cls}" label="${run_label}" action="${run_act}"/>
         <item id="he-speed" class="he-title" label="Current Speed" action="void"/>
         <item id="he-slower" class="he-btn" label="slower  (${speed})" action="${slower_act}"/>
         <item id="he-faster" class="he-btn" label="faster  (${speed})" action="${faster_act}"/>
         <item id="he-circuit" class="he-title" label="${circuit_label}" action="void"/>
-        <repeat count="${n_in}" bind="in"><item id="in-${in.#}" class="he-btn" label="${in.label}" action="${in.act}"/></repeat>
       </row>
     </panel>
+    <footer id="bars" class="he-footer">
+      <item id="ft-left" class="he-tog" label="${left_label}" action="${left_act}"/>
+      <item id="ft-right" class="he-tog" label="${right_label}" action="${right_act}"/>
+    </footer>
   </page>
 </window>

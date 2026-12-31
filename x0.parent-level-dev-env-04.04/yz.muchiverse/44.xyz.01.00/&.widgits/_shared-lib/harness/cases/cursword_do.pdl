@@ -26,6 +26,7 @@ COPYDIR | @.apps/cursword/events | @.apps/cursword/events
 COPY    | &.widgits/concept-bank/data/words/command_words.pdl | &.widgits/concept-bank/data/words/command_words.pdl
 COPY    | &.widgits/concept-bank/tool_rules.pdl | &.widgits/concept-bank/tool_rules.pdl
 COPY    | @.apps/halo-ez/chips.pdl | @.apps/halo-ez/chips.pdl
+COPY    | @.apps/halo-ez/views.pdl | @.apps/halo-ez/views.pdl
 COPY    | @.apps/halo-ez/halo-ez.xhtpm | @.apps/halo-ez/halo-ez.xhtpm
 COPY    | _.monads/_.cursword/entities/cursword/sprite.csv | _.monads/_.cursword/entities/cursword/sprite.csv
 COPYDIR | @.apps/nand-logic/netlists | @.apps/nand-logic/netlists
@@ -36,7 +37,7 @@ COPY    | @.apps/nand-logic/ops/nand_sim.c | @.apps/nand-logic/ops/nand_sim.c
 COPY    | @.apps/nand-logic/ops/tape_to_netlist.c | @.apps/nand-logic/ops/tape_to_netlist.c
 RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
 EXPECT_EXIT | 0 | builds-strict
-RUN     | gcc | -std=gnu11 | -O2 | -w | -o | @.apps/halo-ez/ops/+x/halo_ez.+x | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -lm
+RUN     | gcc | -std=gnu11 | -O2 | -w | -I/usr/include/freetype2 | -I/usr/local/include/freetype2 | -o | @.apps/halo-ez/ops/+x/halo_ez.+x | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -L/usr/local/lib | -lfreetype | -lm
 EXPECT_EXIT | 0 | halo-ez-builds
 RUN     | gcc | -std=gnu11 | -O2 | -w | -o | @.apps/nand-logic/ops/+x/nand_sim.+x | @.apps/nand-logic/ops/nand_sim.c
 EXPECT_EXIT | 0 | nand-sim-builds

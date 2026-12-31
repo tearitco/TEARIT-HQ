@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `halo_ez_views`, written with the case 2026-12-30. Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.halo_ez_views
+KIND | spoke
+KEYWORDS | halo, ez, views, card, chinese, emoji, hierarchy, lines, 3d, camera, sidebar, entity, taskbar, falstad, circuit
+SENTENCE | halo_ez_views (2026-12-30): HALO_EZ's house views at module level: view keys change the picture and never the circuit, a second press returns the identical picture, parts have taskbar rows.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> halo_ez_views --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/halo_ez_views.pdl
+SOURCE | written with the case 2026-12-30 (greybeard)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

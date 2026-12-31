@@ -5,13 +5,14 @@ CASE | verbs
 SCRATCH
 COPYDIR | @.apps/nand-logic/netlists | house/@.apps/nand-logic/netlists
 COPY | @.apps/halo-ez/chips.pdl | house/@.apps/halo-ez/chips.pdl
+COPY | @.apps/halo-ez/views.pdl | house/@.apps/halo-ez/views.pdl
 COPY | @.apps/halo-ez/circuitjs1/menu.pdl | house/@.apps/halo-ez/circuitjs1/menu.pdl
 COPY | _.monads/_.cursword/entities/cursword/sprite.csv | house/_.monads/_.cursword/entities/cursword/sprite.csv
 MKDIR | house/@.apps/nand-logic/ops/+x
 WRITE | house/#.desktop/hq_ui.pdl | click_two_step=1\n
 RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/nand-logic/ops/+x/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
 EXPECT_EXIT | 0 | nand_sim compiles
-RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -lm
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/usr/include/freetype2 | -I/usr/local/include/freetype2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -L/usr/local/lib | -lfreetype | -lm
 EXPECT_EXIT | 0 | halo_ez compiles with -Werror
 SPAWN | mgr | $T/halo_ez | $T/house | $T/house/@.apps/halo-ez
 WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty cursor=1,3 | 5000 | Cursword is alone at start

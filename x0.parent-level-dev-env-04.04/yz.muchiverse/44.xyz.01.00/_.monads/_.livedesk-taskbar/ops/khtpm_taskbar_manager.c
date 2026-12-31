@@ -2637,6 +2637,10 @@ static void livedesk_snapshot_desk(const char *house_root, const char *sroot, co
     int pids[KTB_LIVEDESK_MAX_OPEN], indexes[KTB_LIVEDESK_MAX_OPEN];
     char ents[KTB_LIVEDESK_MAX_OPEN][128], paths[KTB_LIVEDESK_MAX_OPEN][KTB_PATH_BUF];
     int n = livedesk_read_open(house_root, pids, ents, paths, indexes, KTB_LIVEDESK_MAX_OPEN);
+    /* 2026-12-30: an entity that lives inside a window (a file <pkg>/in_window, e.g. a chip on halo-ez's board) is not a desktop item: it goes into no desk page and no pals copy, and it must not
+     * count below, where a short count protects the saved page. */
+    { int m = 0; for (int i = 0; i < n; i++) { char mk[KTB_PATH_BUF + 16]; snprintf(mk, sizeof mk, "%s/in_window", paths[i]); FILE *mf = fopen(mk, "r"); if (mf) { fclose(mf); continue; }
+          if (m != i) { pids[m] = pids[i]; indexes[m] = indexes[i]; memcpy(ents[m], ents[i], sizeof ents[0]); memcpy(paths[m], paths[i], sizeof paths[0]); } m++; } n = m; }
     /* REAL FIX 2026-08-30, direct live incident: switching desks while
      * the live entity registry was (transiently) empty - e.g. right
      * after a taskbar restart, before entities re-register - silently

@@ -1,0 +1,17 @@
+# views.pdl - how each kind of part looks in the Chinese and emoji views (read by ops/halo_views.c). Change rows, not code.
+# Emoji are ones board-viewer already has pictures for (board-viewer/pieces/registry/emoji_view). The last field is the tile colour.
+# LOOK | kind | value | Chinese | emoji hex | tile rrggbb
+LOOK | nand   | 0 | 与非 | 1F9F1 | 4a5060
+LOOK | nand   | 1 | 与非 | 1F9F1 | c9a93a
+LOOK | inv    | 0 | 非 | 1F300 | 4a5060
+LOOK | inv    | 1 | 非 | 1F300 | c9a93a
+LOOK | in     | 0 | 低 | 1F30A | 4a5060
+LOOK | in     | 1 | 高 | 1F525 | c9a93a
+LOOK | switch | 0 | 关 | 1F6AA | 4a5060
+LOOK | switch | 1 | 开 | 1F6AA | c9a93a
+LOOK | button | 0 | 按 | 1F579 | 4a5060
+LOOK | button | 1 | 按 | 1F579 | c9a93a
+LOOK | out    | 0 | 出 | 1F4E6 | 4a5060
+LOOK | out    | 1 | 出 | 1F48E | c9a93a
+LOOK | led    | 0 | 灯 | 1FAA8 | 40282c
+LOOK | led    | 1 | 灯 | 1F31F | c83030

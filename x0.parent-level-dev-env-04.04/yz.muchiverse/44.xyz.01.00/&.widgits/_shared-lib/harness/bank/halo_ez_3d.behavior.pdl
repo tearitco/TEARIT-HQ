@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `halo_ez_3d`, written with the case 2026-12-30. Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.halo_ez_3d
+KIND | spoke
+KEYWORDS | halo, ez, 3d, gpu, renderer, egl, emoji, birds, eye, pov, picture
+SENTENCE | halo_ez_3d (2026-12-30): HALO_EZ's real 3D picture from the house GPU renderer: points of view and emoji give different pictures.
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> halo_ez_3d --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/halo_ez_3d.pdl
+SOURCE | written with the case 2026-12-30 (greybeard)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

@@ -1,0 +1,52 @@
+# halo_ez_3d (2026-12-30, HALO_EZ round 3): the real 3D picture, drawn by the house GPU renderer (board-viewer bv_gpu_desk_render, headless EGL). Needs EGL + GLES3 and a CJK-capable freetype; without EGL the compile row fails.
+RESULTS | ../results/halo_ez_3d.txt
+CASE | three_d
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | house/@.apps/nand-logic/netlists
+COPY | @.apps/halo-ez/chips.pdl | house/@.apps/halo-ez/chips.pdl
+COPY | @.apps/halo-ez/views.pdl | house/@.apps/halo-ez/views.pdl
+COPY | @.apps/halo-ez/circuitjs1/menu.pdl | house/@.apps/halo-ez/circuitjs1/menu.pdl
+COPY | _.monads/_.cursword/entities/cursword/sprite.csv | house/_.monads/_.cursword/entities/cursword/sprite.csv
+COPY | &.widgits/board-viewer/emoji_view.pdl | house/&.widgits/board-viewer/emoji_view.pdl
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F9F1.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F9F1.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F300.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F300.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F30A.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F30A.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F525.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F525.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F6AA.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F6AA.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F579.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F579.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F4E6.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F4E6.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F48E.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F48E.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1FAA8.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1FAA8.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F31F.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F31F.rgba
+COPY | &.widgits/board-viewer/ops/bv_raymarch.frag | house/&.widgits/board-viewer/ops/bv_raymarch.frag
+MKDIR | house/@.apps/nand-logic/ops/+x
+MKDIR | house/&.widgits/board-viewer/ops/+x
+MKDIR | house/#.desktop
+RUN | gcc | -std=gnu11 | -O2 | -o | $T/house/@.apps/nand-logic/ops/+x/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | nand_sim compiles
+RUN | gcc | -O2 | -w | -I/usr/local/include | -o | $T/house/&.widgits/board-viewer/ops/+x/bv_gpu_desk_render.+x | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_desk_render.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -L/usr/local/lib | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | the house 3D renderer compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/usr/include/freetype2 | -I/usr/local/include/freetype2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -L/usr/local/lib | -lfreetype | -lm
+EXPECT_EXIT | 0 | halo_ez compiles
+SPAWN | mgr | $T/halo_ez | $T/house | $T/house/@.apps/halo-ez
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty | 5000 | started
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD xor
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=xor | 5000 | XOR loaded
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 117
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | picture=1 | 30000 | the renderer drew the 3D picture
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | third
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 111
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view 3d pov=4 | 30000 | bird's eye
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | bird
+EXPECT_NE | $bird | $third | another point of view is another picture
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 92
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | emoji=1 | 30000 | emoji in 3D
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | birdemoji
+EXPECT_NE | $birdemoji | $bird | the parts stand as emoji
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | QUIT
+SLEEP | 1500
+EXPECT_DEAD | $mgr | QUIT ends the backend
+CLEAN

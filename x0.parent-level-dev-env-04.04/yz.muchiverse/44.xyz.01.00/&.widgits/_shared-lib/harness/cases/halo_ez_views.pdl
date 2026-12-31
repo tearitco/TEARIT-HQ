@@ -1,0 +1,128 @@
+# halo_ez_views (2026-12-30, HALO_EZ round 3): the house views, at the module level (no X window). ONE scene, several projections: the view keys change the picture and never the circuit,
+# pressing a key twice gives the identical picture back, and every part is an entity row for the bottom taskbar. The 3D GPU picture is halo_ez_3d.pdl; here only the scene it is handed.
+RESULTS | ../results/halo_ez_views.txt
+CASE | views
+SCRATCH
+COPYDIR | @.apps/nand-logic/netlists | house/@.apps/nand-logic/netlists
+COPY | @.apps/halo-ez/chips.pdl | house/@.apps/halo-ez/chips.pdl
+COPY | @.apps/halo-ez/views.pdl | house/@.apps/halo-ez/views.pdl
+COPY | @.apps/halo-ez/circuitjs1/menu.pdl | house/@.apps/halo-ez/circuitjs1/menu.pdl
+COPY | _.monads/_.cursword/entities/cursword/sprite.csv | house/_.monads/_.cursword/entities/cursword/sprite.csv
+COPY | &.widgits/board-viewer/emoji_view.pdl | house/&.widgits/board-viewer/emoji_view.pdl
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F9F1.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F9F1.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F300.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F300.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F30A.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F30A.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F525.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F525.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F6AA.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F6AA.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F579.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F579.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F4E6.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F4E6.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F48E.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F48E.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1FAA8.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1FAA8.rgba
+COPY | &.widgits/board-viewer/pieces/registry/emoji_view/1F31F.rgba | house/&.widgits/board-viewer/pieces/registry/emoji_view/1F31F.rgba
+MKDIR | house/@.apps/nand-logic/ops/+x
+MKDIR | house/#.desktop
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -O2 | -o | $T/house/@.apps/nand-logic/ops/+x/nand_sim.+x | $HOUSE/@.apps/nand-logic/ops/nand_sim.c
+EXPECT_EXIT | 0 | nand_sim compiles
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -I/usr/include/freetype2 | -I/usr/local/include/freetype2 | -o | $T/halo_ez | $HOUSE/@.apps/halo-ez/ops/halo_ez.c | -L/usr/local/lib | -lfreetype | -lm
+EXPECT_EXIT | 0 | halo_ez compiles with -Werror
+SPAWN | mgr | $T/halo_ez | $T/house | $T/house/@.apps/halo-ez
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty | 5000 | started
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | OPT dots off
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD xor
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=xor | 5000 | XOR loaded
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad pov=2 emoji=0 lines=0 left=1 right=1 | 5000 | default: Falstad look, hierarchy lines hidden, both side bars open
+# ---- every part is an entity with a taskbar row ----
+WAIT_HAS | house/#.desktop/livedesk_open.txt | ENTITY=g1-xor | 5000 | gate g1 has a row for the bottom bar
+WAIT_HAS | house/#.desktop/livedesk_open.txt | ENTITY=y-xor | 5000 | and so has the output
+EXPECT_HAS | house/#.desktop/livedesk_open.txt | ENTITY=a-xor | and the input
+EXPECT_EXISTS | house/@.apps/halo-ez/state/entities/g1-xor/in_window | marked as living inside the window
+# clicking its bar cell is OPEN_CONTEXT in its relay
+WRITE | house/@.apps/halo-ez/state/entities/g2-xor/interact_relay.txt | OPEN_CONTEXT\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | note g2 selected | 6000 | the bar cell selects that part
+# ---- numbered part rows ----
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | n_part=7 | 5000 | a numbered row per part
+EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | book_label=book: halo-ez\npage_label=page: xor | the house book : page header
+EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | 'FLIP a' | an input row flips
+EXPECT_HAS | house/@.apps/halo-ez/state/ui.txt | 'SEL g1' | a gate row selects
+# the status note is part of the picture: take the baseline after one card round trip, so both carry the same note
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 47
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view card | 5000 | warm up: card
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 47
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad | 5000 | warm up: back
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | falstad
+# ---- card view: / (with In OFF, the window sends KEY n) ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | IN off
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 47
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view card | 5000 | slash gives the card view with In off
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | gate g1 nand | NEGATIVE same circuit
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | card
+EXPECT_NE | $card | $falstad | the card picture is not the Falstad picture
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | KEY 47
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad | 5000 | slash again goes back
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | back
+EXPECT_EQ | $back | $falstad | and the picture is identical
+# ---- Chinese: backtick, with In ON through keys.txt ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | IN on
+APPEND | house/@.apps/halo-ez/state/keys.txt | 96 1\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view chinese | 5000 | backtick gives Chinese symbols
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | cjk
+EXPECT_NE | $cjk | $falstad | the Chinese picture differs
+APPEND | house/@.apps/halo-ez/state/keys.txt | 96 2\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad | 5000 | backtick returns to where it came from
+# ---- emoji: backslash ----
+APPEND | house/@.apps/halo-ez/state/keys.txt | 92 3\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | emoji=1 | 5000 | backslash gives emoji
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | emo
+EXPECT_NE | $emo | $falstad | the emoji picture differs
+APPEND | house/@.apps/halo-ez/state/keys.txt | 92 4\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | emoji=0 | 5000 | and back
+# ---- hierarchy lines: Shift+/ ----
+APPEND | house/@.apps/halo-ez/state/keys.txt | 63 5\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | lines=1 | 5000 | shift+slash shows the hierarchy lines
+RUN | cksum | $T/house/@.apps/halo-ez/state/screen.raw
+CAPTURE | lin
+EXPECT_NE | $lin | $falstad | the lines are drawn
+APPEND | house/@.apps/halo-ez/state/keys.txt | 63 6\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | lines=0 | 5000 | and hidden again
+# ---- camera keys do nothing in a flat view ----
+APPEND | house/@.apps/halo-ez/state/keys.txt | 119 7\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | press y u i o or p first | 5000 | NEGATIVE w in a flat view says so
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad | and stays flat
+# ---- 3D: the scene handed to the house GPU renderer (no renderer in this scratch house, and it says so) ----
+APPEND | house/@.apps/halo-ez/state/keys.txt | 117 8\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view 3d pov=2 | 5000 | u is third person
+EXPECT_HAS | house/@.apps/halo-ez/state/screen.txt | picture=0 | NEGATIVE without the renderer there is no 3D picture
+EXPECT_HAS | house/@.apps/halo-ez/state/d3/desk/shapes.txt | PRISM | the NAND gates are prisms in the scene
+EXPECT_HAS | house/@.apps/halo-ez/state/d3/desk/shapes.txt | ROD | the wires are rods
+APPEND | house/@.apps/halo-ez/state/keys.txt | 121 9\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view 3d pov=1 | 5000 | y is first person
+APPEND | house/@.apps/halo-ez/state/keys.txt | 105 10\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view 3d pov=3 | 5000 | i is free roam
+APPEND | house/@.apps/halo-ez/state/keys.txt | 113 11\n119 12\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | yaw=-15 | 5000 | q turns and w walks
+APPEND | house/@.apps/halo-ez/state/keys.txt | 111 13\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view 3d pov=4 | 5000 | o is bird's eye
+APPEND | house/@.apps/halo-ez/state/keys.txt | 112 14\n
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | view falstad | 5000 | p goes back to 2D
+# ---- side bars collapse ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | OPT left
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | left_on=\n | 5000 | the left bar hides
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | OPT right
+WAIT_HAS | house/@.apps/halo-ez/state/ui.txt | right_on=\n | 5000 | the right bar hides
+# ---- rows leave the bar with their parts ----
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | CLEAR
+WAIT_HAS | house/@.apps/halo-ez/state/screen.txt | chip=empty | 5000 | cleared
+SLEEP | 500
+EXPECT_LACKS | house/#.desktop/livedesk_open.txt | ENTITY=g1-xor | NEGATIVE a cleared board leaves no row
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | LOAD switch
+WAIT_HAS | house/#.desktop/livedesk_open.txt | ENTITY=s1-switch | 5000 | the new parts get rows
+RUN | $T/halo_ez | ctl | $T/house/@.apps/halo-ez | QUIT
+SLEEP | 2000
+EXPECT_DEAD | $mgr | QUIT ends the backend
+EXPECT_LACKS | house/#.desktop/livedesk_open.txt | ENTITY=s1-switch | and takes its rows with it
+CLEAN

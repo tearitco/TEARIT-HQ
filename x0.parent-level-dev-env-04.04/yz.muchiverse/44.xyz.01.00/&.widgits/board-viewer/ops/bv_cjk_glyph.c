@@ -38,6 +38,8 @@ static const char *k_font_paths[] = {
     "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
     "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",      /* macOS (2026-12-30) */
+    "/System/Library/Fonts/STHeiti Medium.ttc",
     NULL
 };
 
