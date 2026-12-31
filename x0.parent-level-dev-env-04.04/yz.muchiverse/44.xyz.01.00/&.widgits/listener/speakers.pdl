@@ -41,3 +41,4 @@ EQ | * | -8 | -14 | -8
 LEVEL | * | -5
 LEVEL | cursword | 0
 SPEAKER | oz | oz-voice | 0 | plain
+SPEAKER | tomo | ja-JP-NanamiNeural-en | 0 | soft
