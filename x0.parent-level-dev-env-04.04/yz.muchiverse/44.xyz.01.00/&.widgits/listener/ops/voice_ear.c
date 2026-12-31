@@ -272,11 +272,17 @@ static void chat(int live) {
                 int len = (int)(end - nm); if (len > 40) snprintf(name, sizeof name, "%.22s...%.15s", nm, end - 15); else snprintf(name, sizeof name, "%.*s", len, nm);
                 while (*end && strchr(".,;:) ", *end)) end++;
                 nameat = (int)(fp - b); namelen = (int)strlen(name); snprintf(nb, sizeof nb, "%.*s%s%s%s", nameat, b, name, *end ? " " : "", end); b = nb; } }
+        char face[PL + 96] = "", tag[16] = "", head[64]; { char id[48]; size_t m = 0; for (const char *c = sp; *c && m + 1 < sizeof id; c++) if (isalnum((unsigned char)*c) || *c == '-' || *c == '_') id[m++] = (char)tolower((unsigned char)*c); id[m] = 0;
+            if (!strcmp(id, "opus")) strcpy(id, "boss"); if (!strcmp(id, "cat")) strcpy(id, "lloyd");
+            char p[PL + 120]; snprintf(face, sizeof face, "%.3000s/chat-face/%s", g_data, id); snprintf(p, sizeof p, "%s/sprite.csv", face); if (!m || access(p, R_OK)) face[0] = 0;
+            snprintf(p, sizeof p, "%.3000s/chat-face/%s/tag.txt", g_data, id); FILE *tf = fopen(p, "r"); if (tf) { if (fscanf(tf, "%15s", tag) != 1) tag[0] = 0; fclose(tf); } }
+        snprintf(head, sizeof head, tag[0] ? "%.32s [%.12s]" : "%.32s", said ? a : "JB", tag);
         const char *b0 = b;
         while (*b) {
-            size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(said ? a : "JB") + 4 : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
+            size_t c = strlen(b), room = CHAT_W - (first ? strlen(when) + strlen(head) + 4 + (face[0] ? 3 : 0) : 7); if (c > room) { c = room; while (c > 20 && b[c] != ' ') c--; if (b[c] != ' ') c = room; }
             if (nameat >= 0) { int off = (int)(b - b0); if (off < nameat && off + (int)c > nameat) c = (size_t)(nameat - off); else if (off == nameat) c = (size_t)namelen; }
-            if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, said ? a : "JB", (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
+            if (first) fprintf(w, "msg_%d_text=%s  %s: %.*s\n", k, when, head, (int)c, b); else fprintf(w, "msg_%d_text=       %.*s\n", k, (int)c, b);
+            if (first && face[0]) fprintf(w, "msg_%d_face=%s\nmsg_%d_ic=sprite-inline\n", k, face, k); else fprintf(w, "msg_%d_face=\nmsg_%d_ic=\n", k, k);
             /* one colour per speaker; opus is the Boss's voice name and sonnet an Emma's */
             fprintf(w, "msg_%d_link=%d\nmsg_%d_plain=%d\nmsg_%d_at=%ld\n", k, link, k, !link, k, (long)t);
             fprintf(w, "msg_%d_class=%s", k++, !said ? "vc-jb" : !strcasecmp(a, "boss") || !strcasecmp(a, "opus") ? "vc-boss" : !strcasecmp(a, "luna") ? "vc-luna" : !strncasecmp(a, "emma", 4) || !strncasecmp(a, "sonnet", 6) ? "vc-emma" : "vc-other"); fprintf(w, "%s\n", alt ? "-b" : ""); b += c; while (*b == ' ') b++; first = 0;

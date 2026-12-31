@@ -184,6 +184,14 @@ static void of_slack(Org *o) {
         if (stat(p, &st) || now - st.st_mtime > OF_SLACK_S) o->n[i].busy = 2;
     }
 }
+/* chat faces (JB 2026-12-30, "our sprites tiny next to us in chat + tags kinda like discord"): <data>/chat-face/<id>/{sprite.csv,tag.txt}, written when the chart changes */
+static void of_chat_faces(const Org *o, const OrgStyle *st) {
+    char d[PL + 96], p[PL + 120]; snprintf(d, sizeof d, "%.3000s/chat-face", g_data); mkdir(d, 0700);
+    for (int i = 0; i < o->nn; i++) { const OrgNode *a = &o->n[i]; if (!a->id[0] || strchr(a->id, '/') || a->id[0] == '.') continue;
+        snprintf(d, sizeof d, "%.3000s/chat-face/%.60s", g_data, a->id); mkdir(d, 0700); ofm_sprite(&st[i], d);
+        const char *tag = !strcmp(a->id, "jb") ? "OWNER" : !strcmp(a->id, "boss") ? "BOSS" : (strstr(a->job, "PET") || strstr(a->job, "pet")) ? "PET" : !strcmp(a->machine, "mac") ? "MAC" : !strcmp(a->machine, "win") ? "WIN" : !strcmp(a->machine, "jb") ? "JB-PC" : "BOT";
+        snprintf(p, sizeof p, "%s/tag.txt", d); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s\n", tag); fclose(f); } }
+}
 static void office(void) {
     static unsigned long sig, shape_sig; static int ow, oh; static Org o; static OrgStyle st[ORG_MAX]; static OrgMachine mc[ORG_MAX]; static OrgRole rl[ORG_MAX]; static OrgLayout L;
     char p[PL + 80], dir[PL + 8]; int i, W = 700, H = 760, working = 0;
@@ -209,6 +217,7 @@ static void office(void) {
         if (st[i].art[0] == '@') { struct stat s; snprintf(p, sizeof p, "%s/sprites/%s.png", g_data, st[i].art + 1); art = art * 1000003UL + (stat(p, &s) ? 0UL : (unsigned long)s.st_mtime * 31 + (unsigned long)s.st_size + 1); }
     }
     for (i = 0; i < o.nl; i++) shape = of_hash(of_hash(shape, o.l[i].from), o.l[i].to);
+    { static unsigned long faces; if (faces != shape) { faces = shape; of_chat_faces(&o, st); } }
     of_calendar_sync(); CcStatus cal; char cal_head[64] = ""; int top = 0;      /* the company calendar strip; no calendar = the office as before */
     if (of_calendar_status(&cal)) { top = OC_H; snprintf(cal_head, sizeof cal_head, "YEAR %d  Q%d  %d/%d%s", cal.year, cal.quarter, cal.count, cal.size, cal.full ? "  FULL" : ""); }
     int rv = of_review_page(); if (rv) working = 0;      /* the reviews page covers the desks */
