@@ -1,0 +1,11 @@
+# Customer service rules. `RULE | topic | fact | gt,eq,any | n | next state | reply` . The first true row of a topic wins.
+# next state: answered, or person (a human must look). Words in {braces} are filled from the ledgers. The bot never moves coins.
+RULE | lost   | pending_in  | gt  | 0 | answered | A deposit of yours is queued and waiting for the next block. It is counted as soon as it is mined. Look at your Wallet tab again in a moment.
+RULE | lost   | deposits    | gt  | 0 | answered | I found {deposits} deposit(s) from your wallet on the chain: {dep_list} All are counted. Your account holds {balance}. If one is still missing, write back and a person will look.
+RULE | lost   | deposits    | eq  | 0 | person   | I found no transfer from your wallet to the exchange on either chain. Nothing was lost on our side that I can see. A person will look.
+RULE | stuck  | order_found | eq  | 0 | person   | I cannot find an order #{order_found} of yours. A person will look.
+RULE | stuck  | order_left  | eq  | 0 | answered | That order is finished or cancelled. Filled: {order_done} mined. Nothing is locked for it.
+RULE | stuck  | order_left  | gt  | 0 | answered | That order is waiting in the book at {order_price}, with {order_left} mined unfilled. It fills when someone takes that price. To free the coins now, type: cancel and the order number.
+RULE | locked | locked      | eq  | 0 | answered | Nothing of yours is locked. You hold {balance}.
+RULE | locked | locked      | gt  | 0 | answered | Locked: {locked}. It is held by {reasons}. Cancel or withdraw an open order or offer, or repay a loan, to free it.
+RULE | hacked | pending_in  | any | 0 | person   | A person will look now. Withdrawals from your account to your wallet: {withdrawals} I have not moved or frozen anything. Change nothing you do not recognise, and write what you saw.

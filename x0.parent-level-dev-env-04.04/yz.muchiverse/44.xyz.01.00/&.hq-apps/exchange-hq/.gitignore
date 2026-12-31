@@ -4,3 +4,8 @@ exchange_action.txt
 exchange.seq
 audit/
 ops/+x/
+chain/
+lock
+chart*
+cli_io_state.txt
+.hq_manager/

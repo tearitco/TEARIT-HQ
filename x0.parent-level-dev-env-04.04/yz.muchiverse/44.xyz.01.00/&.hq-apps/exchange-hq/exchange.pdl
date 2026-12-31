@@ -15,3 +15,8 @@ LOAN  | max_days        | 30       # longest loan
 LOAN  | default_rate_bp | 100      # the hotbar Lend button offers this
 LOAN  | default_days    | 2
 QUICK | lot_mc          | 1000     # size of the hotbar buy / sell / lend buttons, in millicones
+# Real custody on two TEST chains (DESIGN.md). Without this row the window is the old paper ledger.
+CUSTODY | enabled        | 1
+LOAN  | collateral_pct   | 150      # collateral locked in the other coin, percent of the loan's value at the average price
+LOAN  | penalty_pct      | 5        # extra the lender gets from the collateral when a loan is not repaid
+DESK  | operator         | operator   # the account that answers tickets a person must see

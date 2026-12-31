@@ -1,0 +1,8 @@
+BEHAVIOR | harness.exchange_custody
+KIND | spoke
+KEYWORDS | exchange, custody, wallet, deposit, withdraw, order, lend, borrow, repay, default, auction, ticket, double, spend, books
+SENTENCE | exchange_custody: real custody on two test chains; limits, locks, price-time fills, lending auction with escrowed collateral, help desk, confirm step, two requests at once.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/exchange_custody.pdl
+SOURCE | hand-written 2026-12-30 (greybeard); keywords are guesses
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

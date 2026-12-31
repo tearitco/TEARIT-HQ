@@ -1,0 +1,30 @@
+# exchange_drive - the REAL Exchange window on a hidden screen, driven by name with real clicks and keys (xch_drive): create account, test coins,
+# deposit with its CONFIRM question, BACK moves nothing, more than you hold is refused. Needs XCH_DISPLAY = a screen nobody is looking at
+# (EXCHANGE-HARNESSES.md says how to make one) and the renderer built. No Exchange window may already be open on it. Never a visible screen.
+RESULTS | ../results/exchange_drive.txt
+NEEDENV | XCH_DISPLAY
+CASE    | drive
+SCRATCH |
+MKDIR   | book
+ENV | DISPLAY | $XCH_DISPLAY
+ENV | XCH_BOOK | $T/book
+SPAWN | W | $HOUSE/_.monads/_.livedesk-taskbar/ops/+x/khtpm_core_render.+x | $HOUSE | $HOUSE/&.hq-apps/exchange-hq/exchange-hq.xhtpm
+SLEEP | 6000
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | signup | dora | dpass
+EXPECT_OUT | Welcome, dora | account-made-by-typing
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | faucet | cones
+EXPECT_OUT | Test cones added | button-pressed
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | deposit | cones | 500
+EXPECT_OUT | cannot deposit | too-much-is-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | deposit | cones | 5
+EXPECT_OUT | asks: Move 5.000 cones | confirm-is-asked
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | back
+EXPECT_OUT | Nothing was moved | back-cancels
+RUN | /bin/sh | -c | cat $T/book/chain/chains/xcones/data/*.txt \p grep -c 'TX.dora.xch_vault'
+EXPECT_OUT_IS | 0 | back-moved-nothing
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | deposit | cones | 5
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/xch_drive.+x | $HOUSE | confirm
+EXPECT_OUT | Deposited 5.000 cones | confirm-moves-it
+RUN | /bin/sh | -c | cat $T/book/chain/chains/xcones/data/blockchain.txt \p grep -c 'TX.dora.xch_vault.5000.'
+EXPECT_OUT_IS | 1 | the-chain-shows-it
+CLEAN |

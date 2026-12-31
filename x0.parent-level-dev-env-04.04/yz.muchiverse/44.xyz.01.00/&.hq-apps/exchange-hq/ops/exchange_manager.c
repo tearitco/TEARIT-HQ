@@ -27,10 +27,13 @@
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <stdarg.h>
+#include <ctype.h>
+#include <dirent.h>
+#include <sys/file.h>
 #define PL 4096
 #define MAXU 8
-#define MAXT 4000
-#define MAXO 2000
+#define MAXT 60000
+#define MAXO 30000
 #define MAXL 600
 #define LADDER 4
 #define FEEDN 14
@@ -38,11 +41,12 @@
 #define CW 728
 #define CH 526
 static char pkg[PL], house[PL], cur_tab[16] = "market", sel_unit[16] = "mined", chart_mode[8] = "price", msg[320] = "";
+static char book[PL], me_user[48] = "", desk_operator[48] = "operator"; static int custody = 0; static long coll_pct = 150, penalty_pct = 5;
 typedef struct { char id[16], label[64]; long seed, avg, prev_avg, last, vol; int trades; } Unit;
 static Unit U[MAXU]; static int nU = 0;
 static double fee_pct = 2, maker_pct = 0; static int win_n = 20, band = 50; static long floor_bp = 10, ceil_bp = 1000000;
 static long day_s = 600, max_rate = 500, max_days = 30, def_rate = 100, def_days = 2, lot = 1000;
-typedef struct { long n, ts; char taker[48], side[8], unit[16], maker[48]; long amount, price, value, fee, buy_id, sell_id; } Trade;
+typedef struct { long n, ts; char taker[48], side[8], unit[16], maker[48]; long amount, price, value, fee, buy_id, sell_id; long long tfee_parts, mfee_parts; } Trade;
 static Trade T[MAXT]; static int nT = 0; static long fee_income = 0;
 typedef struct { long id, ts, amount, price, filled; char actor[48], side[8], unit[16]; int canceled; } Order;
 static Order O[MAXO]; static int nO = 0; static long next_oid = 1;
@@ -53,13 +57,17 @@ static Offer OF[MAXL]; static int nOF = 0; static Loan LN[MAXL]; static int nLN 
 static void trim(char *s) { char *a = s; while (*a == ' ' || *a == '\t') a++; memmove(s, a, strlen(a) + 1); size_t n = strlen(s); while (n && (s[n-1] == ' ' || s[n-1] == '\t' || s[n-1] == '\n' || s[n-1] == '\r')) s[--n] = 0; }
 static void path_of(char *o, const char *rel) { snprintf(o, PL, "%s/%s", pkg, rel); }
 static int split(char *line, char **f, int max) { int n = 0; char *p = line; while (n < max) { f[n++] = p; char *b = strchr(p, '|'); if (!b) break; *b = 0; p = b + 1; } for (int i = 0; i < n; i++) trim(f[i]); return n; }
-static void append_line(const char *rel, const char *line) { char p[PL]; path_of(p, rel); FILE *f = fopen(p, "a"); if (f) { fputs(line, f); fclose(f); } }
+/* the ledgers live in the BOOK folder (XCH_BOOK, default the package): one authority, shared by every window that uses it */
+static void book_path(char *o, const char *rel) { snprintf(o, PL, "%s/%s", book, rel); }
+static void book_append(const char *rel, const char *line) { char p[PL]; book_path(p, rel); int fd = open(p, O_WRONLY | O_APPEND | O_CREAT, 0644); if (fd >= 0) { if (write(fd, line, strlen(line)) < 0) {} close(fd); } }
+static void append_line(const char *rel, const char *line) { book_append(rel, line); }
 static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 static void say(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vsnprintf(msg, sizeof msg, fmt, ap); va_end(ap); }
 
 /* ---------------- settings ---------------- */
 static void load_settings(void) {
     char p[PL], line[512]; path_of(p, "exchange.pdl"); FILE *f = fopen(p, "r"); nU = 0; if (!f) return;
+    custody = 0;
     while (fgets(line, sizeof line, f)) { if (line[0] == '#') continue; char *c = strstr(line, "   #"); if (c) *c = 0; char *fl[6]; int n = split(line, fl, 6); if (n < 3) continue;
         if (!strcmp(fl[0], "FEE") && !strcmp(fl[1], "percent")) fee_pct = atof(fl[2]);
         else if (!strcmp(fl[0], "FEE") && !strcmp(fl[1], "maker_percent")) maker_pct = atof(fl[2]);
@@ -73,6 +81,10 @@ static void load_settings(void) {
         else if (!strcmp(fl[0], "LOAN") && !strcmp(fl[1], "default_rate_bp")) def_rate = atol(fl[2]);
         else if (!strcmp(fl[0], "LOAN") && !strcmp(fl[1], "default_days")) def_days = atol(fl[2]);
         else if (!strcmp(fl[0], "QUICK") && !strcmp(fl[1], "lot_mc")) lot = atol(fl[2]);
+        else if (!strcmp(fl[0], "CUSTODY") && !strcmp(fl[1], "enabled")) custody = atoi(fl[2]) == 1;
+        else if (!strcmp(fl[0], "LOAN") && !strcmp(fl[1], "collateral_pct")) coll_pct = atol(fl[2]);
+        else if (!strcmp(fl[0], "LOAN") && !strcmp(fl[1], "penalty_pct")) penalty_pct = atol(fl[2]);
+        else if (!strcmp(fl[0], "DESK") && !strcmp(fl[1], "operator")) snprintf(desk_operator, 48, "%s", fl[2]);
         else if (!strcmp(fl[0], "UNIT") && n >= 4 && nU < MAXU) { snprintf(U[nU].id, 16, "%s", fl[1]); snprintf(U[nU].label, 64, "%s", fl[2]); U[nU].seed = atol(fl[3]); nU++; } }
     fclose(f); if (win_n < 1) win_n = 1; if (win_n > 500) win_n = 500; if (day_s < 1) day_s = 1; if (lot < 1) lot = 1; }
 static int set_setting(const char *key, int dir) {
@@ -89,13 +101,13 @@ static int set_setting(const char *key, int dir) {
 
 /* ---------------- replay: fills, orders, rates ---------------- */
 static void load_trades(void) {
-    char p[PL], line[600]; path_of(p, "ledger/trades.txt"); FILE *f = fopen(p, "r"); nT = 0; fee_income = 0; if (!f) return;
-    while (fgets(line, sizeof line, f) && nT < MAXT) { char *fl[14]; int n = split(line, fl, 14); if (n < 10 || strcmp(fl[0], "TRADE")) continue; Trade *t = &T[nT++]; memset(t, 0, sizeof *t); t->n = atol(fl[1]); t->ts = atol(fl[2]); snprintf(t->taker, 48, "%s", fl[3]); snprintf(t->side, 8, "%s", fl[4]); snprintf(t->unit, 16, "%s", fl[5]); t->amount = atol(fl[6]); t->price = atol(fl[7]); t->value = atol(fl[8]); t->fee = atol(fl[9]);
-        if (n >= 13) { snprintf(t->maker, 48, "%s", fl[10]); t->buy_id = atol(fl[11]); t->sell_id = atol(fl[12]); } fee_income += t->fee; }
+    char p[PL], line[600]; book_path(p, "ledger/trades.txt"); FILE *f = fopen(p, "r"); nT = 0; fee_income = 0; if (!f) return;
+    while (fgets(line, sizeof line, f) && nT < MAXT) { char *fl[16]; int n = split(line, fl, 16); if (n < 10 || strcmp(fl[0], "TRADE")) continue; Trade *t = &T[nT++]; memset(t, 0, sizeof *t); t->n = atol(fl[1]); t->ts = atol(fl[2]); snprintf(t->taker, 48, "%s", fl[3]); snprintf(t->side, 8, "%s", fl[4]); snprintf(t->unit, 16, "%s", fl[5]); t->amount = atol(fl[6]); t->price = atol(fl[7]); t->value = atol(fl[8]); t->fee = atol(fl[9]);
+        if (n >= 13) { snprintf(t->maker, 48, "%s", fl[10]); t->buy_id = atol(fl[11]); t->sell_id = atol(fl[12]); } if (n >= 15) { t->tfee_parts = atoll(fl[13]); t->mfee_parts = atoll(fl[14]); } else t->tfee_parts = t->fee * 10000LL; fee_income += t->fee; }
     fclose(f); }
 static Order *find_order(long id) { for (int i = 0; i < nO; i++) if (O[i].id == id) return &O[i]; return NULL; }
 static void load_orders(void) {
-    char p[PL], line[400]; path_of(p, "ledger/orders.txt"); FILE *f = fopen(p, "r"); nO = 0; next_oid = 1; if (f) {
+    char p[PL], line[400]; book_path(p, "ledger/orders.txt"); FILE *f = fopen(p, "r"); nO = 0; next_oid = 1; if (f) {
         while (fgets(line, sizeof line, f)) { char *fl[10]; int n = split(line, fl, 10); if (n < 4) continue;
             if (!strcmp(fl[0], "ORDER") && n >= 8 && nO < MAXO) { Order *o = &O[nO++]; memset(o, 0, sizeof *o); o->id = atol(fl[1]); o->ts = atol(fl[2]); snprintf(o->actor, 48, "%s", fl[3]); snprintf(o->side, 8, "%s", fl[4]); snprintf(o->unit, 16, "%s", fl[5]); o->amount = atol(fl[6]); o->price = atol(fl[7]); if (o->id >= next_oid) next_oid = o->id + 1; }
             else if (!strcmp(fl[0], "CANCEL")) { Order *o = find_order(atol(fl[1])); if (o) o->canceled = 1; } } fclose(f); }
@@ -118,16 +130,22 @@ static void build_book(void) { nBID = nASK = 0; best_bid = best_ask = 0;
 static void load_all(void) { load_trades(); load_orders(); derive(); build_book(); }
 
 /* ---------------- orders and matching ---------------- */
+static int check_order(const char *u, const char *side, const char *unit, long long amount, long long price);
+static long market_room(const char *u, long px, long want);
 static void place_order(const char *actor, const char *side, const char *unit, long amount, long price) {
     int ui = unit_index(unit); if (ui < 0) { say("unknown unit %s", unit); return; } if (!strcmp(unit, "cones")) { say("cones are the preferred unit; trade another unit against them"); return; } if (amount <= 0) { say("amount must be above 0"); return; }
+    if (custody && !check_order(actor, side, unit, amount, price)) return;
     int buy = !strcmp(side, "buy"); load_all(); long avg = U[ui].avg; int market = price <= 0;
-    if (!market && labs(price - avg) * 100 > avg * band) { say("refused: %ld bp is more than %d%% from the %ld bp average", price, band, avg); return; }
+    if (!market && labs(price - avg) * 100 > avg * band) { if (custody) say("That price is too far from the average %.4f. Allowed: %.4f to %.4f.", avg / 10000.0, avg * (100 - band) / 1000000.0, avg * (100 + band) / 1000000.0); else say("refused: %ld bp is more than %d%% from the %ld bp average", price, band, avg); return; }
     long oid = next_oid; char line[400]; time_t now = time(NULL); snprintf(line, sizeof line, "ORDER|%ld|%ld|%s|%s|%s|%ld|%ld\n", oid, (long)now, actor, side, unit, amount, market ? 0L : price); append_line("ledger/orders.txt", line);
     load_all(); Order *me = find_order(oid); long left = amount, filled_total = 0, notional = 0; int maker_fills = 0;
     while (left > 0) { Order *best = NULL; for (int i = 0; i < nO; i++) { Order *o = &O[i]; if (o->canceled || o->id == oid || strcmp(o->unit, unit) || !strcmp(o->side, side) || !strcmp(o->actor, actor)) continue; if (o->amount - o->filled <= 0 || o->price <= 0) continue;
             if (!market && (buy ? o->price > price : o->price < price)) continue; if (!best || (buy ? o->price < best->price : o->price > best->price) || (o->price == best->price && o->id < best->id)) best = o; }
         if (!best) break; long q = best->amount - best->filled; if (q > left) q = left; long px = best->price, value = (long)((double)q * px / 10000.0 + 0.5); long tfee = (long)ceil((double)value * fee_pct / 100.0), mfee = (long)ceil((double)value * maker_pct / 100.0);
-        long nn = (nT ? T[nT - 1].n : 0) + 1; snprintf(line, sizeof line, "TRADE|%ld|%ld|%s|%s|%s|%ld|%ld|%ld|%ld|%s|%ld|%ld\n", nn, (long)now, actor, side, unit, q, px, value, tfee + mfee, best->actor, buy ? oid : best->id, buy ? best->id : oid); append_line("ledger/trades.txt", line);
+        long maker_id = best->id; char maker[48]; snprintf(maker, 48, "%s", best->actor);
+        if (custody && buy && market) { q = market_room(actor, px, q); if (q <= 0) break; value = (long)((double)q * px / 10000.0 + 0.5); tfee = (long)ceil((double)value * fee_pct / 100.0); mfee = (long)ceil((double)value * maker_pct / 100.0); }
+        long long tparts = (long long)q * px * (long long)fee_pct / 100, mparts = (long long)q * px * (long long)maker_pct / 100;
+        long nn = (nT ? T[nT - 1].n : 0) + 1; snprintf(line, sizeof line, "TRADE|%ld|%ld|%s|%s|%s|%ld|%ld|%ld|%ld|%s|%ld|%ld|%lld|%lld\n", nn, (long)now, actor, side, unit, q, px, value, tfee + mfee, maker, buy ? oid : maker_id, buy ? maker_id : oid, tparts, mparts); append_line("ledger/trades.txt", line);
         left -= q; filled_total += q; notional += (long)((double)q * px); maker_fills++; load_trades(); load_orders(); me = find_order(oid); }
     long before = U[ui].avg; load_all(); if (U[ui].avg != before) { snprintf(line, sizeof line, "RATE|%s|%ld|%d|%d|%ld\n", unit, U[ui].avg, win_n, U[ui].trades, (long)now); append_line("ledger/rates.txt", line); }
     if (market && left > 0) { snprintf(line, sizeof line, "CANCEL|%ld|%ld|%s\n", oid, (long)now, actor); append_line("ledger/orders.txt", line); load_all(); }
@@ -137,7 +155,7 @@ static void cancel_order(const char *actor, long id) { load_all(); Order *o = fi
     char line[200]; snprintf(line, sizeof line, "CANCEL|%ld|%ld|%s\n", id, (long)time(NULL), actor); append_line("ledger/orders.txt", line); say("#%ld cancelled", id); load_all(); }
 
 /* ---------------- loans ---------------- */
-static void load_loans(void) { char p[PL], line[400]; path_of(p, "ledger/loans.txt"); FILE *f = fopen(p, "r"); nOF = nLN = 0; next_lid = 1; if (!f) return;
+static void load_loans(void) { char p[PL], line[400]; book_path(p, "ledger/loans.txt"); FILE *f = fopen(p, "r"); nOF = nLN = 0; next_lid = 1; if (!f) return;
     while (fgets(line, sizeof line, f)) { char *fl[9]; int n = split(line, fl, 9); if (n < 4) continue;
         if (!strcmp(fl[0], "OFFER") && n >= 8 && nOF < MAXL) { Offer *o = &OF[nOF++]; memset(o, 0, sizeof *o); o->id = atol(fl[1]); o->ts = atol(fl[2]); snprintf(o->lender, 48, "%s", fl[3]); snprintf(o->unit, 16, "%s", fl[4]); o->amount = atol(fl[5]); o->rate = atol(fl[6]); o->days = atol(fl[7]); if (o->id >= next_lid) next_lid = o->id + 1; }
         else if (!strcmp(fl[0], "WITHDRAW")) { for (int i = 0; i < nOF; i++) if (OF[i].id == atol(fl[1])) OF[i].withdrawn = 1; }
@@ -177,9 +195,12 @@ static void do_quick(const char *q) { const char *me = me_name(); load_all(); lo
     else if (!strcmp(q, "lend")) do_lend(me, sel_unit, lot, def_rate, def_days);
     else if (!strcmp(q, "borrow")) { long best = 0, br = 1 << 30; for (int i = 0; i < nOF; i++) if (!OF[i].withdrawn && !OF[i].taken_by_loan && strcmp(OF[i].lender, me) != 0 && OF[i].rate < br) { br = OF[i].rate; best = OF[i].id; } if (best) do_borrow(me, best); else say("no open loan offer to take"); } }
 
+#include "custody.inc.c"
+static long market_room(const char *u, long px, long want) { Acct a; acct_now(u, &a); ll unit = (ll)px * (100 + (ll)fee_pct) / 100; ll n = unit > 0 ? avail(&a, 0) / unit : 0; return n < want ? (long)n : want; }
+
 /* ---------------- chart ---------------- */
 static void run_chart(void) { char in[PL], base[PL]; path_of(in, "chart_in.txt"); path_of(base, "chart"); FILE *f = fopen(in, "w"); if (!f) return; int ui = unit_index(sel_unit);
-    fprintf(f, "MODE %s\nUNIT %s\nSIZE %d %d\nPADB 100\nBID %ld\nASK %ld\nAVG %ld\n", chart_mode, sel_unit, CW, CH, best_bid, best_ask, ui >= 0 ? U[ui].avg : 0L);
+    fprintf(f, "MODE %s\nUNIT %s\nSIZE %d %d\nPADB %d\nBID %ld\nASK %ld\nAVG %ld\n", chart_mode, sel_unit, CW, CH, custody ? 0 : 100, best_bid, best_ask, ui >= 0 ? U[ui].avg : 0L);
     int start = 0, cnt = 0; for (int i = nT - 1; i >= 0 && cnt < 300; i--) if (!strcmp(T[i].unit, sel_unit)) { start = i; cnt++; } for (int i = start; i < nT; i++) if (!strcmp(T[i].unit, sel_unit)) fprintf(f, "T %ld %ld\n", T[i].price, T[i].amount);
     for (int i = 0; i < nBID && i < 40; i++) fprintf(f, "B %ld %ld\n", BIDS[i].price, BIDS[i].cum); for (int i = 0; i < nASK && i < 40; i++) fprintf(f, "A %ld %ld\n", ASKS[i].price, ASKS[i].cum); fclose(f);
     { static char last_in[60000]; char cur[60000]; size_t cn = 0; FILE *rf = fopen(in, "r"); if (rf) { cn = fread(cur, 1, sizeof cur - 1, rf); fclose(rf); } cur[cn] = 0; char rp[PL]; path_of(rp, "chart.raw"); struct stat sb; if (!strcmp(cur, last_in) && stat(rp, &sb) == 0) return; snprintf(last_in, sizeof last_in, "%s", cur); }   /* same input and the file exists: leave chart.raw alone (a rewrite makes the renderer repaint) */
@@ -190,58 +211,75 @@ static void run_chart(void) { char in[PL], base[PL]; path_of(in, "chart_in.txt")
 static void fmt_bp(char *o, size_t n, long bp) { snprintf(o, n, "%ld.%04ld", bp / 10000, labs(bp % 10000)); }
 static void hhmmss(char *o, size_t n, long ts) { struct tm tm; time_t t = ts; localtime_r(&t, &tm); strftime(o, n, "%H:%M:%S", &tm); }
 static void dur(char *o, size_t n, long s) { if (s < 0) s = 0; if (s >= 3600) snprintf(o, n, "%ldh%02ldm", s / 3600, (s % 3600) / 60); else snprintf(o, n, "%ldm%02lds", s / 60, s % 60); }
+static const char *qty(long mc) { static char b[4][24]; static int k; k = (k + 1) % 4; if (custody) snprintf(b[k], 24, "%ld.%03ld", mc / 1000, mc % 1000); else snprintf(b[k], 24, "%ld", mc); return b[k]; }   /* what a person reads: coins in custody, millicones on paper */
 static void write_ui(void) {
     char tmp[PL], dst[PL]; path_of(dst, "exchange_ui.txt"); snprintf(tmp, PL, "%s.tmp", dst); FILE *f = fopen(tmp, "w"); if (!f) return; time_t now = time(NULL);
-    const char *tabs[] = { "market", "loans", "orders", "feed", "settings" }; for (int i = 0; i < 5; i++) { int a = !strcmp(cur_tab, tabs[i]); fprintf(f, "tab_%s=%s\ncls_%s=%s\n", tabs[i], a ? "1" : "", tabs[i], a ? "active" : ""); }
+    const char *tabs[] = { "market", "loans", "orders", "feed", "settings" }; for (int i = 0; i < 5; i++) { int a = !strcmp(cur_tab, tabs[i]) && (!custody || (i == 0 && me_user[0])); fprintf(f, "tab_%s=%s\ncls_%s=%s\n", tabs[i], a ? "1" : "", tabs[i], a ? "active" : ""); }
+    if (custody) custody_ui(f); else fprintf(f, "custody=\nclassic=1\n");
+    { static const char *CL[5][2] = { {"Market","market"}, {"Loans","loans"}, {"Orders","orders"}, {"Feed","feed"}, {"Settings","settings"} }, *CU[5][2] = { {"Wallet","wallet"}, {"Trade","market"}, {"Lending","loans"}, {"Help","help"}, {"Chart","chart"} };
+      for (int i = 0; i < 5; i++) { const char **t = custody ? CU[i] : CL[i]; int a = !strcmp(cur_tab, t[1]) && (!custody || me_user[0]); fprintf(f, "t%d=%s\ni%d=%s\nc%d=%s\n", i + 1, t[0], i + 1, t[1], i + 1, a ? "active" : ""); }
+      fprintf(f, "classic_market=%s\n", !custody && !strcmp(cur_tab, "market") ? "1" : ""); }
     int ui = unit_index(sel_unit); const char *ul = ui >= 0 ? U[ui].label : sel_unit; char a[24], b[24], c[24];
-    fprintf(f, "status=%s\n", msg[0] ? msg : "paper ledger: no chain coins move yet (settlement comes with the lease layer)");
+    fprintf(f, "status=%s\n", msg[0] ? msg : custody ? "Test coins only. Nothing here is real money." : "paper ledger: no chain coins move yet (settlement comes with the lease layer)");
     fprintf(f, "title=Exchange  ·  %s  ·  %d fills\n", sel_unit, nT); fprintf(f, "canvas_raw=%s/chart.raw\nchart_raw=%s/chart.raw\nchart_mode=%s\nsel_unit=%s\nunit_label=%s\nhb_title=%s chart  ·  %s  ·  lot %ld mc\n", pkg, pkg, chart_mode, sel_unit, ul, chart_mode, sel_unit, lot);
     fprintf(f, "cls_u_mined=%s\ncls_u_play=%s\n", !strcmp(sel_unit, "mined") ? "sel" : "", !strcmp(sel_unit, "play") ? "sel" : "");
     long avg = ui >= 0 ? U[ui].avg : 0, last = ui >= 0 ? U[ui].last : 0; long spread = (best_bid && best_ask) ? best_ask - best_bid : 0; fmt_bp(a, 24, last); fmt_bp(b, 24, avg);
     fprintf(f, "sb_unit=%s\nsb_last=last %s\nsb_avg=avg %s (pref)\n", ul, a, b);
-    if (best_bid) { fmt_bp(a, 24, best_bid); fprintf(f, "sb_bid=bid  %s  x %ld\n", a, BIDS[0].amount); } else fprintf(f, "sb_bid=bid  -\n");
-    if (best_ask) { fmt_bp(a, 24, best_ask); fprintf(f, "sb_ask=ask  %s  x %ld\n", a, ASKS[0].amount); } else fprintf(f, "sb_ask=ask  -\n");
+    if (best_bid) { fmt_bp(a, 24, best_bid); fprintf(f, "sb_bid=bid  %s  x %s\n", a, qty(BIDS[0].amount)); } else fprintf(f, "sb_bid=bid  -\n");
+    if (best_ask) { fmt_bp(a, 24, best_ask); fprintf(f, "sb_ask=ask  %s  x %s\n", a, qty(ASKS[0].amount)); } else fprintf(f, "sb_ask=ask  -\n");
     if (spread) { long mid = (best_bid + best_ask) / 2; fmt_bp(a, 24, spread); fmt_bp(b, 24, mid); fprintf(f, "sb_spread=spread %s (%.2f%%)\nsb_mid=mid  %s\n", a, mid ? 100.0 * spread / mid : 0.0, b); } else fprintf(f, "sb_spread=spread -\nsb_mid=mid  -\n");
     long hi = 0, lo = 0, vol = 0; int cnt = 0; for (int i = nT - 1; i >= 0 && cnt < win_n; i--) if (!strcmp(T[i].unit, sel_unit)) { if (!hi || T[i].price > hi) hi = T[i].price; if (!lo || T[i].price < lo) lo = T[i].price; vol += T[i].amount; cnt++; }
-    if (cnt) { fmt_bp(a, 24, hi); fmt_bp(b, 24, lo); fprintf(f, "sb_hilo=hi %s  lo %s\nsb_vol=vol %ld mc (%d fills)\n", a, b, vol, cnt); } else fprintf(f, "sb_hilo=no fills yet\nsb_vol=\n");
+    if (cnt) { fmt_bp(a, 24, hi); fmt_bp(b, 24, lo); fprintf(f, "sb_hilo=hi %s  lo %s\nsb_vol=vol %s%s (%d fills)\n", a, b, qty(vol), custody ? " mined" : " mc", cnt); } else fprintf(f, "sb_hilo=no fills yet\nsb_vol=\n");
     fprintf(f, "sb_fee=fee: taker %.0f%%  maker %.0f%%\nsb_inc=fee income %ld preferred mc\n", fee_pct, maker_pct, fee_income);
     /* ladder: 5 asks (worst first), spread, 5 bids */
-    int k = 0; for (int i = LADDER - 1; i >= 0; i--) { if (i < nASK) { fmt_bp(a, 24, ASKS[i].price); fprintf(f, "ob_%d=ASK %s %7ld\n", k++, a, ASKS[i].amount); } else fprintf(f, "ob_%d=ASK      -\n", k++); }
+    int k = 0; for (int i = LADDER - 1; i >= 0; i--) { if (i < nASK) { fmt_bp(a, 24, ASKS[i].price); fprintf(f, "ob_%d=ASK %s %7s\n", k++, a, qty(ASKS[i].amount)); } else fprintf(f, "ob_%d=ASK      -\n", k++); }
     if (spread) { fmt_bp(a, 24, spread); fprintf(f, "ob_%d=-- spread %s --\n", k++, a); } else fprintf(f, "ob_%d=-- no spread --\n", k++);
-    for (int i = 0; i < LADDER; i++) { if (i < nBID) { fmt_bp(a, 24, BIDS[i].price); fprintf(f, "ob_%d=BID %s %7ld\n", k++, a, BIDS[i].amount); } else fprintf(f, "ob_%d=BID      -\n", k++); }
+    for (int i = 0; i < LADDER; i++) { if (i < nBID) { fmt_bp(a, 24, BIDS[i].price); fprintf(f, "ob_%d=BID %s %7s\n", k++, a, qty(BIDS[i].amount)); } else fprintf(f, "ob_%d=BID      -\n", k++); }
     /* orders tab: open orders of all units, newest first */
     int no = 0; for (int i = nO - 1; i >= 0 && no < ROWS; i--) { Order *o = &O[i]; long rem = o->amount - o->filled; if (o->canceled || rem <= 0) continue; fmt_bp(a, 24, o->price); fprintf(f, "o_%d_text=#%-4ld %-9.9s %-4s %-6.6s %6ld/%-6ld @ %s\n", no++, o->id, o->actor, o->side, o->unit, rem, o->amount, o->price ? a : "mkt"); }
-    fprintf(f, "n_o=%d\norders_hdr=%-5s %-9s %-4s %-6s %13s   price\norders_empty=%s\n", no, "id", "actor", "side", "unit", "left/total", no ? "" : "No open orders. Type: buy mined 2000 540   or use the hotbar on the Market tab");
+    fprintf(f, "n_o=%d\norders_hdr=%-5s %-9s %-4s %-6s %13s   price\norders_empty=%s\n", no, "id", "actor", "side", "unit", "left/total", (custody || no) ? "" : "No open orders. Type: buy mined 2000 540   or use the hotbar on the Market tab");
     /* loans tab */
     load_loans(); int nl = 0; for (int i = nOF - 1; i >= 0 && nl < 6; i--) { Offer *o = &OF[i]; if (o->withdrawn || o->taken_by_loan) continue; fprintf(f, "l_%d_text=OFFER #%-3ld %-8.8s lends %7ld %-5s %.2f%%/day  %ldd\n", nl++, o->id, o->lender, o->amount, o->unit, o->rate / 100.0, o->days); }
     int nl2 = 0; for (int i = nLN - 1; i >= 0 && nl2 < 6; i--) { Loan *l = &LN[i]; char dd[16]; dur(dd, 16, l->ts + l->days * day_s - now); fprintf(f, "ln_%d_text=LOAN  #%-3ld %-8.8s owes %-8.8s %7ld %-5s  %-7s due %s\n", nl2++, l->id, l->borrower, l->lender, loan_owed(l, now), l->unit, loan_state(l, now), dd); }
-    fprintf(f, "n_l=%d\nn_ln=%d\nloans_empty=%s\n", nl, nl2, (nl + nl2) ? "" : "No loans yet. Type: lend mined 5000 100 2   (unit amount rate_bp_per_day days)   then borrow <offer id>");
+    fprintf(f, "n_l=%d\nn_ln=%d\nloans_empty=%s\n", nl, nl2, (custody || nl + nl2) ? "" : "No loans yet. Type: lend mined 5000 100 2   (unit amount rate_bp_per_day days)   then borrow <offer id>");
     /* feed */
     int nf = 0; for (int i = nT - 1; i >= 0 && nf < FEEDN; i--, nf++) { hhmmss(c, 24, T[i].ts); fmt_bp(a, 24, T[i].price); fprintf(f, "f_%d_text=%s %-9.9s %-4s %-6.6s %7ld @ %s fee %ld%s%s\n", nf, c, T[i].taker, T[i].side, T[i].unit, T[i].amount, a, T[i].fee, T[i].maker[0] ? " vs " : "", T[i].maker); }
-    fprintf(f, "n_f=%d\nfeed_empty=%s\n", nf, nf ? "" : "No fills yet. Orders that cross the book make fills.");
+    fprintf(f, "n_f=%d\nfeed_empty=%s\n", nf, (custody || nf) ? "" : "No fills yet. Orders that cross the book make fills.");
     /* settings */
     struct { const char *key, *label; double v; } S[] = { {"fee_percent","Taker fee percent (preferred)",fee_pct}, {"maker_percent","Maker fee percent",maker_pct}, {"window_trades","Averaging window (fills)",win_n}, {"band_pct","Price band (percent from average)",band},
         {"day_seconds","Loan day length (seconds)",(double)day_s}, {"lot_mc","Hotbar lot size (mc)",(double)lot}, {"default_rate","Hotbar lend rate (bp per day)",(double)def_rate}, {"seed_mined","Seed value of mined cones (bp)",0} };
     for (int u = 0; u < nU; u++) if (!strcmp(U[u].id, "mined")) S[7].v = (double)U[u].seed; int ns = (int)(sizeof S / sizeof S[0]); fprintf(f, "n_set=%d\n", ns); for (int i = 0; i < ns; i++) fprintf(f, "s_%d_label=%s   %.0f\ns_%d_key=%s\n", i, S[i].label, S[i].v, i, S[i].key);
     fclose(f); { char *a1 = NULL, *b1 = NULL; long n1 = 0, n2 = 0; FILE *x = fopen(tmp, "r"), *y = fopen(dst, "r"); if (x) { fseek(x, 0, SEEK_END); n1 = ftell(x); rewind(x); a1 = malloc(n1 + 1); if (a1) { fread(a1, 1, n1, x); } fclose(x); } if (y) { fseek(y, 0, SEEK_END); n2 = ftell(y); rewind(y); b1 = malloc(n2 + 1); if (b1) { fread(b1, 1, n2, y); } fclose(y); }
       int same = a1 && b1 && n1 == n2 && !memcmp(a1, b1, n1); free(a1); free(b1); if (same) { remove(tmp); return; } } rename(tmp, dst); }
-static void refresh(void) { load_settings(); load_all(); load_loans(); if (!strcmp(cur_tab, "market")) run_chart(); write_ui(); }
+static void refresh(void) { load_settings(); if (custody) { mine(0); mine(1); state_load(); settle_due(); escrow_sync(); } load_all(); load_loans(); if (!strcmp(cur_tab, custody ? "chart" : "market")) run_chart(); write_ui(); }
+/* one command at a time on one book: two at once are served one after the other, so coins cannot be spent twice */
+static int book_lock(void) { char p[PL]; snprintf(p, PL, "%s/lock", book); int fd = open(p, O_RDWR | O_CREAT | O_CLOEXEC, 0600); if (fd >= 0) flock(fd, LOCK_EX); return fd; }
+static void book_unlock(int fd) { if (fd >= 0) close(fd); }
+static int once = 0;
 static void do_cmd(const char *cmd) {
     if (!strncmp(cmd, "TAB:", 4)) { snprintf(cur_tab, sizeof cur_tab, "%s", cmd + 4); msg[0] = 0; }
     else if (!strncmp(cmd, "UNIT:", 5)) { if (unit_index(cmd + 5) >= 0 && strcmp(cmd + 5, "cones")) snprintf(sel_unit, sizeof sel_unit, "%s", cmd + 5); msg[0] = 0; }
     else if (!strcmp(cmd, "CHART")) snprintf(chart_mode, sizeof chart_mode, "%s", !strcmp(chart_mode, "price") ? "depth" : "price");
+    else if (custody && !strncmp(cmd, "CMD:", 4)) { char b[400]; snprintf(b, sizeof b, "%s", cmd + 4); char who[48] = ""; char *ap = strstr(b, " actor="); if (ap) { snprintf(who, 48, "%.40s", ap + 7); *ap = 0; } trim(b);
+        if (!once) window_line(b);                                   /* the window: the signed-in name only */
+        else if (!strncmp(b, "signup ", 7) || !strncmp(b, "signin ", 7)) { char n[64] = "", pw[64] = ""; sscanf(b + 7, "%63s %63s", n, pw); if (b[4] == 'u') do_signup(n, pw); else do_signin(n, pw); }
+        else custody_line(who, b, 0); }                              /* --once: the host's own scripts name the account */
+    else if (custody && !strncmp(cmd, "QUICK:", 6)) say("Use the lines on the Trade and Lending tabs.");
+    else if (custody && !strncmp(cmd, "SET:", 4) && strcmp(me_user, desk_operator)) say("Only the person who runs the exchange changes settings.");
     else if (!strncmp(cmd, "CMD:", 4)) do_cmd_line(cmd + 4);
     else if (!strncmp(cmd, "QUICK:", 6)) do_quick(cmd + 6);
     else if (!strncmp(cmd, "SET:", 4)) { char k[48] = "", d[4] = ""; sscanf(cmd + 4, "%47s %3s", k, d); if (set_setting(k, d[0] == '-' ? -1 : 1)) say("saved %s", k); else say("could not save %s", k); }
     refresh(); }
 static void poll(int *last) { char p[PL], buf[1500]; path_of(p, "exchange_action.txt"); FILE *f = fopen(p, "r"); if (!f) return; size_t nr = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[nr] = 0; int seq = 0; char cmd[1024] = "";
     for (char *ls = buf; *ls;) { char *le = strchr(ls, '\n'); size_t ll = le ? (size_t)(le - ls) : strlen(ls); if (!strncmp(ls, "seq=", 4)) seq = atoi(ls + 4); else if (!strncmp(ls, "cmd=", 4)) { size_t cl = ll - 4; if (cl >= sizeof cmd) cl = sizeof cmd - 1; memcpy(cmd, ls + 4, cl); cmd[cl] = 0; } if (!le) break; ls = le + 1; }
-    if (seq > *last && cmd[0]) { *last = seq; do_cmd(cmd); } }
+    if (seq > *last && cmd[0]) { *last = seq; if (custody) { FILE *z = fopen(p, "w"); if (z) { fprintf(z, "seq=%d\ncmd=\n", seq); fclose(z); } } int lk = book_lock(); do_cmd(cmd); book_unlock(lk); } }
 static void bye(int s) { (void)s; _exit(0); }
+static int start_book(void) { load_settings(); const char *b = getenv("XCH_BOOK"); snprintf(book, PL, "%s", b && *b ? b : pkg); mkdir(book, 0755); char p[PL]; book_path(p, "ledger"); mkdir(p, 0755); if (!custody) return 1; int lk = -1; { char lp[PL]; snprintf(lp, PL, "%s/lock", book); lk = open(lp, O_RDWR | O_CREAT | O_CLOEXEC, 0600); if (lk >= 0) flock(lk, LOCK_EX); } int ok = ensure_chains(); if (lk >= 0) close(lk); if (!ok) say("the chain programs are not built (run ops/build_exchange_manager.sh)"); return ok; }
 int main(int argc, char **argv) {
     if (argc >= 5 && !strcmp(argv[1], "--once")) { /* harness/script mode: apply ONE command (house, package, cmd), write the ui + chart, print the status line, exit */
-        snprintf(house, PL, "%s", argv[2]); snprintf(pkg, PL, "%s", argv[3]); { char p[PL]; path_of(p, "ledger"); mkdir(p, 0755); } refresh(); do_cmd(argv[4]); printf("%s\n", msg); return 0; }
+        once = 1; snprintf(house, PL, "%s", argv[2]); snprintf(pkg, PL, "%s", argv[3]); if (!start_book()) { printf("%s\n", msg); return 1; } int lk = book_lock(); refresh(); msg[0] = 0; do_cmd(argv[4]); book_unlock(lk); printf("%s\n", msg); return 0; }
     if (argc < 3) { fprintf(stderr, "Usage: %s <house_root> <package_dir>   or   %s --once <house_root> <package_dir> <cmd>\n", argv[0], argv[0]); return 1; }
     snprintf(house, PL, "%s", argv[1]); snprintf(pkg, PL, "%s", argv[2]); signal(SIGTERM, bye); signal(SIGINT, bye); signal(SIGHUP, bye);
-    { char p[PL]; path_of(p, "ledger"); mkdir(p, 0755); path_of(p, "exchange_action.txt"); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "seq=0\ncmd=\n"); fclose(f); } }
-    refresh(); int last = 0, slow = 0; for (;;) { usleep(50000); poll(&last); if (++slow >= 100) { slow = 0; refresh(); } } }
+    if (!start_book()) fprintf(stderr, "exchange: %s\n", msg); if (custody) snprintf(cur_tab, sizeof cur_tab, "wallet");
+    { char p[PL]; path_of(p, "exchange_action.txt"); FILE *f = fopen(p, "w"); if (f) { fprintf(f, "seq=0\ncmd=\n"); fclose(f); } }
+    { int lk = book_lock(); refresh(); book_unlock(lk); } int last = 0, slow = 0; for (;;) { usleep(50000); poll(&last); if (++slow >= 100) { slow = 0; int lk = book_lock(); refresh(); book_unlock(lk); } } }

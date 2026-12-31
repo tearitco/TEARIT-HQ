@@ -1,0 +1,8 @@
+BEHAVIOR | harness.exchange_drive
+KIND | spoke
+KEYWORDS | exchange, drive, window, click, type, hidden, screen, signup, deposit, confirm, soldier, customer
+SENTENCE | exchange_drive: drives the real Exchange window with xch_drive (real clicks and keys, one named command per action) on a hidden screen; needs XCH_DISPLAY.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/exchange_drive.pdl
+SOURCE | hand-written 2026-12-30 (greybeard); keywords are guesses
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

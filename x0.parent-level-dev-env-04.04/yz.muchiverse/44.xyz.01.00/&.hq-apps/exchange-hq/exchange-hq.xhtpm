@@ -8,11 +8,11 @@
   <page name="main">
 
     <tabbar id="toolbar" class="tab-bar">
-      <tab id="tb-m" class="tab ex-tb ${cls_market}"   label="Market"   onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB market'"/>
-      <tab id="tb-l" class="tab ex-tb ${cls_loans}"    label="Loans"    onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB loans'"/>
-      <tab id="tb-o" class="tab ex-tb ${cls_orders}"   label="Orders"   onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB orders'"/>
-      <tab id="tb-f" class="tab ex-tb ${cls_feed}"     label="Feed"     onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB feed'"/>
-      <tab id="tb-s" class="tab ex-tb ${cls_settings}" label="Settings" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB settings'"/>
+      <tab id="tb-m" class="tab ex-tb ${c1}" label="${t1}" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB ${i1}'"/>
+      <tab id="tb-l" class="tab ex-tb ${c2}" label="${t2}" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB ${i2}'"/>
+      <tab id="tb-o" class="tab ex-tb ${c3}" label="${t3}" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB ${i3}'"/>
+      <tab id="tb-f" class="tab ex-tb ${c4}" label="${t4}" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB ${i4}'"/>
+      <tab id="tb-s" class="tab ex-tb ${c5}" label="${t5}" onclick="sh '${HOUSE}/&.hq-apps/exchange-hq/ops/exchange_item.sh' 'TAB ${i5}'"/>
     </tabbar>
 
     <sidebar id="sidebar" class="exchange-sidebar">
@@ -39,10 +39,61 @@
 
     <panel id="content" class="exchange-panel">
       <text id="status" class="exchange-status" label="${status}"/>
+      <text id="cf-0" class="ex-confirm" label="${confirm_text_0}" show="${has_confirm}"/>
+      <text id="cf-1" class="ex-confirm" label="${confirm_text_1}" show="${has_confirm}"/>
+        <item id="cf-yes" class="ex-yes" label="CONFIRM" action="'${PKG}/ops/exchange_item.sh' 'DO confirm'" show="${has_confirm}"/>
+        <item id="cf-no" class="ex-no" label="BACK" action="'${PKG}/ops/exchange_item.sh' 'DO back'" show="${has_confirm}"/>
+
+      <!-- Custody (exchange.pdl CUSTODY enabled): every line says what to type; money then waits for CONFIRM -->
+      <text id="s-1" class="ex-title" label="Welcome. This exchange uses TEST COINS only." show="${signed_out}"/>
+      <text id="s-2" class="exchange-hdr" label="Type a name, a space, then a password, and press Enter. (The password shows while you type.)" show="${signed_out}"/>
+      <cli_io id="signin" target_id="signin" rows="1" class="exchange-send top" label="Sign in  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO signin'" show="${signed_out}"/>
+      <cli_io id="signup" target_id="signup" rows="1" class="exchange-send top" label="New here? Create account  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO signup'" show="${signed_out}"/>
+
+      <repeat count="${n_w}" bind="w">
+        <text id="w${w.#}" class="exchange-row" label="${w.text}" show="${sec_wallet}"/>
+      </repeat>
+      <text id="w-hint" class="exchange-quiet" label="Deposit moves coins from your wallet to the exchange. Withdraw moves them back. Type: coin amount, like  cones 5" show="${sec_wallet}"/>
+      <cli_io id="dep" target_id="dep" rows="1" class="exchange-send top" label="Deposit  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO deposit'" show="${sec_wallet}"/>
+      <cli_io id="wdr" target_id="wdr" rows="1" class="exchange-send top" label="Withdraw  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO withdraw'" show="${sec_wallet}"/>
+      <item id="fc-c" class="exchange-btn" label="Get test cones into my wallet" action="'${PKG}/ops/exchange_item.sh' 'DO faucet cones'" show="${sec_wallet}"/>
+      <item id="fc-m" class="exchange-btn" label="Get test mined into my wallet" action="'${PKG}/ops/exchange_item.sh' 'DO faucet mined'" show="${sec_wallet}"/>
+
+      <text id="t-hint" class="exchange-quiet" label="Buy or sell mined for cones. Type: amount price, like  2 0.05   (price = cones for one mined; no price = take what is offered now)" show="${sec_trade}"/>
+      <cli_io id="buy" target_id="buy" rows="1" class="exchange-send top" label="Buy mined  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO buy mined'" show="${sec_trade}"/>
+      <cli_io id="sell" target_id="sell" rows="1" class="exchange-send top" label="Sell mined  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO sell mined'" show="${sec_trade}"/>
+      <cli_io id="cancel" target_id="cancel" rows="1" class="exchange-send top" label="Cancel order number  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO cancel'" show="${sec_trade}"/>
+      <repeat count="${n_m}" bind="m">
+        <text id="m${m.#}" class="exchange-row" label="${m.text}" show="${sec_trade}"/>
+      </repeat>
+      <canvas id="chart2" class="ex-chart" sprite="${canvas_raw}" show="${sec_chart}"/>
+
+      <text id="ld-hint" class="exchange-quiet" label="Lend: coin amount percent-per-day days [renew].  Borrow: coin amount [highest percent].  Repay: loan-number amount (or all)." show="${sec_lend}"/>
+      <cli_io id="lend" target_id="lend" rows="1" class="exchange-send top" label="Lend  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO lend'" show="${sec_lend}"/>
+      <cli_io id="borrow" target_id="borrow" rows="1" class="exchange-send top" label="Borrow  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO borrow'" show="${sec_lend}"/>
+      <cli_io id="repay" target_id="repay" rows="1" class="exchange-send top" label="Repay  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO repay'" show="${sec_lend}"/>
+      <cli_io id="unlend" target_id="unlend" rows="1" class="exchange-send top" label="Withdraw my offer number  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO unlend'" show="${sec_lend}"/>
+      <cli_io id="unborrow" target_id="unborrow" rows="1" class="exchange-send top" label="Withdraw my request number  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO unborrow'" show="${sec_lend}"/>
+      <repeat count="${n_ld}" bind="ld">
+        <text id="ld${ld.#}" class="exchange-row" label="${ld.text}" show="${sec_lend}"/>
+      </repeat>
+
+      <text id="h-hint" class="exchange-quiet" label="What is wrong? The help desk reads the records and answers. It never moves your coins." show="${sec_help}"/>
+      <item id="tk-lost" class="exchange-btn" label="My deposit is missing" action="'${PKG}/ops/exchange_item.sh' 'DO ticket lost'" show="${sec_help}"/>
+      <item id="tk-lock" class="exchange-btn" label="Why are my coins locked?" action="'${PKG}/ops/exchange_item.sh' 'DO ticket locked'" show="${sec_help}"/>
+      <item id="tk-hack" class="exchange-btn" label="I think my account was hacked" action="'${PKG}/ops/exchange_item.sh' 'DO ticket hacked'" show="${sec_help}"/>
+      <cli_io id="stuck" target_id="stuck" rows="1" class="exchange-send top" label="My order is stuck. Order number  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO ticket stuck'" show="${sec_help}"/>
+      <cli_io id="say" target_id="say" rows="1" class="exchange-send top" label="Write back: ticket-number message  &gt; " action="'${PKG}/ops/exchange_item.sh' 'DO say'" show="${sec_help}"/>
+      <repeat count="${n_h}" bind="h">
+        <text id="h${h.#}" class="exchange-hrow" label="${h.text}" show="${sec_help}"/>
+      </repeat>
+      <item id="out" class="exchange-btn" label="Sign out (${me})" action="'${PKG}/ops/exchange_item.sh' 'DO signout'" show="${sec_wallet}"/>
+
+      <!-- Paper ledger (CUSTODY off) -->
 
       <!-- Market: chart canvas with the hotbar over its bottom edge -->
-      <canvas id="chart" class="ex-chart" sprite="${canvas_raw}" show="${tab_market}"/>
-      <row id="hotbar-ov" class="canvas-overlay-bottom ov-chrome ov-slide-x ex-hotbar theme" show="${tab_market}">
+      <canvas id="chart" class="ex-chart" sprite="${canvas_raw}" show="${classic_market}"/>
+      <row id="hotbar-ov" class="canvas-overlay-bottom ov-chrome ov-slide-x ex-hotbar theme" show="${classic_market}">
         <text label="${hb_title}" class="hb-quiet ov-title theme-3"/>
         <item id="hb-buy"    class="hb-slot skin-bar" label="Buy"    action="'${PKG}/ops/exchange_item.sh' 'QUICK buy_mkt'"/>
         <item id="hb-sell"   class="hb-slot skin-bar" label="Sell"   action="'${PKG}/ops/exchange_item.sh' 'QUICK sell_mkt'"/>
@@ -94,7 +145,7 @@
     <footer id="statusbar" class="pchq-footer">
       <text label="unit" class="quiet"/>
       <item id="u-mined" class="pchq-ft skin-bar ${cls_u_mined}" label="mined" action="'${PKG}/ops/exchange_item.sh' 'UNIT mined'"/>
-      <item id="u-play"  class="pchq-ft skin-bar ${cls_u_play}"  label="play"  action="'${PKG}/ops/exchange_item.sh' 'UNIT play'"/>
+      <item id="u-play"  class="pchq-ft skin-bar ${cls_u_play}"  label="play" show="${classic}"  action="'${PKG}/ops/exchange_item.sh' 'UNIT play'"/>
       <item id="f-chart" class="pchq-ft skin-bar" label="chart" action="'${PKG}/ops/exchange_item.sh' 'CHART'"/>
       <item id="f-ref"   class="pchq-ft skin-bar" label="refresh" action="'${PKG}/ops/exchange_item.sh' 'REFRESH'"/>
     </footer>

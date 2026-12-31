@@ -4,6 +4,7 @@ CASE    | exchange-hq
 SCRATCH |
 MKDIR   | pkg
 RUN | /bin/sh | -c | mkdir -p $T/pkg/ledger; cp "$HOUSE/&.hq-apps/exchange-hq/exchange.pdl" $T/pkg/; ln -s "$HOUSE/&.hq-apps/exchange-hq/ops" $T/pkg/ops
+RUN | /bin/sh | -c | sed -i "/^CUSTODY/d" $T/pkg/exchange.pdl
 RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | /tmp | $T/pkg | CMD:sell mined 1000 540 actor=A
 EXPECT_OUT | resting in the book (#1) | ask-rests
 RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | /tmp | $T/pkg | CMD:buy mined 400 520 actor=B

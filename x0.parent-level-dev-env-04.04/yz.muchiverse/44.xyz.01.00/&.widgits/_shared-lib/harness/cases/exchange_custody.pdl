@@ -1,0 +1,229 @@
+# exchange_custody - Exchange HQ with real custody on TWO TEST chains (xcones, xmined) in a SCRATCH package: wallet vs exchange account, deposit and
+# withdraw as chain transfers, nothing beyond what you hold, locks, price-time fills, person-to-person lending by auction, collateral in chain escrow,
+# repay, default, help desk, confirm step in the live window program, two requests at once, and a books check that the vault covers every account.
+RESULTS | ../results/exchange_custody.txt
+CASE    | custody
+SCRATCH |
+MKDIR   | pkg
+RUN | /bin/sh | -c | cp "$HOUSE/&.hq-apps/exchange-hq/exchange.pdl" "$HOUSE/&.hq-apps/exchange-hq/desk.pdl" $T/pkg/; ln -s "$HOUSE/&.hq-apps/exchange-hq/ops" $T/pkg/ops
+ENV | XCH_OPERATOR | 1
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup operator hostpass actor=x
+EXPECT_OUT | Welcome, operator | operator-account-on-the-host
+ENV | XCH_OPERATOR |
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup alice apass actor=x
+EXPECT_OUT | Welcome, alice | signup
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup alice other actor=x
+EXPECT_OUT | is taken | name-taken
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup bob bpass actor=x
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup carol cpass actor=x
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup dave dpass actor=x
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signup xch_vault zzzz actor=x
+EXPECT_OUT | belong to the exchange | cannot-take-the-vault-name
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signin alice wrong actor=x
+EXPECT_OUT | password is wrong | wrong-password-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:signin alice apass actor=x
+EXPECT_OUT | Signed in as alice | signin
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 1 0.05 actor=nobody
+EXPECT_OUT | sign in first | unknown-account-cannot-act
+# ---- two places for coins
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet mined actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet cones actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet cones actor=bob
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet mined actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet cones actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet mined actor=alice
+EXPECT_OUT | wait a minute | faucet-cooldown
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined 1000 actor=alice
+EXPECT_OUT | cannot deposit | deposit-beyond-wallet-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined 10 actor=alice
+EXPECT_OUT | Deposited 10.000 mined | deposit
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xmined && PRISC_PROJECT_ROOT=. ./ops/+x/chain_balance.+x xch_vault; PRISC_PROJECT_ROOT=. ./ops/+x/chain_balance.+x alice
+EXPECT_OUT_IS | 10000\n90000 | chain-coins-really-moved
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit cones 10 actor=bob
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined 10 actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit cones 1 actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit cones 1 actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw mined 11 actor=alice
+EXPECT_OUT | at most | withdraw-beyond-balance-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined -5 actor=alice
+EXPECT_OUT | above 0 | negative-amount-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined 1,5 actor=alice
+EXPECT_OUT | above 0 | comma-amount-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit gold 1 actor=alice
+EXPECT_OUT | cones or mined | unknown-coin
+# ---- orders: balances checked, open orders lock
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-after-deposits
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 11 0.05 actor=alice
+EXPECT_OUT | Not enough mined | cannot-sell-what-you-lack
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 2 0.055 actor=alice
+EXPECT_OUT | waiting in the book | ask-rests
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 1 0.05 actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 1 0.05 actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 8 0.06 actor=alice
+EXPECT_OUT | Not enough mined | resting-orders-lock-the-coins
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw mined 8 actor=alice
+EXPECT_OUT | at most 7.000 | locked-coins-cannot-leave
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 1 0.05 actor=dave
+EXPECT_OUT | Not enough cones | cannot-buy-without-cones
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 3.5 0.07 actor=bob
+EXPECT_OUT | Bought 3.500 mined | large-order-eats-through-the-book
+RUN | /bin/sh | -c | cut -d'\p' -f7,8,11,13 $T/pkg/ledger/trades.txt
+EXPECT_OUT_IS | 1000\p500\palice\p2\n1000\p500\pcarol\p3\n1500\p550\palice\p1 | cheapest-first-then-oldest-at-resting-prices
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-after-fills
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:cancel 1 actor=bob
+EXPECT_OUT | only alice can cancel | only-the-owner-cancels
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:cancel 1 actor=alice
+EXPECT_OUT | cancelled | owner-cancels
+# bob: 10 cones less fills (0.05 + 0.05 + 0.0825) less 2 percent fee = 9.81385
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw cones 9.814 actor=bob
+EXPECT_OUT | at most 9.813 | fee-and-price-taken-exactly
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 500 0.05 actor=bob
+EXPECT_OUT | Not enough cones | buy-lock-includes-the-price
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 100 0.05 actor=bob
+EXPECT_OUT | waiting in the book | bid-rests
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw cones 5 actor=bob
+EXPECT_OUT | at most 4.713 | bid-locks-price-plus-fee
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:cancel 5 actor=bob
+EXPECT_OUT | cancelled | cancel-frees-the-lock
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw cones 1 actor=bob
+EXPECT_OUT | Withdrew 1.000 cones | withdraw
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xcones && PRISC_PROJECT_ROOT=. ./ops/+x/chain_balance.+x bob
+EXPECT_OUT_IS | 91000 | withdraw-arrived-in-the-wallet
+# market order with too little money stops where the money stops
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:sell mined 3 0.07 actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:faucet cones actor=dave
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit cones 0.1 actor=dave
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 3 actor=dave
+EXPECT_OUT | Bought 1.400 of 3.000 | market-buy-stops-at-the-money
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-after-market-buy
+# ---- two requests at once: alice has one order's worth of free mined, two sells race for it
+RUN | /bin/sh | -c | M="$HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x"; F=$("$M" --once "$HOUSE" $T/pkg "CMD:withdraw mined 999 actor=alice" \p sed 's/.*at most \([0-9.]*\) .*/\1/'); "$M" --once "$HOUSE" $T/pkg "CMD:sell mined $F 0.06 actor=alice" >$T/r1 & "$M" --once "$HOUSE" $T/pkg "CMD:sell mined $F 0.06 actor=alice" >$T/r2 & wait; cat $T/r1 $T/r2 \p grep -c "waiting in the book"; cat $T/r1 $T/r2 \p grep -c "Not enough mined"
+EXPECT_OUT_IS | 1\n1 | two-at-once-cannot-spend-twice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-after-race
+# four withdrawals of carol's whole free balance at the same moment: the vault holds other people's coins too, so only the lock stops a double spend
+RUN | /bin/sh | -c | M="$HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x"; F=$("$M" --once "$HOUSE" $T/pkg "CMD:withdraw cones 99999 actor=carol" \p sed 's/.*at most \([0-9.]*\) .*/\1/'); for i in 1 2 3 4; do "$M" --once "$HOUSE" $T/pkg "CMD:withdraw cones $F actor=carol" >$T/w$i & done; wait; cat $T/w1 $T/w2 $T/w3 $T/w4 \p grep -c "^Withdrew"
+EXPECT_OUT_IS | 1 | four-withdrawals-at-once-pay-once
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=carol
+EXPECT_OUT | books BALANCE | books-after-withdraw-race
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit cones 1 actor=carol
+# ---- person-to-person lending by auction
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 999999999999 1 2 actor=carol
+EXPECT_OUT | To lend, type | huge-lend-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:withdraw mined 999999999999 actor=carol
+EXPECT_OUT | above 0 | huge-withdraw-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:buy mined 999999999 999999999 actor=carol
+EXPECT_OUT_LACKS | waiting in the book | huge-order-refused
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 100 1 2 actor=carol
+EXPECT_OUT | cannot lend | cannot-lend-what-you-lack
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 1 99 2 actor=carol
+EXPECT_OUT | daily rate must be | rate-cap
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 1 0.5 2 actor=carol
+EXPECT_OUT | Waiting for a borrower | offer-waits
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 1 2 2 actor=bob
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 1 1 2 actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:borrow mined 5 actor=dave
+EXPECT_OUT | as collateral | no-collateral-no-loan
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:borrow mined 1 0.4 actor=carol
+EXPECT_OUT | borrowed 0.000 of 1.000 | never-borrows-from-yourself-or-above-the-limit
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:unborrow 9 actor=carol
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:borrow mined 2.5 1.5 actor=bob
+EXPECT_OUT | borrowed 2.000 of 2.500 | cheapest-offers-fill-first-and-the-rest-waits
+RUN | /bin/sh | -c | grep '^FILL' $T/pkg/ledger/lend.txt \p cut -d'\p' -f6,7,10,11
+EXPECT_OUT_IS | 1000\p50\pbob\pcarol\n1000\p100\pbob\pcarol | two-lenders-rows-each-at-own-rate
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:deposit mined 5 actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:lend mined 1 1.2 2 renew actor=alice
+EXPECT_OUT | waiting borrower took | new-offer-fills-the-waiting-request
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xcones && PRISC_PROJECT_ROOT=. ./ops/+x/chain_escrow.+x audit \p tail -1
+EXPECT_OUT | conserved=1 | chain-conserves
+EXPECT_OUT_LACKS | locked=0 | collateral-is-in-chain-escrow
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-with-loans-running
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:repay 11 all actor=carol
+EXPECT_OUT | no loan | only-the-borrower-repays
+# ---- repayment: interest goes to the lender, collateral comes back, a renewing offer is posted again
+RUN | /bin/sh | -c | sleep 2
+RUN | /bin/sh | -c | M="$HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x"; i=$(grep -m1 "^FILL" $T/pkg/ledger/lend.txt \p cut -d"\p" -f2); "$M" --once "$HOUSE" $T/pkg "CMD:repay $i 0.1 actor=bob"
+EXPECT_OUT | still has a balance | partial-repay
+RUN | /bin/sh | -c | grep -c '^FILL' $T/pkg/ledger/lend.txt
+EXPECT_OUT_IS | 3 | three-loan-parts
+RUN | /bin/sh | -c | M="$HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x"; for i in $(grep '^FILL' $T/pkg/ledger/lend.txt \p cut -d'\p' -f2); do "$M" --once "$HOUSE" $T/pkg "CMD:repay $i all actor=bob"; done
+EXPECT_OUT | repaid and closed | repay-all-closes
+RUN | /bin/sh | -c | awk -F'\p' '/^REPAY/{i+=$5} END{print (i>0)}' $T/pkg/ledger/lend.txt
+EXPECT_OUT_IS | 1 | interest-was-paid
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xcones && PRISC_PROJECT_ROOT=. ./ops/+x/chain_escrow.+x audit \p tail -1
+EXPECT_OUT | locked=0 | collateral-refunded-from-escrow
+RUN | /bin/sh | -c | grep -c '^OFFER.*.alice.mined.[0-9]*.120.2.1' $T/pkg/ledger/lend.txt
+EXPECT_OUT_IS | 2 | renewing-offer-posted-again
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=alice
+EXPECT_OUT | books BALANCE | books-after-repayment
+# ---- not repaid: a short term, then settlement
+RUN | /bin/sh | -c | sed -i 's/day_seconds     \p 600/day_seconds     \p 1/' $T/pkg/exchange.pdl
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:borrow mined 0.5 actor=bob
+EXPECT_OUT | you borrowed 0.500 | short-loan
+RUN | /bin/sh | -c | sleep 3
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=bob
+EXPECT_OUT | books BALANCE | books-after-default
+RUN | /bin/sh | -c | grep -c '^DEFAULT' $T/pkg/ledger/lend.txt
+EXPECT_OUT_IS | 1 | unpaid-loan-is-settled
+RUN | /bin/sh | -c | awk -F'\p' '/^DEFAULT/{print ($4>0), ($5>0)}' $T/pkg/ledger/lend.txt
+EXPECT_OUT_IS | 1 1 | lender-gets-collateral-borrower-gets-the-rest
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xcones && PRISC_PROJECT_ROOT=. ./ops/+x/chain_escrow.+x audit \p tail -1
+EXPECT_OUT | locked=0 | escrow-released-after-default
+# ---- customer service: reads the ledgers, answers or hands to a person, moves nothing
+RUN | /bin/sh | -c | cat $T/pkg/ledger/trades.txt $T/pkg/ledger/orders.txt $T/pkg/ledger/lend.txt $T/pkg/chain/chains/*/data/blockchain.txt > $T/before
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:ticket lost actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:ticket hacked actor=dave
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:ticket locked actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:ticket stuck 1 actor=alice
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:ticket stuck 999 actor=alice
+RUN | /bin/sh | -c | grep '^STATE' $T/pkg/ledger/tickets.txt \p cut -d'\p' -f2,4 \p tr "\n" " " \p sed "s/ $//"
+EXPECT_OUT_IS | 1\panswered 2\pperson 3\panswered 4\panswered 5\pperson | bot-states
+RUN | /bin/sh | -c | grep -c 'bot.I found .* deposit' $T/pkg/ledger/tickets.txt
+EXPECT_OUT_IS | 1 | bot-says-what-it-found
+RUN | /bin/sh | -c | cat $T/pkg/ledger/trades.txt $T/pkg/ledger/orders.txt $T/pkg/ledger/lend.txt $T/pkg/chain/chains/*/data/blockchain.txt \p cmp - $T/before && echo same
+EXPECT_OUT_IS | same | bot-moved-nothing
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:say 1 let me see actor=bob
+EXPECT_OUT | no ticket #1 | cannot-touch-another-ticket
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:say 1 one is still missing actor=alice
+RUN | /bin/sh | -c | grep '^STATE.1\b' $T/pkg/ledger/tickets.txt \p tail -1 \p cut -d'\p' -f4
+EXPECT_OUT_IS | person | reply-escalates-to-a-person
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:say 1 found it, look again actor=operator
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:close 1 actor=operator
+EXPECT_OUT | closed | operator-closes
+# ---- the window program itself (the daemon): money waits for CONFIRM, the typed name cannot impersonate, closing mid-way moves nothing
+RUN | /bin/sh | -c | rm -f $T/pkg/exchange_action.txt
+SPAWN | W | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | $HOUSE | $T/pkg
+WAIT_HAS | pkg/exchange_action.txt | seq=0 | 8000 | window-program-started
+WRITE | pkg/exchange_action.txt | seq=1\ncmd=CMD:signin carol cpass\n
+WAIT_HAS | pkg/exchange_ui.txt | me=carol | 8000 | window-signin
+RUN | /bin/sh | -c | grep -c cpass $T/pkg/exchange_action.txt
+EXPECT_OUT_IS | 0 | password-not-left-in-the-action-file
+RUN | /bin/sh | -c | wc -l < $T/pkg/chain/chains/xcones/data/blockchain.txt > $T/h0
+WRITE | pkg/exchange_action.txt | seq=2\ncmd=CMD:withdraw cones 0.5 actor=alice\n
+WAIT_HAS | pkg/exchange_ui.txt | has_confirm=1 | 8000 | money-waits-for-confirm
+RUN | /bin/sh | -c | wc -l < $T/pkg/chain/chains/xcones/data/blockchain.txt \p cmp - $T/h0 && echo unmoved
+EXPECT_OUT_IS | unmoved | nothing-moves-before-confirm
+WRITE | pkg/exchange_action.txt | seq=3\ncmd=CMD:back\n
+WAIT_HAS | pkg/exchange_ui.txt | Nothing was moved | 8000 | back-cancels
+WRITE | pkg/exchange_action.txt | seq=4\ncmd=CMD:withdraw cones 0.5\n
+WAIT_HAS | pkg/exchange_ui.txt | has_confirm=1 | 8000 | asks-again
+WRITE | pkg/exchange_action.txt | seq=5\ncmd=CMD:confirm\n
+WAIT_HAS | pkg/exchange_ui.txt | Withdrew 0.500 cones | 8000 | confirm-moves-it
+RUN | /bin/sh | -c | grep -c 'TX.xch_vault.carol.500.' $T/pkg/chain/chains/xcones/data/blockchain.txt; grep -c 'TX.xch_vault.alice.500.' $T/pkg/chain/chains/xcones/data/blockchain.txt
+EXPECT_OUT_IS | 1\n0 | signed-in-name-used-not-the-typed-one
+WRITE | pkg/exchange_action.txt | seq=6\ncmd=CMD:withdraw cones 0.4\n
+WAIT_HAS | pkg/exchange_ui.txt | has_confirm=1 | 8000 | pending-before-close
+RUN | /bin/sh | -c | kill $W; sleep 1; cat $T/pkg/chain/chains/xcones/data/*.txt \p grep -c 'TX.xch_vault.carol.400.'
+EXPECT_OUT_IS | 0 | closed-window-moved-nothing
+# ---- crash between sending coins and mining them: the next command finds the chain row and counts it
+RUN | /bin/sh | -c | cd $T/pkg/chain/chains/xcones && PRISC_PROJECT_ROOT="$(pwd)" ./ops/+x/chain_send.+x carol xch_vault 250
+EXPECT_EXIT | 0 | coins-sent-without-the-exchange
+RUN | $HOUSE/&.hq-apps/exchange-hq/ops/+x/exchange_manager.+x | --once | $HOUSE | $T/pkg | CMD:books actor=carol
+EXPECT_OUT | books BALANCE | crash-recovered-books
+RUN | /bin/sh | -c | grep -c . $T/pkg/chain/chains/xcones/data/pending_tx.txt
+EXPECT_OUT_IS | 0 | queued-deposit-got-mined
+CLEAN |
