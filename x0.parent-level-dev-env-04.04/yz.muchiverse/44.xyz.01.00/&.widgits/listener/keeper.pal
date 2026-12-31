@@ -1,0 +1,6 @@
+# keeper.pal - started when the voice window (tearit-castle) opens (2026-12-31). Every 30 s: make sure the keeper (busy-truth) is up;
+# it restarts whatever keep.txt lists. Run from &.widgits/listener:  prisc+x keeper.pal
+loop:
+exec ./ops/+x/oz_op.+x keeper
+sleep 30000000
+j loop

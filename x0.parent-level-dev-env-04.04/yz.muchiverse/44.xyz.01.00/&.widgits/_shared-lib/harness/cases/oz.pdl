@@ -36,3 +36,5 @@ RUN | sh | -c | mkdir -p sk/zed; printf 'Zork is a green lamp kept in the cellar
 EXPECT_OUT | 1 usable facts of 2. I answered 0 before and 1 after, so I kept | a-skill-is-kept-only-when-it-teaches-and-invented-facts-are-dropped
 RUN | sh | -c | printf 'NODE jb under=- label=JB job= style=jb busy=0\nNODE boss under=jb label=Boss job= style=boss busy=0\nNODE zed under=boss label=Zed job=lamp keeper style=zed busy=0\n' > tree.txt; printf 'OZ \174 chart \174 cat tree.txt\n' >> d/oz/config.pdl; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" tool 'oz, who is zed?'
 EXPECT_OUT | lamp keeper, reporting to Boss | roles-come-from-the-chart
+RUN | sh | -c | printf 'touch "$(dirname "$0")/kept"\n' > d/busy-truth.sh; OZ_DATA=d "$HOUSE/&.widgits/listener/ops/+x/oz_op.+x" keeper; timeout 2 tail -f /dev/null; ls d
+EXPECT_OUT | kept | keeper-starts-busy-truth-when-down

@@ -402,6 +402,8 @@ int main(int c, char **v) {
     if (!file) {      /* the pets are always on (JB 2026-12-29): start their loop if the data folder has one; it holds a lock, so a second start does nothing */
         char sh[PL + 80], loop[PL + 80]; snprintf(sh, sizeof sh, "%s/&.widgits/_shared-lib/kh_spawn.sh", g_house); snprintf(loop, sizeof loop, "%.3000s/pet-loop.sh", g_data);
         if (!access(loop, R_OK) && !fork()) { setsid(); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); } for (int fd = 3; fd < 1024; fd++) close(fd); execlp("sh", "sh", sh, g_house, "0", "pet-loop", "--", "bash", loop, (char *)NULL); _exit(127); }
+        char kp[PL + 80]; snprintf(kp, sizeof kp, "%s/&.widgits/listener/ops/+x/oz_op.+x", g_house);      /* keeper.pal: the keep-alive list is honoured while the window has been opened */
+        if (!access(kp, X_OK) && !fork()) { setsid(); int n = open("/dev/null", O_RDWR); if (n >= 0) { dup2(n, 0); dup2(n, 1); dup2(n, 2); } for (int fd = 3; fd < 1024; fd++) close(fd); execlp("sh", "sh", sh, g_house, "0", "keeper", "--", kp, "keeprun", (char *)NULL); _exit(127); }
     }
     pick(0);                                                                                          /* a new window starts on the newest session */
     { char sd[PL + 40]; snprintf(sd, sizeof sd, "%s", g_ui); char *q = strrchr(sd, 47); if (q) { snprintf(q + 1, 8, "pieces"); mkdir(sd, 0755); strcat(sd, "/display"); mkdir(sd, 0755); } }   /* where the window reports its canvas size */

@@ -382,6 +382,16 @@ int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: oz_op run|start|tick|handle <line>|tool <line>|brain <line>\n"); return 2; }
     paths(); if (!cfg("out", g_out, sizeof g_out)) snprintf(g_out, sizeof g_out, "%s/Documents/temp/standin-files", getenv("HOME") ? getenv("HOME") : ".");
     mkdir(g_out, 0700);
+    if (!strcmp(argv[1], "keeper")) {      /* one tick of keeper.pal: start <data>/busy-truth.sh if it is not running */
+        char sc[PL + 32], cmd[PL * 2], out[64]; snprintf(sc, sizeof sc, "%s/busy-truth.sh", g_data); if (access(sc, R_OK)) return 0;
+        setenv("KEEP_SC", sc, 1); snprintf(cmd, sizeof cmd, "ps -eo args | grep -qxF \"bash $KEEP_SC\" || { setsid -f bash \"$KEEP_SC\" >/dev/null 2>&1 </dev/null; echo started; }");
+        sh(cmd, NULL, out, sizeof out, 20); if (out[0]) puts("keeper started"); return 0; }
+    if (!strcmp(argv[1], "keeprun")) {     /* register, then become keeper.pal; one copy */
+        char dir[PL + 24], pr[PL + 64], reg[PL + 64], me[16], lk[PL + 32]; snprintf(dir, sizeof dir, "%s/&.widgits/listener", g_house); snprintf(pr, sizeof pr, "%s/&.widgits/tile-picker/system/prisc+x", g_house);
+        snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house); snprintf(me, sizeof me, "%d", (int)getpid()); snprintf(lk, sizeof lk, "%s/keeper.lock", g_oz);
+        int one = open(lk, O_WRONLY | O_CREAT, 0600); if (one < 0 || flock(one, LOCK_EX | LOCK_NB)) return 0;
+        char *a[] = { reg, g_house, "register", me, "keep", "0", "keeper", "listener", "oz", "keeper.pal", NULL }; run_argv(a, NULL, NULL, 0);
+        if (chdir(dir)) return 1; execl(pr, pr, "keeper.pal", (char *)NULL); return 1; }
     if (!strcmp(argv[1], "run")) {      /* for a keeper that runs one command with no shell: register, then become the pal loop */
         char dir[PL + 24], pr[PL + 64], reg[PL + 64], me[16]; snprintf(dir, sizeof dir, "%s/&.widgits/listener", g_house); snprintf(pr, sizeof pr, "%s/&.widgits/tile-picker/system/prisc+x", g_house);
         snprintf(reg, sizeof reg, "%s/&.widgits/_shared-lib/ops/+x/proc_reg_op.+x", g_house); snprintf(me, sizeof me, "%d", (int)getpid());
