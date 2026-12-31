@@ -2659,6 +2659,15 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
         int consumed = 0; /* absolute offset into `shown_label` already drawn */
         int line_no = 0;
         const char *lp = shown_label; /* walks one REAL logical line at a time */
+        /* GENERIC text_top (2026-12-31, window attribute text_top=N, see g_text_top): the text boxes of this window draw
+         * from logical line N, numbered from N. file_line is bumped before each row, so it is one less than the first. */
+        if (g_text_top > 1) {
+            for (int skip = 1; skip < g_text_top && *lp; skip++) {
+                const char *nl2 = strchr(lp, '\n');
+                lp = nl2 ? nl2 + 1 : lp + strlen(lp);
+            }
+            file_line = g_text_top - 1;
+        }
         while (line_no < max_lines) {
             const char *nl = strchr(lp, '\n');
             int logical_len = nl ? (int)(nl - lp) : (int)strlen(lp);

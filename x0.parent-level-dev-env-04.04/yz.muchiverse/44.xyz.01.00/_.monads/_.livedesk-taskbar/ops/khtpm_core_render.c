@@ -1361,6 +1361,10 @@ static char g_drop_action[1024] = "";
 static char g_space_action[1024] = "";
 /* <window keys="?yuiop" key_action="... %KEY"> (2026-12-30): while no text field is armed, a press of one of those characters runs the command with %KEY = its character code. */
 static char g_keys[64] = "", g_key_action[1024] = "";
+/* GENERIC (2026-12-31): <window hotkeys="ctrl+f=findfield,findtab ctrl+h=replfield,replacetab">. A Ctrl+letter press
+ * activates the first id of its list that is on the page now (a tab, item or field, the same as Enter on it). Empty =
+ * no hooks, the built-in keys (Ctrl+F find-in-page etc.) keep working exactly as before. Data only: no window name in C. */
+static char g_hotkeys[256] = "";
 static int g_arrows = 0;      /* <window arrows="1">: the four arrows (%KEY 200..203) and Esc (27) go to key_action too */
 static char g_drop_highlight_color[16] = "#88ff66";
 static int g_drop_highlight = 0;
@@ -1613,6 +1617,10 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
         g_arrows = atoi(val);
     } else if (strcmp(name, "keys") == 0) {
         snprintf(g_keys, sizeof(g_keys), "%s", val);
+    } else if (strcmp(name, "hotkeys") == 0) {
+        snprintf(g_hotkeys, sizeof(g_hotkeys), "%s", val);
+    } else if (strcmp(name, "text_top") == 0) {
+        g_text_top = atoi(val); /* GENERIC (2026-12-31): see g_text_top in khtpm_render_core.c */
     } else if (strcmp(name, "drop_highlight") == 0) {
         snprintf(g_drop_highlight_color, sizeof(g_drop_highlight_color), "%s", val[0] ? val : "#88ff66");
     }
@@ -14050,6 +14058,36 @@ static void handle_key(KeySym ks, char ch) {
     int ov_key = kh_ov_menu_key(ks);
     if (ov_key == 1) return;
     if (ov_key == 2) { ks = XK_Return; ch = 0; }
+    /* GENERIC window hotkeys (2026-12-31, see g_hotkeys): a Ctrl+letter from a real key (g_key_ctrl) or a relay control
+     * code (ch 1..26, no keysym) activates the first listed id on the page now. Backspace (8), Tab, Newline and Return
+     * are never hotkeys. Only a window that declares hotkeys= gets here with a match; others fall through unchanged. */
+    if (g_hotkeys[0]) {
+        int letter = 0;
+        if (g_key_ctrl && ks >= XK_a && ks <= XK_z) letter = (int)ks;
+        else if (g_key_ctrl && ks >= XK_A && ks <= XK_Z) letter = (int)ks + 32;
+        else if (!ks && ch >= 1 && ch <= 26 && ch != 8 && ch != 9 && ch != 10 && ch != 13) letter = 'a' + ch - 1;
+        if (letter) {
+            char want[8];
+            snprintf(want, sizeof(want), "ctrl+%c=", letter);
+            const char *at = strstr(g_hotkeys, want);
+            if (at && (at == g_hotkeys || at[-1] == ' ')) {
+                char ids[128];
+                size_t n = strcspn(at + strlen(want), " ");
+                if (n >= sizeof(ids)) n = sizeof(ids) - 1;
+                memcpy(ids, at + strlen(want), n);
+                ids[n] = '\0';
+                for (char *tok = strtok(ids, ","); tok; tok = strtok(NULL, ",")) {
+                    Elem *t = find_by_id(g_window, tok);
+                    if (t && t->nav_index > 0) {
+                        if (g_default_input_elem) input_disarm();
+                        g_focus_nav = t->nav_index;
+                        activate_focused();
+                        return;
+                    }
+                }
+            }
+        }
+    }
     /* F8 = save a PNG of this window (owner 2026-12-28), same dump as the apostrophe. Handled HERE, before the Interact forward and the armed-field check, so it works with In: off, with a field armed and in any window; F-keys are never typed text. The board has its own F8 branch (bv_menu_input.c) for the relay; the copy in ~/Documents/temp is de-duplicated (dump_keep_copy). */
     if (ks == XK_F8) { dump_frame_png(); return; }
     /* an armed wrapping line owns Up/Down: they walk its rows (2026-12-30) */
@@ -15172,6 +15210,13 @@ static void dispatch_relay_code(int code) {
      * zoom would exist for a human and not for the suite that has to
      * prove it. Same reserved-band reasoning as 200-205 and 220-225:
      * outside 0-126, so it can never collide with typed text. */
+    /* 229 = Ctrl+H as a real Ctrl+H sends it (keysym h with the Control state; ch 8 is Backspace's code, so the
+     * relay cannot send it as a plain control code). Used by the window hotkeys= hook (2026-12-31). */
+    else if (code == 229) {
+        g_key_ctrl = 1;
+        handle_key(XK_h, 8);
+        g_key_ctrl = 0;
+    }
     else if (code >= 226 && code <= 228) {
         g_key_ctrl = 1;
         handle_key(code == 226 ? XK_equal : code == 227 ? XK_minus : XK_0, 0);

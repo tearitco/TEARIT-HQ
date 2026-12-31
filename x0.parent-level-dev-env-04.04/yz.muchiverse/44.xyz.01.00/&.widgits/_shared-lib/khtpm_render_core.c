@@ -341,6 +341,12 @@ typedef struct Elem {
     CssStyle style;
 } Elem;
 
+/* GENERIC (2026-12-31, text-edit-hq Find scrolls to a match): <window text_top="N"> makes every <text_area> of this window
+ * draw from logical line N (1-based), numbering its gutter from N. 0 or 1 = the top, as before. A window attribute, not an
+ * element one: window attributes are read into globals on every parse, element attributes were lost on the way to the
+ * drawn tree (2026-12-31). */
+static int g_text_top = 0;
+
 #include <stdlib.h>
 #include <string.h>
 #define KH_TA_MAX (256 * 1024)   /* one box; past this typing and loading stop (a redraw wraps the whole text) */

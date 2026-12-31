@@ -56,6 +56,9 @@ static char act_replace[512], act_replall[512], act_undo[512];
 static char find_action_path[PATH_MAX_LOCAL], box_path[PATH_MAX_LOCAL];
 static char undo_path[PATH_MAX_LOCAL], new_path[PATH_MAX_LOCAL];
 static int last_find_seq = 0;
+/* the first logical line the editor box shows (top_line= in text_edit_ui.txt); a match puts its line here, a new
+ * or opened file puts it back to the top (seed_editor). The renderer's text_area draws from it (khtpm top_line). */
+static int view_top = 0;
 
 /*
  * write_escaped_content: Write buffer to file with escaping.
@@ -98,6 +101,7 @@ static int too_long_to_save(const char *path) {
  * What was in the box is appended to text_area_editor.previous.txt first (never dropped). */
 static void seed_editor(void) {
 	char box[4200], old[4200], buf[4096]; size_t n;
+	view_top = 0; /* a new or opened file starts at its top */
 	snprintf(box, sizeof box, "%s/text_area_editor.txt", package_dir);
 	snprintf(old, sizeof old, "%s/text_area_editor.previous.txt", package_dir);
 	/* cap: one box is about 4 KB; past 1 MB the file rotates to .1 (2 MB on disk at most) */
@@ -120,6 +124,7 @@ static void write_ui_file(void) {
 	fprintf(f, "status=%s\n", status);
 	/* Find bar: the match text and the button actions (baked here, like blueprintz's ui.txt) */
 	fprintf(f, "findinfo=%s\n", findinfo);
+	fprintf(f, "text_top=%d\n", view_top);
 	fprintf(f, "act_find=%s\n", act_find);
 	fprintf(f, "act_repl=%s\n", act_repl);
 	fprintf(f, "act_next=%s\n", act_next);
@@ -250,8 +255,10 @@ static void find_update(int delta) {
 	snprintf(n, sizeof n, "%d", find_cur);
 	const char *na[] = { "nth", box_path, find_needle, n };
 	int line = 0, col = 0, cnt = 0;
-	if (run_find_op(na, 4, out, sizeof out) == 0 && sscanf(out, "line=%d col=%d count=%d", &line, &col, &cnt) >= 1)
+	if (run_find_op(na, 4, out, sizeof out) == 0 && sscanf(out, "line=%d col=%d count=%d", &line, &col, &cnt) >= 1) {
 		snprintf(findinfo, sizeof findinfo, "%d of %d (line %d)", find_cur, find_count, line);
+		view_top = line; /* the box scrolls so the match's line is its top row */
+	}
 	else
 		snprintf(findinfo, sizeof findinfo, "%d of %d", find_cur, find_count);
 }
