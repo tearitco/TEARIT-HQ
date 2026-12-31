@@ -1,5 +1,7 @@
 # Desk Street Raider: known differences from the classic (2026-12-28)
 
+> **Owner rule (2026-12-30): custom mode is never deleted, though it is not parity.** See MARKET-SIM-CUSTOM-MODE-NEVER-DELETE-RULE-2026-12-30.md.
+
 A working list. It holds what is known to differ; it is not proof that nothing else does.
 
 ## Missing

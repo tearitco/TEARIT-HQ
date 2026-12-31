@@ -1,5 +1,7 @@
 # Desk Street Raider: menu logic map (2026-12-27)
 
+> **Owner rule (2026-12-30): custom mode is never deleted, though it is not parity.** See MARKET-SIM-CUSTOM-MODE-NEVER-DELETE-RULE-2026-12-30.md.
+
 For players and new agents. It says which button opens what, when a button shows, and where the logic lives.
 
 ## How a press works
