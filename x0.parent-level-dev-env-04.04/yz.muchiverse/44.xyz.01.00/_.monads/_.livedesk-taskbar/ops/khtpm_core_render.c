@@ -9761,6 +9761,13 @@ static int kh_canvas_covered(int px, int py) {
     }
     return 0;
 }
+/* a press on the bare canvas leaves the typing line, as Escape does, so the arrows drive the scene again (JB 2026-12-30). Overlay rows drawn over the canvas (the chat, its input) do not count */
+static int kh_canvas_hit(int px, int py);
+static int kh_canvas_covered(int px, int py);
+static void kh_leave_typing_on_canvas(int px, int py, int button) {
+    if (!g_default_input_elem || (button != 1 && button != 3) || !kh_canvas_hit(px, py) || kh_canvas_covered(px, py)) return;
+    kh_set_default_input_elem(NULL); kh_ungrab_kbd();
+}
 static void kh_publish_canvas_click(int px, int py, int button) {
     Elem *cv = kh_canvas_at(px, py);
     if (!cv || cv->w < 1 || cv->h < 1) return;
@@ -15268,6 +15275,7 @@ static int poll_agent_history_impl(void) {
                 int is_real = (strcmp(msrc, "real") == 0);
                 g_cue_relay = !is_real;
 #endif
+                if (is_press) kh_leave_typing_on_canvas(mx, my, button);
                 if (nf >= 3 && is_press && (button == 4 || button == 5)) {
                     if (generic_sbar_wheel(mx, my, (button == 5) ? 1 : -1))
                         n++;
@@ -16626,6 +16634,7 @@ static void hq_dispatch_xevent(XEvent *ev, Atom wm_delete, int is_popup) {
                     /* The board window is not managed-focus, so the old
                      * gate never wrote pchq_canvas_click.txt and the
                      * debug click line stayed "-". */
+                    kh_leave_typing_on_canvas(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
                     if (!kh_canvas_covered(ev->xbutton.x, ev->xbutton.y)) kh_publish_canvas_click(ev->xbutton.x, ev->xbutton.y, ev->xbutton.button);
                     g_canvas_drag = (ev->xbutton.button == 1 && !kh_nav_item_at(ev->xbutton.x, ev->xbutton.y));
                     g_canvas_drag_px = ev->xbutton.x; g_canvas_drag_py = ev->xbutton.y;
