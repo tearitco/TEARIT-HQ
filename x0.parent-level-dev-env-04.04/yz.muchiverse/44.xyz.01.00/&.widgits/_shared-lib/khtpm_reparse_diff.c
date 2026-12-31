@@ -119,14 +119,12 @@ static void kh_diff_apply_template(Elem *dst, const Elem *src) {
     char saved_input_buffer[sizeof(dst->input_buffer)];
     int saved_cursor = dst->cursor;
     int saved_sel_anchor = dst->sel_anchor;
-    char saved_text_area_buffer[sizeof(dst->text_area_buffer)];
     int saved_grid_cur_row = dst->grid_cur_row;
     int saved_grid_cur_col = dst->grid_cur_col;
     int saved_grid_edit_mode = dst->grid_edit_mode;
     char saved_grid_jump_buffer[sizeof(dst->grid_jump_buffer)];
     char saved_grid_cell_buffer[sizeof(dst->grid_cell_buffer)];
     memcpy(saved_input_buffer, dst->input_buffer, sizeof(saved_input_buffer));
-    memcpy(saved_text_area_buffer, dst->text_area_buffer, sizeof(saved_text_area_buffer));
     memcpy(saved_grid_jump_buffer, dst->grid_jump_buffer, sizeof(saved_grid_jump_buffer));
     memcpy(saved_grid_cell_buffer, dst->grid_cell_buffer, sizeof(saved_grid_cell_buffer));
 
@@ -162,7 +160,6 @@ static void kh_diff_apply_template(Elem *dst, const Elem *src) {
     memcpy(dst->input_buffer, saved_input_buffer, sizeof(dst->input_buffer));
     dst->cursor = saved_cursor;
     dst->sel_anchor = saved_sel_anchor;
-    memcpy(dst->text_area_buffer, saved_text_area_buffer, sizeof(dst->text_area_buffer));
     dst->grid_cur_row = saved_grid_cur_row;
     dst->grid_cur_col = saved_grid_cur_col;
     dst->grid_edit_mode = saved_grid_edit_mode;

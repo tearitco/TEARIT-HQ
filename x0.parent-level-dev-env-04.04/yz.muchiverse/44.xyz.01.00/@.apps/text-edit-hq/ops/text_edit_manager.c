@@ -18,7 +18,7 @@
 #include <unistd.h>
 
 #define PATH_MAX_LOCAL 4096
-#define CONTENT_BUFFER_SIZE 65536
+#define CONTENT_BUFFER_SIZE (256 * 1024)
 #define ACTION_BUFFER_SIZE 2048
 #define STATUS_SIZE 256
 
@@ -61,6 +61,16 @@ static void write_escaped_content(FILE *f, const char *buf, int size) {
  * write_ui_file: Write current state to text_edit_ui.txt.
  * Format: file_path=<path>\nstatus=<status>\ncontent=<escaped>\n
  */
+/* The window's text box holds up to KH_TA_MAX-1 bytes (khtpm_render_core.c). A longer file is only shown in part, so writing the
+ * box over it would cut it: never save over such a file. */
+#define EDIT_BOX_MAX (CONTENT_BUFFER_SIZE - 1)
+static int too_long_to_save(const char *path) {
+	struct stat st;
+	if (stat(path, &st) || st.st_size <= EDIT_BOX_MAX) return 0;
+	snprintf(status, sizeof(status), "NOT SAVED: file is longer than this editor can hold (%ld bytes, limit %d)", (long)st.st_size, EDIT_BOX_MAX);
+	return 1;
+}
+
 /* The window keeps its text box in <pkg>/text_area_editor.txt and puts it back over content= on every reparse, so a newly opened
  * (or new) file must be written there too, or the old text stays under the new name and Save would write it into that file.
  * What was in the box is appended to text_area_editor.previous.txt first (never dropped). */
@@ -177,7 +187,7 @@ static void handle_action(const char *cmd) {
 			content_size = bytes_read;
 
 			/* Write to file_path */
-			FILE *dst = fopen(file_path, "wb");
+			FILE *dst = too_long_to_save(file_path) ? NULL : fopen(file_path, "wb");
 			if (!dst) {
 				snprintf(status, sizeof(status), "Save failed: %s", file_path);
 				write_ui_file();
@@ -221,7 +231,7 @@ static void handle_action(const char *cmd) {
 			content_size = bytes_read;
 
 			/* Write to path */
-			FILE *dst = fopen(path, "wb");
+			FILE *dst = too_long_to_save(path) ? NULL : fopen(path, "wb");
 			if (!dst) {
 				snprintf(status, sizeof(status), "Save failed: %s", path);
 				write_ui_file();
@@ -340,7 +350,7 @@ int main(int argc, char *argv[]) {
 						content_buffer[n] = '\0';
 						content_size = n;
 					}
-					FILE *dst = fopen(result, "wb");
+					FILE *dst = too_long_to_save(result) ? NULL : fopen(result, "wb");
 					if (dst) {
 						fwrite(content_buffer, 1, content_size, dst);
 						fclose(dst);

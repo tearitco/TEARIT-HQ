@@ -218,6 +218,10 @@ Owner: compact with "an agent, haiku or free or w/e, not trimmed, or we can't ge
 A cap still applies to every runtime file, but what leaves the live file is **kept first** (an archive file), then **compacted**: a short digest by a cheap agent beside the raw data zipped. Deleting or overwriting old rows without keeping them is a bug, even when a cap demands a smaller live file.
 Private data (mic speech, chats, user desks) is compacted only by the house's own tier (Haiku, no tools) or a local model, never a third-party free service, and never goes into the repo. Worked example: `voice_ear.c` keeps rows in `heard-archive.txt` before shortening `heard.txt` (harness `voice_ear`). Existing trimmers that only delete are debt: fix one when you touch it.
 
+## Memory is dynamic or hybrid, never a big fixed array (REQUIRED, owner 2026-12-30)
+
+Owner: "all in house mem should be like that, especially high graphic stuff; hybrid at least." A buffer whose size depends on content (text, pixels, lists) is `malloc`/`realloc`, or hybrid: a small inline part for the common case and a heap part that grows, with a stated maximum. Never enlarge a fixed array inside a struct that exists many times (`Elem`, ~32 KB each today). Worked example: a `<text_area>`'s text (`kh_ta` in `khtpm_render_core.c`). Known debt, measured 2026-12-30 with `nm -S --size-sort` on the renderer: `g_kh_vars` 64 MB and `g_pool`/`g_pool_next` 33 MB each are reserved (real use per window was 10 to 46 MB); move their big fields out one at a time, with a harness case.
+
 ## Runtime files must have an enforced cap (REQUIRED, since 2026-11-02)
 
 Anything the house writes while it runs (frames, logs, ledgers, relays, snapshots) needs a cap enforced on disk, an independent second guard, and a row in

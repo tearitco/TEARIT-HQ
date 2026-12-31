@@ -295,7 +295,8 @@ typedef struct Elem {
      * generalized here to cross embedded \n and visual (post-wrap)
      * rows, not a second cursor concept. Empty for every element that
      * isn't text_area - zero effect on anything else. */
-    char text_area_buffer[4096];
+    /* the box's text is NOT in the Elem: it is a malloc'd buffer in g_kh_ta, found by key (kh_ta below), so it grows as
+     * needed, costs nothing for other elements, and Elem copies and reparses keep it. */
     /* REAL, NEW 2026-09-05 (08-roadmap/design-docs/GRID-ELEMENT-DESIGN.md)
      * - a real `<grid>` element: one nav item for a whole spreadsheet-
      * shaped table, with its own internal 2D cursor instead of one nav
@@ -339,6 +340,38 @@ typedef struct Elem {
     int x, y, w, h;
     CssStyle style;
 } Elem;
+
+#include <stdlib.h>
+#include <string.h>
+#define KH_TA_MAX (256 * 1024)   /* one box; past this typing and loading stop (a redraw wraps the whole text) */
+typedef struct { char key[128]; char *buf; size_t cap; int seeded; } KhTa;
+static KhTa g_kh_ta[64];         /* one per <text_area> id this process has shown */
+static KhTa *kh_ta_slot(const Elem *e) {
+    static int n;
+    if (!e || strcmp(e->tag, "text_area") != 0) return NULL;
+    const char *key = e->target_id[0] ? e->target_id : e->id;
+    for (int i = 0; i < n; i++) if (strncmp(g_kh_ta[i].key, key, sizeof(g_kh_ta[i].key) - 1) == 0) return &g_kh_ta[i];
+    if (n >= (int)(sizeof(g_kh_ta) / sizeof(g_kh_ta[0]))) return NULL;
+    char *b = calloc(1, 4096); if (!b) return NULL;
+    snprintf(g_kh_ta[n].key, sizeof(g_kh_ta[n].key), "%s", key); g_kh_ta[n].buf = b; g_kh_ta[n].cap = 4096;
+    return &g_kh_ta[n++];
+}
+/* grows the box so it can hold `need` bytes (with the NUL), up to KH_TA_MAX; returns the buffer (it may move) */
+static char *kh_ta_reserve(const Elem *e, size_t need) {
+    static char none[1];
+    KhTa *t = kh_ta_slot(e); if (!t) { none[0] = 0; return none; }
+    if (need > KH_TA_MAX) need = KH_TA_MAX;
+    if (need > t->cap) { size_t c = t->cap; while (c < need) c *= 2; if (c > KH_TA_MAX) c = KH_TA_MAX;
+        char *b = realloc(t->buf, c); if (b) { t->buf = b; t->cap = c; } }
+    return t->buf;
+}
+static char *kh_ta(const Elem *e) { return kh_ta_reserve(e, 0); }
+static size_t kh_ta_cap(const Elem *e) { KhTa *t = kh_ta_slot(e); return t ? t->cap : 1; }
+/* a scratch string that grows with what is put in it (the draw and hit-test copies of a box's text) */
+static char *kh_grow(char **p, size_t *cap, size_t need) {
+    if (need > *cap) { char *b = realloc(*p, need + 4096); if (b) { *p = b; *cap = need + 4096; } }
+    return *p;
+}
 
 /* INLINE SPANS step 5 (keyboard nav): segment cursor state. One cursor
  * per window (a window shows one focused row at a time). Lives HERE

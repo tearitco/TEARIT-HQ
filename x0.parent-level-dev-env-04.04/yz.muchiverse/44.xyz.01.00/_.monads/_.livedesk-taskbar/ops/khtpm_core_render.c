@@ -198,6 +198,7 @@ static void kh_drop_zone_unregister(void);
 static void default_cli_io_save(Elem *e);   /* fwd - kh_dd_search_reset() (generic dropdown overlay) */
 static Elem *kh_find_input_by_key(Elem *root, const char *key); /* fwd - reparse_chtpm_if_changed() re-arms a cli_io/text_area across a live reparse without releasing the keyboard grab it already holds */
 static void kh_focus_debug_log(const char *fmt, ...); /* fwd - TEMPORARY diagnostic logging, see its own definition comment (network-browser recurring focus bug) */
+static int elem_has_class(Elem *e, const char *cls);   /* fwd (keep-page, 2026-12-26) */; /* fwd: the parser asks it of a box */
 static Elem *elem_new(const char *tag); /* fwd - kh_pool_alloc() (CHTPM-INCREMENTAL-REPARSE-DESIGN.md) calls this before its real definition */
 #define MAX_ELEMS 1024  /* 2026-09-02: page projection + chrome, was 512 */
 #define MAX_PAGE_STACK 8
@@ -1536,10 +1537,14 @@ static void apply_attr(Elem *e, const char *name, const char *val) {
          * page no longer breaks the re-parse. Undo that here, same as
          * label=/action= already do. */
         if (strcmp(e->tag, "text_area") == 0) {
-            char decoded[sizeof(e->text_area_buffer)];
-            snprintf(decoded, sizeof(decoded), "%s", val);
-            decode_entities(decoded);
-            snprintf(e->text_area_buffer, sizeof(e->text_area_buffer), "%s", decoded);
+            /* content= seeds a box once (no-persist boxes: every time); after that the box keeps what it holds */
+            KhTa *t = kh_ta_slot(e);
+            if (t && (!t->seeded || elem_has_class(e, "no-persist"))) {
+                char *b = kh_ta_reserve(e, strlen(val) + 1);
+                snprintf(b, t->cap, "%s", val);
+                decode_entities(b);
+                t->seeded = 1;
+            }
         } else if (strcmp(e->tag, "cli_io") == 0) {
             /* REAL, NEW 2026-09-11, direct live report ("if i use
              * existing tab, it doesn't let me backspace w/e data is in
@@ -3521,7 +3526,7 @@ static int reparse_chtpm_if_changed(void) {
         const char *k = g_default_input_elem->target_id[0] ? g_default_input_elem->target_id : g_default_input_elem->id;
         snprintf(saved_input_key, sizeof(saved_input_key), "%s", k);
         const char *ob = strcmp(g_default_input_elem->tag, "text_area") == 0 ?
-            g_default_input_elem->text_area_buffer : g_default_input_elem->input_buffer;
+            kh_ta(g_default_input_elem) : g_default_input_elem->input_buffer;
         snprintf(saved_input_buf, sizeof(saved_input_buf), "%s", ob);
         saved_cursor = g_default_input_elem->cursor;
         saved_sel_anchor = g_default_input_elem->sel_anchor;
@@ -3742,7 +3747,7 @@ static int reparse_chtpm_if_changed(void) {
             reelem = &g_dd_search_elem;
         if (reelem) {
             kh_set_default_input_elem(reelem);
-            char *rbuf = strcmp(reelem->tag, "text_area") == 0 ? reelem->text_area_buffer : reelem->input_buffer;
+            char *rbuf = strcmp(reelem->tag, "text_area") == 0 ? kh_ta(reelem) : reelem->input_buffer;
             int rlen = (int)strlen(rbuf);
             /* REAL FIX 2026-09-14 - see saved_input_buf's own header
              * comment: only force cursor-to-end/collapse-selection when
@@ -5028,7 +5033,7 @@ static void kh_serialize_frame_elem(FILE *f, Elem *e) {
      * own tmp Elem) - see frame_field_escape_text()'s own comment for
      * why this one needs a REAL newline escape too, not just pipe. */
     char text_area_esc[4096 * 2];
-    frame_field_escape_text(e->text_area_buffer, text_area_esc, sizeof(text_area_esc));
+    frame_field_escape_text(kh_ta(e), text_area_esc, sizeof(text_area_esc));   /* the start only, for frame-file readers: drawing reads the box itself */
     /* REAL, NEW 2026-09-05 (GRID-ELEMENT-DESIGN.md) - grid_jump_buffer/
      * grid_cell_buffer get the same pipe escape as label/target_id/etc
      * (either could plausibly contain a literal '|' - a cell's own real
@@ -5286,7 +5291,6 @@ static void kh_paint_frame_line(const char *line) {
     frame_field_unescape_pipe(tail[8], tmp.relay, sizeof(tmp.relay));
     frame_field_unescape_pipe(tail[9], tmp.bg, sizeof(tmp.bg));
     tmp.cursor = atoi(tail[10]); /* plain int, no escaping - see Elem.cursor's own field comment */
-    frame_field_unescape_text(tail[11], tmp.text_area_buffer, sizeof(tmp.text_area_buffer));
     /* REAL, NEW 2026-09-05, GRID-ELEMENT-DESIGN.md - same trap every
      * field above already hit: draw_elem() only ever sees this round
      * trip's own tmp Elem, so a grid element's live cursor/edit-mode/
@@ -6881,7 +6885,7 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
                  * than a minimum. g_headless has no Xft to measure
                  * with; falls back to the given rows=, same as
                  * scroll_row_span()'s own g_headless guard. */
-                if (!g_headless && strcmp(c->tag, "text_area") == 0 && c->text_area_buffer[0]) {
+                if (!g_headless && strcmp(c->tag, "text_area") == 0 && kh_ta(c)[0]) {
                     /* Fresh local style, not c->style - css_compute_style()
                      * for THIS element's real, current frame doesn't run
                      * until just below here (same reason scroll_row_span()
@@ -6889,10 +6893,10 @@ static void layout_fixed_rows_and_scrolllist(Elem *container, int x, int y, int 
                      * whatever c->style holds from the previous frame). */
                     CssStyle tmp_style;
                     css_compute_style(&g_sheet, c->tag, c->id, (char (*)[32])(void *)c->classes, c->n_classes, 0, &tmp_style);
-                    XftFont *font = font_for(&tmp_style);
+                    XftFont *font = font_for_area(&tmp_style);
                     int pad = tmp_style.has_padding ? tmp_style.padding : 4;
                     int avail_w = w - pad * 2;
-                    int lines = wrap_line_count(font, c->text_area_buffer, avail_w);
+                    int lines = wrap_line_count(font, kh_ta(c), avail_w);
                     int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
                     line_h += 4;
                     int measured_rows = (lines * line_h + ROW_H - 1) / ROW_H;
@@ -10954,7 +10958,7 @@ static void dispatch(const char *action) {
         char bufpath[PATH_BUF];
         snprintf(bufpath, sizeof(bufpath), "%s/text_edit_save_buffer.txt", g_package_dir);
         FILE *bf = fopen(bufpath, "wb");
-        if (bf) { if (ed) fputs(ed->text_area_buffer, bf); fclose(bf); }
+        if (bf) { if (ed) fputs(kh_ta(ed), bf); fclose(bf); }
         char ap[PATH_BUF];
         snprintf(ap, sizeof(ap), "%s/text_edit_action.txt", g_package_dir);
         FILE *af = fopen(ap, "w");
@@ -11100,6 +11104,12 @@ static void dispatch(const char *action) {
         if (v > 160) v = 160;
         desktop_set_grid_cell(g_house_root, v);
         if (!g_quit) { assign_nav_and_layout(); redraw(); }
+        return;
+    }
+    /* a text box's own - and + buttons: only the box's text changes size */
+    if (strcmp(action, "ZOOM_IN") == 0 || strcmp(action, "ZOOM_OUT") == 0) {
+        int v = g_area_zoom_pct + (action[5] == 'I' ? 25 : -25);
+        if (v >= 50 && v <= 300) { g_area_zoom_pct = v; if (!g_quit) { assign_nav_and_layout(); redraw(); } }
         return;
     }
     if (strcmp(action, "UI_SCALE_MINUS") == 0 || strcmp(action, "UI_SCALE_PLUS") == 0) {
@@ -11615,7 +11625,7 @@ static void default_text_area_save(Elem *e) {
     default_text_area_state_path(key, path, sizeof(path));
     FILE *f = fopen(path, "w");
     if (!f) return;
-    fputs(e->text_area_buffer, f);
+    fputs(kh_ta(e), f);
     fclose(f);
 }
 
@@ -11634,9 +11644,10 @@ static void kh_text_areas_reload(Elem *root) {
             default_text_area_state_path(key, path, sizeof(path));
             FILE *f = fopen(path, "rb");
             if (f) {
-                size_t n = fread(root->text_area_buffer, 1,
-                                 sizeof(root->text_area_buffer) - 1, f);
-                root->text_area_buffer[n] = '\0';
+                long sz = 0; if (fseek(f, 0, SEEK_END) == 0) { sz = ftell(f); rewind(f); }
+                char *b = kh_ta_reserve(root, sz > 0 ? (size_t)sz + 1 : 1);
+                size_t n = fread(b, 1, kh_ta_cap(root) - 1, f);
+                b[n] = '\0';
                 fclose(f);
             }
         }
@@ -11877,8 +11888,8 @@ static void kh_clipboard_request_paste(void) {
 static void kh_clipboard_insert_text(Elem *e, const char *text) {
     if (!e || !text) return;
     int is_area = (strcmp(e->tag, "text_area") == 0);
-    char *buf = is_area ? e->text_area_buffer : e->input_buffer;
-    size_t cap = is_area ? sizeof(e->text_area_buffer) : sizeof(e->input_buffer);
+    char *buf = is_area ? kh_ta_reserve(e, strlen(kh_ta(e)) + strlen(text) + 2) : e->input_buffer;
+    size_t cap = is_area ? kh_ta_cap(e) : sizeof(e->input_buffer);
     for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
         char c = (char)*p;
         if (c == '\r') continue;
@@ -11914,8 +11925,8 @@ static void default_cli_io_handle_key(KeySym ks, char ch) {
                         e->target_id[0] ? e->target_id : e->id, (unsigned long)ks, (int)ch,
                         (ch >= 32 && ch < 127) ? ch : '?');
     int is_area = (strcmp(e->tag, "text_area") == 0);
-    char *buf = is_area ? e->text_area_buffer : e->input_buffer;
-    size_t cap = is_area ? sizeof(e->text_area_buffer) : sizeof(e->input_buffer);
+    char *buf = is_area ? kh_ta_reserve(e, strlen(kh_ta(e)) + 16) : e->input_buffer;   /* room for this key */
+    size_t cap = is_area ? kh_ta_cap(e) : sizeof(e->input_buffer);
     if (ks == XK_Return || ks == XK_KP_Enter) {
         if (is_area) {
             kh_text_delete_selection(e, buf); /* Enter over a selection replaces it, same as typing */
@@ -12314,7 +12325,7 @@ static void activate_focused_impl(void) {
              * convention, not wherever a stale cursor happened to be left.
              * text_area added alongside cli_io here (same real armed-field
              * mechanism, same ^ indicator, same Escape-disarm path). */
-            item->cursor = (int)strlen(strcmp(item->tag, "text_area") == 0 ? item->text_area_buffer : item->input_buffer);
+            item->cursor = (int)strlen(strcmp(item->tag, "text_area") == 0 ? kh_ta(item) : item->input_buffer);
             item->sel_anchor = item->cursor; /* arm with no stale selection */
         }
         kh_grab_keyboard_retry();
@@ -13960,6 +13971,11 @@ static void handle_key(KeySym ks, char ch) {
      * Nothing is persisted. Zoom is a reading aid for the page in front of
      * you; it belongs to this window and dies with it, exactly like the
      * find query does. */
+    /* typing in a box: the keys size the box's text only */
+    if (g_key_ctrl && g_default_input_elem && strcmp(g_default_input_elem->tag, "text_area") == 0) {
+        int plus = ks == XK_equal || ks == XK_plus || ch == '=', minus = ks == XK_minus || ch == '-';
+        if (plus || minus) { dispatch(plus ? "ZOOM_IN" : "ZOOM_OUT"); return; }
+    }
     if (g_key_ctrl && !g_default_input_elem) {
         int zstep = 0, zreset = 0;
         if (ks == XK_equal || ks == XK_plus || ch == '=') zstep = +1;
@@ -16183,8 +16199,8 @@ static void hq_idle_tick(void) {
  * still real, working drag-select for ordinary editing. */
 static int kh_input_offset_at_click(Elem *e, int px, int py) {
     int is_area = (strcmp(e->tag, "text_area") == 0);
-    XftFont *font = font_for(&e->style);
-    if (!font) return is_area ? (int)strlen(e->text_area_buffer) : (int)strlen(e->input_buffer);
+    XftFont *font = strcmp(e->tag, "text_area") == 0 ? font_for_area(&e->style) : font_for(&e->style);
+    if (!font) return is_area ? (int)strlen(kh_ta(e)) : (int)strlen(e->input_buffer);
     if (!is_area) {
         int text_x = kh_elem_badge_label_x(e);
         char shown[256 + 64];
@@ -16198,8 +16214,9 @@ static int kh_input_offset_at_click(Elem *e, int px, int py) {
     }
     /* text_area - real row-aware hit test, mirrors draw_elem()'s own
      * word-wrap walk (khtpm_draw_core.c, text_area branch) closely. */
-    static char shown_buf[4096 + 300];
-    snprintf(shown_buf, sizeof(shown_buf), "%s%s", e->label, e->text_area_buffer);
+    static char *shown_buf; static size_t shown_cap;
+    if (!kh_grow(&shown_buf, &shown_cap, strlen(e->label) + strlen(kh_ta(e)) + 1)) return 0;
+    snprintf(shown_buf, shown_cap, "%s%s", e->label, kh_ta(e));
     const char *shown_label = shown_buf;
     int label_len = (int)strlen(e->label);
     int text_x = e->x + 4;
@@ -16252,7 +16269,7 @@ static int kh_input_offset_at_click(Elem *e, int px, int py) {
     }
     if (found_off < 0) found_off = (int)strlen(shown_label); /* past all real rows - end of text */
     int buf_off = found_off - label_len;
-    int blen = (int)strlen(e->text_area_buffer);
+    int blen = (int)strlen(kh_ta(e));
     if (buf_off < 0) buf_off = 0;
     if (buf_off > blen) buf_off = blen;
     return buf_off;
@@ -21535,21 +21552,24 @@ static void kh_run_cli_io_context_action(const char *action) {
     int is_text = e && (strcmp(e->tag, "cli_io") == 0 || strcmp(e->tag, "text_area") == 0);
     if (is_text && (strcmp(action, "COPY") == 0 || strcmp(action, "CUT") == 0)) {
         int is_area = (strcmp(e->tag, "text_area") == 0);
-        char *buf = is_area ? e->text_area_buffer : e->input_buffer;
+        char *buf = is_area ? kh_ta(e) : e->input_buffer;
         int lo, hi;
         if (kh_text_selection_range(e, buf, &lo, &hi)) {
-            char tmp[4096];
-            int nlen = hi - lo; if (nlen > (int)sizeof(tmp) - 1) nlen = (int)sizeof(tmp) - 1;
-            memcpy(tmp, buf + lo, (size_t)nlen); tmp[nlen] = '\0';
-            kh_clipboard_copy(tmp);
-            if (strcmp(action, "CUT") == 0) kh_text_delete_selection(e, buf);
+            /* the whole selection: a cut must never delete more than was copied */
+            char *tmp = malloc((size_t)(hi - lo) + 1);
+            if (tmp) {
+                memcpy(tmp, buf + lo, (size_t)(hi - lo)); tmp[hi - lo] = '\0';
+                kh_clipboard_copy(tmp);
+                if (strcmp(action, "CUT") == 0) kh_text_delete_selection(e, buf);
+                free(tmp);
+            }
         }
     } else if (is_text && strcmp(action, "PASTE") == 0) {
         if (e) kh_set_default_input_elem(e);
         kh_clipboard_request_paste();
     } else if (is_text && strcmp(action, "DELETE") == 0) {
         int is_area = (strcmp(e->tag, "text_area") == 0);
-        char *buf = is_area ? e->text_area_buffer : e->input_buffer;
+        char *buf = is_area ? kh_ta(e) : e->input_buffer;
         kh_text_delete_selection(e, buf);
     } else if (!is_text && g_package_dir[0]) {
         /* File-explorer (and any other non-text right-click): same

@@ -114,6 +114,14 @@ static XftFont *font_for(const CssStyle *st) {
     return kh_font_cached(spec, "DejaVu Sans:pixelsize=10");
 }
 
+/* A <text_area>'s OWN text zoom (the editor's - and + buttons): the file's text grows, the menu words do not (JB 2026-12-30). */
+static int g_area_zoom_pct = 100;
+static XftFont *font_for_area(const CssStyle *st) {
+    if (g_area_zoom_pct == 100) return font_for(st);
+    CssStyle z = *st; z.font_size = ((st->has_font_size ? st->font_size : 12) * g_area_zoom_pct + 50) / 100; z.has_font_size = 1;
+    return font_for(&z);
+}
+
 /* ---------- REAL sprite textures (2026-08-25, Stage 2 palettes port -
  * ported verbatim from khtpm_hq_render.c's own hq_sprite()/
  * hq_blit_sprite(), itself from khtpm_strip_parser.c's tab_sprite()/
@@ -2473,7 +2481,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
      * field - zero per-app code needed for any consumer of this shared
      * draw path. */
     char cli_io_shown[2048 + 300];
-    static char text_area_shown[4096 + 300]; /* static: too big for this function's own stack budget alongside everything else already declared here */
+    static char *text_area_shown; static size_t text_area_shown_cap; /* grows with the box */
     /* REAL FIX 2026-09-23, direct live report (co-lab-hai long messages
      * STILL cutting off after both the Elem.label[] cap and the
      * wrap-loop's own local buf[] were already bumped to match) - this
@@ -2500,8 +2508,10 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
          * it would corrupt real typed content, unlike cli_io's short
          * composer strings where entities are the more common real
          * case). */
-        snprintf(text_area_shown, sizeof(text_area_shown), "%s%s", e->label, e->text_area_buffer);
-        shown_label = text_area_shown;
+        if (kh_grow(&text_area_shown, &text_area_shown_cap, strlen(e->label) + strlen(kh_ta(e)) + 1)) {
+            snprintf(text_area_shown, text_area_shown_cap, "%s%s", e->label, kh_ta(e));
+            shown_label = text_area_shown;
+        }
     } else if (strcmp(e->tag, "cli_io") == 0) {
         /* REAL, NEW 2026-09-05 (CLI_IO-CURSOR-AND-TEXT_AREA-MULTILINE-
          * EDITING-DESIGN.md) - the old trailing "_" glyph was a crude
@@ -2556,7 +2566,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
      * real complexity of computing this per REAL logical line boundary
      * too. */
     if (strcmp(e->tag, "text_area") == 0) {
-        XftFont *font = font_for(&e->style);
+        XftFont *font = font_for_area(&e->style);
         const char *default_fg = (window_is_dock() && kh_hex_luma(g_theme_bg) > 140) ? "#1c1c1c" : "#cccccc";
         XftColor col = xft_color(e->style.has_fg_color ? e->style.fg_color : default_fg);
         int avail_w = e->w > 0 ? (e->x + e->w) - (e->x + 4) : -1;
@@ -2586,7 +2596,7 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
          * its selection is a real (non-collapsed) range. */
         int sel_lo = -1, sel_hi = -1;
         if (armed) {
-            int label_len = (int)strlen(shown_label) - (int)strlen(e->text_area_buffer);
+            int label_len = (int)strlen(shown_label) - (int)strlen(kh_ta(e));
             if (label_len < 0) label_len = 0; /* honest guard - shown_label is always label+buffer below */
             cursor_off = label_len + e->cursor;
             Elem *live = g_default_input_elem;
@@ -3143,8 +3153,9 @@ static void draw_elem_inner(Elem *e, int hover_id_hash) {
              * measurement) was already correct all the way up to this
              * exact line, which then quietly cut it again right before
              * drawing. Matched to text_area_shown's own real size. */
-            char buf[4096 + 300];
-            snprintf(buf, sizeof(buf), "%s", shown_label);
+            static char *buf; static size_t buf_cap;
+            if (!kh_grow(&buf, &buf_cap, strlen(shown_label) + 1)) return;
+            snprintf(buf, buf_cap, "%s", shown_label);
             /* REAL FIX 2026-09-23 - scroll_row_span() (khtpm_core_render.c)
              * sizes e->h via CEILING division (lines*line_h+ROW_H-1)/ROW_H
              * so a real message never gets less height than it needs. This

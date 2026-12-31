@@ -42,6 +42,8 @@
       <tab id="openbtn" class="tab" action="TXT_OPENFILE" label="[file] Open..."/>
       <tab id="savebtn" class="tab" action="TXT_SAVE" label="Save"/>
       <tab id="saveasbtn" class="tab" action="TXT_SAVEAS" label="Save As"/>
+      <tab id="zoomout" class="tab" action="ZOOM_OUT" label="-"/>
+      <tab id="zoomin" class="tab" action="ZOOM_IN" label="+"/>
     </tabbar>
     <sidebar id="gutter" class="lineno-gutter">
       <repeat count="${n_lines}" bind="ln">
