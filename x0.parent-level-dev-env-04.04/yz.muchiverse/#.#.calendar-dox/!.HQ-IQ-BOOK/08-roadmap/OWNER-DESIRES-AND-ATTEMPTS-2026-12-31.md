@@ -23,3 +23,4 @@ Status words: DONE (checked that day), PARTIAL, OPEN, IN PROGRESS (a helper was 
 | Drag and drop of files into voice chat | none | OPEN |
 | Editor find / replace, Ctrl+F/H | text_find_op | DONE |
 | Pinq (pink terumon, BRB's pet) with all terumon features; asks to be spoiled; BRB styling and clothes | pet rows, chart desk, fixed spoil/style lines (pinq.sh in the listener folder) | PARTIAL: no clothes or styling features yet |
+| Public demo wallets (house, jb): watch them; multisig required for anything serious | wallets noted as public in 041.pal-chain/demo-wallets/README.md | OPEN: no watcher, no multisig |
