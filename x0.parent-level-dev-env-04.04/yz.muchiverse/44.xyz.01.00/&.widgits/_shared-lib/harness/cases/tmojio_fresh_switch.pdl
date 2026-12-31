@@ -1,0 +1,27 @@
+# tmojio_fresh_switch (2026-12-30, "i pressed new game ... it did nothing"): a house that has never had Play pressed has NO running= line in switches.txt (only int=0, seen live). The editor reads that as running (flag_on("running",1), tab says "Player: playing"), the driver read it as STOPPED: New game made a ledger, then the game bar vanished, no turn box, every command refused. Real driver + engine built from source on a scratch book; tmojio_ctl is a stub, buttons are appended to action.txt. NEGATIVE: running=0 (Stop) still refuses. Also: the editor build script builds what Play starts (static check only).
+# HAND: flame (id 0) starts on (3,3) and hops to (2,3): 1 HOP row. With running=0 the same hop writes none.
+RESULTS | ../results/tmojio_fresh_switch.txt
+CASE    | fresh-house
+CLEAN |
+SCRATCH |
+WRITE | map.txt | .......\n.......\n.......\n.......\n.......\n.......\n.......\n
+WRITE | start.txt | 3 3 40 120 255 Monster 0 2 1\n0 0 40 120 255 Monster 3 2 1\n3 6 255 140 40 Monster 5 8 1\n6 6 255 140 40 Monster 7 8 1\n
+WRITE | rules.pdl | RULE | hearts | 3\nRULE | actions | 6\nRULE | hop | 2\nRULE | nap | 2\nRULE | buddy_noise | 0\n
+WRITE | world.txt | map_id=tmojio\ndesk_id=tactics\n
+WRITE | switches.txt | int=0\n
+RUN | sh | -c | mkdir -p book/ops/+x book/tmojio-pchq/pieces/system/maps/tmojio/tactics ed/rpg-edit-hq-pchq/pieces/world_01 ed/state/world && cp map.txt start.txt book/tmojio-pchq/pieces/system/maps/tmojio/tactics/ && cp rules.pdl book/ && cp world.txt ed/rpg-edit-hq-pchq/pieces/world_01/state.txt && cp switches.txt ed/state/world/ && printf "#!/bin/sh\\nexit 0\\n" > book/ops/+x/tmojio_ctl.+x && chmod +x book/ops/+x/tmojio_ctl.+x && echo ready
+EXPECT_OUT | ready | scratch-book-and-editor
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio.+x | $HOUSE/@.apps/tmojio/ops/tmojio.c
+EXPECT_EXIT | 0 | engine-builds
+RUN | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -Wno-misleading-indentation | -O2 | -o | book/ops/+x/tmojio_driver.+x | $HOUSE/@.apps/tmojio/ops/tmojio_driver.c
+EXPECT_EXIT | 0 | driver-builds
+RUN | sh | -c | sleep 60 >/dev/null 2>&1 & echo $! > owner.pid; GAME_OWNER_PID=$(cat owner.pid) book/ops/+x/tmojio_driver.+x . "$PWD/book" "$PWD/ed" </dev/null >driver.out 2>&1 & echo $! > driver.pid; sleep 1; G=ed/state/games/tmojio; echo new >> $G/action.txt; sleep 1; F=ed/state/feeds/tmojio/game_ui.txt; echo "turnbox=$(grep -c '^tb_turn=YOUR TURN' $F) stopped=$(grep -c 'Stopped: press' $F)"
+EXPECT_OUT | turnbox=1 stopped=0 | after-New-game-it-is-your-turn
+RUN | sh | -c | G=ed/state/games/tmojio; echo take_0 >> $G/action.txt; sleep 1; echo hopto_2_3 >> $G/action.txt; sleep 1; echo "hops=$(grep -c '^HOP' $G/game/ledger.txt)"
+EXPECT_OUT | hops=1 | a-move-is-accepted
+RUN | sh | -c | G=ed/state/games/tmojio; printf 'int=0\nrunning=0\n' > ed/state/world/switches.txt; sleep 1; echo hopto_3_3 >> $G/action.txt; sleep 1; echo "hops=$(grep -c '^HOP' $G/game/ledger.txt) stopped=$(grep -q "Stopped: press" ed/state/game_ui.txt && echo yes)"
+EXPECT_OUT | hops=1 stopped=yes | NEGATIVE-Stop-still-refuses
+RUN | sh | -c | kill $(cat driver.pid) $(cat owner.pid); echo done
+CASE    | the-build
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/ops/build_rpg_edit_hq.sh | tmojio_driver | the-editor-build-builds-the-Tmojio-driver
+EXPECT_HAS | $HOUSE/@.apps/rpg-edit-hq/ops/build_rpg_edit_hq.sh | build_book_path_op.sh | and-the-book-finder

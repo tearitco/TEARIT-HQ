@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `tmojio_fresh_switch`, hand-written 2026-12-30 (shape of harness_bank_op seed).
+BEHAVIOR | harness.tmojio_fresh_switch
+KIND | spoke
+KEYWORDS | tmojio, new game, running, switch, fresh house, stopped, driver, nothing happens, build
+SENTENCE | A house with no running= line: New game must start a match and accept a move; running=0 still refuses; the editor build builds the Tmojio programs.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/tmojio_fresh_switch.pdl <house>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/tmojio_fresh_switch.pdl
+SOURCE | hand-written with the case (claude, game-lead-tmojio)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

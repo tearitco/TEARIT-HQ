@@ -49,7 +49,8 @@ static void handle(const char *c);
 static char shout_[96];   /* the last advantage boop, "SPLOOSH! Your splash booped buddy's flame": its own line, so the buddy's next step does not wipe it. Cleared by your next action. */
 static char heard_[200];   /* the last spoken order and what came of it: stays by the voice button until the next one (msg is overwritten by the game) */
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
-static int running(void) { FILE *f = fopen(SW, "r"); if (!f) return 0; char ln[80]; int r = 0; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "running=", 8)) r = atoi(ln + 8); fclose(f); return r; }
+/* no running= line = running: the editor reads it so (petslike_core flag_on("running",1), "Player: playing"), and a house that never pressed Play or Stop has none. Reading it as stopped made New game look dead (2026-12-30). Stop writes running=0. */
+static int running(void) { FILE *f = fopen(SW, "r"); if (!f) return 1; char ln[80]; int r = 1; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, "running=", 8)) r = atoi(ln + 8); fclose(f); return r; }
 static int kv_get(const char *path, const char *key, char *out, size_t cap) { FILE *f = fopen(path, "r"); if (!f) return 0; char ln[P]; size_t kl = strlen(key); int ok = 0; while (fgets(ln, sizeof ln, f)) if (!strncmp(ln, key, kl) && ln[kl] == '=') { snprintf(out, cap, "%s", ln + kl + 1); char *e = strpbrk(out, "\r\n"); if (e) *e = 0; ok = 1; } fclose(f); return ok; }
 /* run the engine with args (verb first); stdout+stderr into out; returns the exit code. A 10 s alarm ends a hung child. */
 static int eng(char *out, size_t cap, int na, const char **a) {
