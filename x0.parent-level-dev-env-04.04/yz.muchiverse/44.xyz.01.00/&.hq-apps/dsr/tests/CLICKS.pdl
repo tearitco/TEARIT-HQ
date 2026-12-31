@@ -1,4 +1,4 @@
-# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-30, the version with rumors and harassing suits as in the classic, rule 11, 200 companies, new games. 20 buttons of the database search window are clicked for the first time: the tool had been skipping them without saying.
+# Every desk button and every button in its window, clicked once with the mouse on three test desks by dsr_click_op, 2026-12-30, the version where computer players start rumors and suits, rule 12,
 # The rows marked LOOKED AT were not OK and each was followed up; the reason stands on the line under it.
 CLICK | desk | File | dropdown 5 items | OK
 CLICK | File | Restart | popup RESTART | OK
@@ -42,7 +42,7 @@ CLICK | Food | Airlines | change ,000.00 | OK
 CLICK | Food | Automobiles | change ,000.00 | OK
 CLICK | Food | Banking | change ,000.00 | OK
 CLICK | Food | Beverages | change ,000.00 | OK
-CLICK | Food | Chemicals | change  | OK
+CLICK | Food | Chemicals | change ,000.00 | OK
 CLICK | Food | Drugs | change ,000.00 | OK
 CLICK | Food | Electronics | change ,000.00 | OK
 CLICK | Food | Food | change ,000.00 | OK
@@ -173,7 +173,7 @@ CLICK | Other Trans. | Buy or Sell Bank Loans | popup LOANS: NIMB | OK
 CLICK | Other Trans. | Player | popup OTHER TRANSACTIONS: NIMB | OK
 CLICK | Other Trans. | My Corps. | popup MY CORPORATIONS | OK
 CLICK | Other Trans. | CLOSE | closed  | OK
-CLICK | desk | End Turn | change  | OK
+CLICK | desk | End Turn | change Date: January 3, 2027 | OK
 CLICK | desk | Misc Menu | popup MISC MENU (free, no transaction used) | OK
 CLICK | Misc Menu | Borrow Money | popup BORROW MONEY | OK
 CLICK | Misc Menu | Repay Loan | popup REPAY LOAN | OK
@@ -201,7 +201,7 @@ CLICK | desk | 1200.00 | popup Gold Spot Price (In U.S. Dollars) | OK
 CLICK | 1200.00 | TRADE | popup COMMODITY TRADING DESK: Gold | OK
 CLICK | 1200.00 | CLOSE | closed  | OK
 CLICK | desk | 0.0% | popup Monthly GDP (Annual Growth Rate) | OK
-CLICK | 0.0% | CLOSE | closed  | OK
+CLICK | 0.0% | CLOSE | popup FINANCIAL NEWS HEADLINES | OK
 CLICK | desk | 7.25% | popup Monthly Chart For Prime Interest Rate | OK
 CLICK | 7.25% | TRADE | popup INTEREST RATE SWAP: PRIME RATE | OK
 CLICK | 7.25% | CLOSE | closed  | OK
@@ -269,5 +269,5 @@ CLICK | desk | Add/Del. | change NIMB added to the watch list. | OK
 CLICK | desk | Select | popup SELECT FROM THE QUOTES LIST | OK
 CLICK | Select | Nimbus Orchard Co (NIMB) | closed  | OK
 CLICK | Select | Cancel | closed  | OK
-CLICK | desk | Fill | change  | OK
+CLICK | desk | Fill | change You do not own any stocks. | OK
 CLICK | desk | Clear | change Watch list cleared. | OK
