@@ -69,6 +69,8 @@ static const char *airy_filter(int level) {
 #define WHISPER "afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,"
     if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.0";
     if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=3.5";
+    if (level == 4) return ",highpass=f=200,asplit[dry][w];[w]" WHISPER "anull[wh];[dry][wh]amix=inputs=2:weights=0.65 0.5:normalize=0,"   /* part whisper, chorus, the room of 1 (JB 2026-12-30) */
+        "chorus=0.7:0.85:45|62:0.35|0.3:0.25|0.35:1.6|1.2,aecho=0.8:0.7:60|130:0.32|0.2,volume=2.7";
     if (level == 3) return "," WHISPER "highpass=f=500,lowpass=f=6500,aecho=0.8:0.8:110|230|370|520:0.45|0.33|0.22|0.14,volume=0.9";
     return "";
 }
@@ -226,7 +228,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
         else if (!strcmp(argv[i], "--answers") && i + 1 < argc) g_answers = atol(argv[++i]);
         else if (!strcmp(argv[i], "--soft")) setenv("VOICE_SOFT", "1", 1);      /* a little slower and less sharp (owner, for Sonnet, 2026-12-28); the copies of --fast inherit it */
-        else if (!strcmp(argv[i], "--airy") && i + 1 < argc) setenv("VOICE_AIRY", argv[++i], 1);      /* 1, 2 or 3: see airy_filter */
+        else if (!strcmp(argv[i], "--airy") && i + 1 < argc) setenv("VOICE_AIRY", argv[++i], 1);      /* 1 to 4: see airy_filter */
         else if (!strcmp(argv[i], "--fast")) quick = 1;
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
         else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--answers EPOCH] [--soft] [--airy 1|2|3] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
