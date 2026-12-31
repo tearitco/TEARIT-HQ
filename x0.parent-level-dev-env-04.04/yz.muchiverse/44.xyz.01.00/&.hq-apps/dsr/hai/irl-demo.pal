@@ -1,0 +1,10 @@
+# irl-demo.pal - the teacher (hai) plays six games; with PL_DEMO set, every choice is written down with what else was on offer.
+# One game a step: the Windows runner stops waiting after 30 s and leaves the program running.
+#   PowerShell:  $env:PL_DEMO='irl-demo.txt'; & '..\..\..\&.widgits\_shared-lib\system\+x\prisc+x.exe' irl-demo.pal
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1000 1 36 10000 hai
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1001 1 36 10000 hai
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1002 1 36 10000 hai
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1003 1 36 10000 hai
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1004 1 36 10000 hai
+exec ../ops/+x/dsr_player_op.+x league .. irl-games irl-demo.log 1005 1 36 10000 hai
+halt

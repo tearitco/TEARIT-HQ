@@ -62,12 +62,17 @@ static void pl_act(const char *fmt, ...) {
 static void pl_text(const char *line, char *out) { snprintf(out, BR_LINE_MAX + 1, "%s", line + 4); char *s = strstr(out, " ; "); if (s) *s = 0; }
 static int pl_chainof(const char *move) { char w[20]; return sscanf(move, "%19s", w) == 1 ? pl_findchain(w) : -1; }
 static int pl_banned(const char *move) { for (int i = 0; i < pl_nban; i++) if (!strcmp(pl_ban[i], move)) return 1; return 0; }
+/* PL_DEMO=<file>: write what was on offer and what was taken, for irl_op to learn from */
+static void pl_demo(PlMind *m) {
+    const char *p = getenv("PL_DEMO"); if (!p) return; FILE *f = (fopen)(p, "a"); if (!f) return; (fprintf)(f, "PICK|%s\n", pl_move); char t[BR_LINE_MAX + 1];
+    for (int i = 0; i < pl_nacts; i++) { pl_text(pl_acts[i], t); int c = pl_chainof(t); if (pl_banned(t) || (c >= 0 && m->rest[c] > 0)) continue; (fprintf)(f, "%s\n", pl_acts[i]); }
+    (fclose)(f); }
 /* the chooser scores what is left; 0 = nothing it likes: `pass` won, or no move */
 static int pl_choose(PlMind *m, unsigned long long seed) {
     n_acts = 0; char t[BR_LINE_MAX + 1];
     for (int i = 0; i < pl_nacts; i++) { pl_text(pl_acts[i], t); int c = pl_chainof(t); if (pl_banned(t) || (c >= 0 && m->rest[c] > 0)) continue; if (!parse_act_line(pl_acts[i], m->name, seed, n_acts, &acts[n_acts])) n_acts++; }
     if (!n_acts) return 0;
-    int b = choose_best(); snprintf(pl_move, sizeof pl_move, "%s", acts[b].text); pl_score = acts[b].score; return strcmp(pl_move, "pass") != 0; }
+    int b = choose_best(); snprintf(pl_move, sizeof pl_move, "%s", acts[b].text); pl_score = acts[b].score; pl_demo(m); return strcmp(pl_move, "pass") != 0; }
 static void pl_fill(const char *from, char w[6][32], char *out, size_t n) {
     size_t k = 0; for (; *from && k + 1 < n; from++) if (*from == '$' && from[1] >= '1' && from[1] <= '5') { const char *v = w[*++from - '0']; while (*v && k + 1 < n) out[k++] = *v++; } else out[k++] = *from;
     out[k] = 0; }
