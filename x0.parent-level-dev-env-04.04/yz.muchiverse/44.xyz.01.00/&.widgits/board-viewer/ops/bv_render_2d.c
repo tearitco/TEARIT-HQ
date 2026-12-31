@@ -100,6 +100,9 @@ static void load_house_root(void) {
     loc_house_root(project_root, house_root, sizeof(house_root));   /* shared resolver (_shared-lib/khtpm_locations.c): locations.pdl / house_root.txt / walk up */
 }
 
+#include "bv_emoji.h"   /* view_emoji=1: the emoji picture style (key '\') */
+static int g_emv = 0;
+
 /* focused_project_root is usually absolute; if relative, resolve vs house_root */
 static void resolve_focused(const char *raw) {
     if (!raw || !raw[0]) { focused_root[0] = '\0'; return; }
@@ -941,6 +944,12 @@ static void draw_map_events(unsigned char *px, int W, int H,
                    &ex, &ey, &r, &g, &b, name, &index, &dir, &pat) != 9)
             continue;
         (void)r; (void)g; (void)b;
+        if (g_emv) {   /* emoji view: one emoji on the event's cell instead of its sprite sheet */
+            const char *eh = emv_name(name);
+            if (eh) emv_blit(px, W, H, (ex * map_tile - map_px0) * draw / map_tile, (ey * map_tile - map_py0) * draw / map_tile, draw, emv_pic(eh));
+            drawn++;
+            continue;
+        }
         int si = -1;
         for (int i = 0; i < ns; i++) if (strcmp(sheets[i].name, name) == 0) si = i;
         if (si < 0 && ns < 32) {
@@ -1512,6 +1521,7 @@ static void p2d_events_flat(unsigned char *px, int W, int H, const char *dd, int
         int ex, ey, r, g, b, idx = 0, dir = 2, pat = 1, mx = 0, my = 0; char name[64];
         if (sscanf(line, "%d %d %d %d %d %63s %d %d %d", &ex, &ey, &r, &g, &b, name, &idx, &dir, &pat) < 6) continue;
         if (sl.name[0] && !strcmp(sl.name, name)) { mx = sl.dx * cell / 1000; my = sl.dy * cell / 1000; dir = sl.dir; pat = sl.pat; }
+        if (g_emv) { const char *eh = emv_name(name); if (eh) { emv_blit(px, W, H, (ex - ox) * cell + mx, (ey - oy) * cell + my, cell, emv_pic(eh)); continue; } }
         const char *sn = name; if (!strncmp(name, "rig:", 4)) sn = (!strncmp(name, "rig:blue_", 9) && rsb[0]) ? rsb : (!strncmp(name, "rig:orange_", 11) && rso[0]) ? rso : rsh[0] ? rsh : name;   /* a possessable token row (rig:<name>) draws the sheet the marker names, per team when the page says so */
         if (p2d_sheet_exists(dd, sn)) {
             if (want_spr) {
@@ -1582,7 +1592,7 @@ static void p2d_sea(unsigned char *d, int x, int y, int draw, int cx, int cy) {
 }
 /* Mode 0 for a desk that has cells.txt + cells.rgba but no map.png (centroid). rpg-space and Teropoly blit that atlas as the 2D picture (preview + map.png). This is the same picture, sampled straight from the atlas, so a 504-wide page does not need a 12k-pixel PNG. view_2d_style "color" is the flat grid; '\' sets that. "tiles" and an empty style are this picture. */
 static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, int zoom, int selx, int sely, int cur_z, int floor_z, int *oox, int *ooy, int *ocell, int *ocols, int *orows) {
-    if (style && (strcmp(style, "color") == 0 || strcmp(style, "ascii") == 0 || strcmp(style, "emoji") == 0 || strcmp(style, "scene") == 0)) return 0;
+    if (!g_emv && style && (strcmp(style, "color") == 0 || strcmp(style, "ascii") == 0 || strcmp(style, "emoji") == 0 || strcmp(style, "scene") == 0)) return 0;
     char dd[PATH_BUF], path[PATH_BUF]; if (!desk_dir(dd, sizeof(dd))) return 0;
     snprintf(path, sizeof(path), "%s/cells.txt", dd);
     struct stat sb; if (stat(path, &sb) != 0) return 0;
@@ -1650,6 +1660,10 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
         fw = w; fh = h; tpx = pxn; acols = cols; aw = aaw; ah = (int)(asz / (aaw * 4)); mt = sb.st_mtime; sz = sb.st_size; mk_sz = mksz;
     }
     if (!slot || !atlas) return 0;
+    /* emoji view: the same atlas with every tile swapped for its emoji tile; framing and camera stay those of the tile view */
+    const unsigned char *pat_ = atlas; int etpx = tpx, eaw = aw, eah = ah; unsigned char *eat = NULL;
+    if (g_emv) { int k = tpx <= 24 ? 2 : 1; eat = emv_retile(atlas, aw, ah, tpx, k); if (eat) { pat_ = eat; etpx = tpx * k; eaw = aw * k; eah = ah * k; } }
+    if (eat) emv_pieces(eat, eaw, eah, etpx, dd, acols);
     /* A page that fits at the atlas size is shown whole. A page wider than the window keeps the tiles at tile_px (the size rpg-space and Teropoly draw), and scrolls. Zoom -1 fits the page. Zoom 0 is that default. */
     int draw = tpx;
     if (zoom < 0 || (zoom == 0 && fw * tpx <= W && fh * tpx <= H)) { draw = W / fw; int dh = H / fh; if (dh < draw) draw = dh; if (draw < 1) draw = 1; }
@@ -1719,15 +1733,16 @@ static int p2d_atlas_main(unsigned char *px, int W, int H, const char *style, in
             else if (dep && slice_z >= top - (int)dep[ci]) t = rock;
             else t = 0;
         }
-        int sx = (t % acols) * tpx, sy = (t / acols) * tpx;
-        int u = (x % draw) * tpx / draw, v = (y % draw) * tpx / draw;
-        if (sy + v >= ah || sx + u >= aw) { p2d_sea(d, x, y, draw, cx, cy); continue; }
-        const unsigned char *s = atlas + ((size_t)(sy + v) * aw + (sx + u)) * 4;
+        int sx = (t % acols) * etpx, sy = (t / acols) * etpx;
+        int u = (x % draw) * etpx / draw, v = (y % draw) * etpx / draw;
+        if (sy + v >= eah || sx + u >= eaw) { p2d_sea(d, x, y, draw, cx, cy); continue; }
+        const unsigned char *s = pat_ + ((size_t)(sy + v) * eaw + (sx + u)) * 4;
         if (s[3] == 0 || t == 0) p2d_sea(d, x, y, draw, cx, cy);
         else { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; shown++; }
     }
     }
     p2d_hilite_flat(px, W, H, dd, ox, oy, draw);   /* the tactics squares go under the sprites */
+    free(eat);
     p2d_events_flat(px, W, H, dd, ox, oy, draw);
     *oox = ox; *ooy = oy; *ocell = draw; *ocols = vcols; *orows = vrows;
     return 1;
@@ -1767,6 +1782,8 @@ int main(void) {
     char fpr[PATH_BUF] = "";
     read_kv_str(st, "focused_project_root", fpr, sizeof(fpr));
     resolve_focused(fpr);
+    g_emv = read_kv_int(st, "view_emoji", 0);
+    if (g_emv) emv_load(house_root);
     int sel_x    = read_kv_int(st, "selector_x", -1);
     int sel_y    = read_kv_int(st, "selector_y", -1);
     /* The 2D picture follows the xelector. selector_x/y is only the
@@ -1897,7 +1914,7 @@ int main(void) {
     {   /* view_2d_style=scene (the book's default while the style is unset, see view_pdl_get): a game-painted frame instead of the engine's tiles */
         char sty[16] = ""; read_kv_str(st, "view_2d_style", sty, sizeof(sty));
         if (!sty[0]) { char dsty[16]; if (view_pdl_get("default_style", dsty, sizeof(dsty))) snprintf(sty, sizeof(sty), "%s", dsty); }
-        if (!side_mode && strcmp(sty, "scene") == 0 && blit_scene(px, W, H)) {
+        if (!g_emv && !side_mode && strcmp(sty, "scene") == 0 && blit_scene(px, W, H)) {
             char out[PATH_BUF], rec[PATH_BUF];
             snprintf(out, sizeof(out), "%s/pieces/display/rgb_frame_2d.raw", project_root);
             snprintf(rec, sizeof(rec), "%s/pieces/display/rgb_frame_2d.receipt.txt", project_root);
@@ -1924,13 +1941,18 @@ int main(void) {
     int map_w = 0, map_h = 0, map_tile = 0, map_ok = 0;
     int map_px0 = 0, map_py0 = 0;
     char style0[16] = ""; read_kv_str(st, "view_2d_style", style0, sizeof(style0));
-    if (!side_mode && strcmp(style0, "ascii") != 0) {   /* ` = the glyph view: a desk picture is not blitted */
+    if (!side_mode && (g_emv || strcmp(style0, "ascii") != 0)) {   /* ` = the glyph view: a desk picture is not blitted */
         char mp[PATH_BUF];
         int map_cols = 0;
         if (desk_map_png(mp, sizeof(mp), &map_cols) &&
             load_rgba_png(mp, &map_px, &map_w, &map_h) &&
             map_cols > 0 && map_w % map_cols == 0) {
             map_tile = map_w / map_cols;
+            if (g_emv) {   /* emoji view: the painted map with every tile swapped for its emoji tile (cells stay where they were) */
+                int k = map_tile <= 24 ? 2 : 1; unsigned char *em = emv_retile(map_px, map_w, map_h, map_tile, k);
+                if (em) { free(map_px); map_px = em; map_w *= k; map_h *= k; map_tile *= k; }
+                char pd[PATH_BUF]; if (desk_dir(pd, sizeof(pd))) emv_pieces(map_px, map_w, map_h, map_tile, pd, 0);
+            }
             /* On-screen tile is desk_grid.pdl cell_px (the settings
              * grid step). 24 draws the export 1:1. 80 draws the same
              * pixels larger. Source art stays the PNG's own tile. */
@@ -2048,7 +2070,7 @@ int main(void) {
      * flat colour grid (P1). Real palette tilesets are P2b. */
     char style[16] = ""; read_kv_str(st, "view_2d_style", style, sizeof(style));
     int want_emoji = (strcmp(style, "emoji") == 0);
-    int want_ascii = (strcmp(style, "ascii") == 0);
+    int want_ascii = !g_emv && (strcmp(style, "ascii") == 0);
 
     /* --- ground tiles (skipped when the desk picture was blitted) --- */
     int floor_z = -1;
@@ -2072,6 +2094,16 @@ int main(void) {
             const unsigned char *e16 = NULL;
             unsigned int cjk_cp = 0;
             unsigned char gr = 0, gg = 0, gb = 0;   /* ascii glyph colour */
+            if (g_emv && by < g_bh && bx < g_bw && g_board[by][bx] && g_board[by][bx] != '_' && g_board[by][bx] != ' ') {
+                /* emoji view: one tile, one emoji. The legend's own emoji, else the GLYPH row, else the TONE of the legend colour. */
+                char gch = g_board[by][bx];
+                int li = legend_idx(gch);
+                int lr = li >= 0 ? g_leg[li].r : 90, lg = li >= 0 ? g_leg[li].g : 90, lb = li >= 0 ? g_leg[li].b : 96;
+                const EmvRow *t = emv_tone(lr, lg, lb);
+                const char *hx = li >= 0 && emv_pic(g_leg_hex[li]) ? g_leg_hex[li] : emv_glyph(gch) ? emv_glyph(gch) : t ? t->hex : "-";
+                emv_tile(px, W, H, scx*cell, scy*cell, cell, t ? t->out[0] : lr, t ? t->out[1] : lg, t ? t->out[2] : lb, hx);
+                continue;
+            }
             if (by < g_bh && bx < g_bw) {
                 char gch = g_board[by][bx];
                 if (gch && gch != '_' && gch != ' ') {
@@ -2161,6 +2193,11 @@ int main(void) {
             unsigned int cp = bv_cjk_utf8_first(g_ent[i].cjk);
             if (cp) { blit_cjk(px, W, scx*cell, scy*cell, cell, cp, 245, 240, 210); continue; }
         }
+        if (g_emv) {   /* the actor's own emoji, else the person */
+            const unsigned char *ep = emv_pic(g_ent[i].hex);
+            if (!ep && !(g_ent[i].hex[0] && load_emoji16(g_ent[i].hex))) ep = emv_pic(emv_name("*"));
+            if (ep) { emv_blit(px, W, H, scx*cell, scy*cell, cell, ep); continue; }
+        }
         const unsigned char *e16 = g_ent[i].hex[0] ? load_emoji16(g_ent[i].hex) : NULL;
         if (e16) {
             blit_emoji(px, W, scx*cell, scy*cell, cell, e16);
@@ -2182,7 +2219,7 @@ int main(void) {
     /* --- the manual matrix grid (viewport-relative cell boundaries).
      * A grid is not part of the Maker picture, so it stays off when
      * map.png was blitted. --- */
-    if (!map_ok) {
+    if (!map_ok && !g_emv) {   /* emoji tiles carry their own gap */
     for (int c = 0; c <= cols; c++) {
         int x = c * cell; if (x >= W) x = W - 1;
         for (int y = 0; y < H; y++) { unsigned char *p = VP_PXR(x, y); p[0]=gl_r; p[1]=gl_g; p[2]=gl_b; p[3]=255; }

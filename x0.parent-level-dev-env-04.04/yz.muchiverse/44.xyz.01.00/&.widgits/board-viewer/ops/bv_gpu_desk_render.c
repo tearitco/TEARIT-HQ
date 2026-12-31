@@ -20,13 +20,19 @@ static unsigned char glyph[MAXC * MAXC], zh[128], grid[MAXC * MAXC * 20];
 static BvGpuScene sc;
 /* the picture of a map event as a model (opaque pixels, 8 voxels deep, as the engine builds it); -1 = none */
 static int frame_model(const char *desk, const char *key) {
-    char walk[2048], p[2400]; unsigned char fr[16 * 24 * 4]; snprintf(walk, sizeof walk, "%s", desk);
+    char walk[2048], p[2400]; unsigned char fr[32 * 32 * 4]; snprintf(walk, sizeof walk, "%s", desk);
     size_t n = strlen(walk); while (n > 1 && walk[n - 1] == '/') walk[--n] = 0;
     for (int up = 0; up < 16; up++) {
         char *sl = strrchr(walk, '/'); if (sl) *sl = 0; else if (strcmp(walk, ".")) snprintf(walk, sizeof walk, "."); else break;
         snprintf(p, sizeof p, "%s/#.NNEST_ASSETS/tsots-characters/frames/%s.rgba", walk, key);
         FILE *f = fopen(p, "rb"); if (!f) continue;
-        int got = fread(fr, 1, sizeof fr, f) == sizeof fr; fclose(f);
+        size_t len = fread(fr, 1, sizeof fr, f); fclose(f);
+        if (len == sizeof fr && sc.model_n < BV_GPU_MAX_MODEL) {      /* a 32x32 picture (emoji): the model the board engine extrudes, 32x32x6 */
+            int m = sc.model_n++; sc.model_dim[m][0] = 32; sc.model_dim[m][1] = 32; sc.model_dim[m][2] = 6;
+            for (int py = 0; py < 32; py++) for (int px = 0; px < 32; px++) { const unsigned char *s = fr + (py * 32 + px) * 4; if (s[3] < 96) continue;
+                for (int z = 0; z < 6; z++) { unsigned char *v = sc.model_vox[m] + ((z * BV_GPU_MDL_DIM + 31 - py) * BV_GPU_MDL_DIM + px) * 4; v[0] = s[0]; v[1] = s[1]; v[2] = s[2]; v[3] = 255; } }
+            return m; }
+        int got = len == 16 * 24 * 4;
         if (!got || sc.model_n >= BV_GPU_MAX_MODEL) return -1;
         int m = sc.model_n++; sc.model_dim[m][0] = 16; sc.model_dim[m][1] = 24; sc.model_dim[m][2] = 8;
         for (int py = 0; py < 24; py++) for (int px = 0; px < 16; px++) { const unsigned char *s = fr + (py * 16 + px) * 4; if (s[3] < 16) continue;
@@ -62,7 +68,8 @@ int main(int argc, char **argv) {
             if (got == 13 && !strchr(name, '/')) { snprintf(key, sizeof key, "%s_%d_%d_%d", name, index, dir, pat); m = frame_model(argv[1], key); }
             if (m >= 0 && fy > 0) { BvGpuBox *sh = &sc.box[sc.box_n++]; sh->min_x = x + fx + 0.2f; sh->max_x = x + fx + 0.8f; sh->min_z = z + fz + 0.2f; sh->max_z = z + fz + 0.8f; sh->min_y = (float)h; sh->max_y = h + 0.04f; sh->r = sh->g = sh->b = 0.08f; sh->model = -1; }
             BvGpuBox *bx = &sc.box[sc.box_n++];
-            if (m >= 0) { bx->min_x = x + fx + 0.15f; bx->max_x = x + fx + 0.85f; bx->min_z = z + fz + 0.15f; bx->max_z = z + fz + 0.85f; bx->min_y = h + fy; bx->max_y = h + 1.6f + fy; }
+            if (m >= 0 && sc.model_dim[m][0] == 32) { bx->min_x = x + fx; bx->max_x = x + fx + 1.0f; bx->min_z = z + fz + 0.32f; bx->max_z = z + fz + 0.68f; bx->min_y = h + fy; bx->max_y = h + 1.0f + fy; }
+            else if (m >= 0) { bx->min_x = x + fx + 0.15f; bx->max_x = x + fx + 0.85f; bx->min_z = z + fz + 0.15f; bx->max_z = z + fz + 0.85f; bx->min_y = h + fy; bx->max_y = h + 1.6f + fy; }
             else { bx->min_x = x + 0.25f; bx->max_x = x + 0.75f; bx->min_z = z + 0.25f; bx->max_z = z + 0.75f; bx->min_y = (float)h; bx->max_y = h + 1.7f; }
             bx->r = r / 255.0f; bx->g = g / 255.0f; bx->b = b / 255.0f; bx->model = m; na++; } } fclose(f); }
     double cy = tall / 2.0, T[3] = { W / 2.0, cy, H / 2.0 }, ya = yaw * M_PI / 180, pi = pitch * M_PI / 180, fwd[3] = { sin(ya) * cos(pi), sin(pi), cos(ya) * cos(pi) }, up0[3] = { 0, 1, 0 }, rt[3], up[3];

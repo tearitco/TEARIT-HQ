@@ -103,6 +103,19 @@ static void topbar(char *b, size_t cap) {
     if (f) fclose(f);
     snprintf(b + off, cap - off, "n_bk=%d\nn_pg=%d\nbook_label=book:%s\npage_label=page:%s\n", nb, np, book[0] ? book : "?", page[0] ? page : "?");
 }
+/* The top bar's "player" cell (JB 2026-12-30): the house Play control, as rpg-edit's tb-player and LyfeDesk's player menu have it. The mode is the one LyfeDesk itself reads and writes,
+ * <house>/#.desktop/khtpm_play_mode.state.txt (first line mode=on|off), so both bars always agree. `voice_ear player play` flips it, `player stop` sets it off. It starts and stops no process.
+ * Pause rows for the house workers come later, in this same menu (voice-light.xhtpm, above "cancel"): they must run the listener folder's pause-helpers.sh and nothing else. */
+static int play_on(void) {
+    char p[PL + 64], l[64] = ""; snprintf(p, sizeof p, "%.3000s/#.desktop/khtpm_play_mode.state.txt", g_house); FILE *f = fopen(p, "r"); if (!f) return 0;
+    if (!fgets(l, sizeof l, f)) l[0] = 0;
+    fclose(f); return !strncmp(l, "mode=on", 7);
+}
+static int player(const char *verb) {
+    int on = !strcmp(verb, "play") ? !play_on() : !strcmp(verb, "stop") ? 0 : -1; if (on < 0) return 2;
+    char p[PL + 64]; snprintf(p, sizeof p, "%.3000s/#.desktop/khtpm_play_mode.state.txt", g_house); FILE *f = fopen(p, "w"); if (!f) return 1;
+    fprintf(f, "mode=%s\n", on ? "on" : "off"); return fclose(f) ? 1 : 0;
+}
 static void light(const char *cls, const char *head, int bar) {
     static char old[6000]; static double when; char b[6000], tmp[PL + 8]; int i, n;
     double t = now(); static char ocls[24]; if (!strcmp(cls, ocls) && t - when < 0.25) return;        /* at most 4 writes a second in one state */
@@ -111,6 +124,7 @@ static void light(const char *cls, const char *head, int bar) {
     n += snprintf(b + n, sizeof b - (size_t)n, "\n");
     clock_line(b + n, sizeof b - (size_t)n); n += (int)strlen(b + n);
     topbar(b + n, sizeof b - (size_t)n); n += (int)strlen(b + n);
+    n += snprintf(b + n, sizeof b - (size_t)n, "pl_play=play: %s\n", play_on() ? "ON" : "OFF");
     agents(b, sizeof b, (size_t)n);
     if (!strcmp(b, old)) return;
     snprintf(tmp, sizeof tmp, "%s.t", g_ui); FILE *f = fopen(tmp, "w"); if (!f) return;
@@ -328,6 +342,7 @@ int main(int c, char **v) {
     if (c > 2 && !strcmp(v[1], "dm")) return ofm_dm(c, v);
     if (c > 2 && !strcmp(v[1], "reveal")) return reveal(v[2]);
     if (c > 2 && !strcmp(v[1], "toggle")) return toggle(v[2][0]);
+    if (c > 2 && !strcmp(v[1], "player")) return player(v[2]);
     if (c > 1 && !strcmp(v[1], "schedule")) return sc_cmd(c, v);
     if (c > 2 && !strcmp(v[1], "ctx")) return ofm_cmd(c, v);
     if (c > 3 && !strcmp(v[1], "terra")) { of_terra_key(v[2], atoi(v[3])); return 0; }      /* `voice_ear terra <state dir> <key code>`: the window's keys (Shift+?, y u i o p q e w s a d) */

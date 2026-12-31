@@ -1,0 +1,208 @@
+# emoji_view (owner 2026-12-30: "all 2d stuff looks like emojis... toggle between their view and your old view, so u never lose it"). '\' (KEY picture_style) switches the emoji picture style on and off, a book with a second picture keeps it as one more stop,
+# backtick switches the Chinese/ASCII view on and off; switching off returns EXACTLY the view from before. The REAL key op and the REAL renderers (compiled from source here) run on a scratch host with a copy of the chess book. NEGATIVE: against the source without the feature, every key and picture check fails.
+# NOT proven: a live window, Windows, the CPU (non-GPU) 3D path.
+RESULTS | ../results/emoji_view.txt
+ENV | LC_ALL | C
+CASE | build
+SCRATCH |
+RUN | gcc | -O2 | -w | -o | $T/menu | $HOUSE/&.widgits/board-viewer/ops/bv_menu_input.c | -lm
+EXPECT_EXIT | 0 | key-op-builds
+RUN | gcc | -O1 | -w | -o | $T/r2d | $HOUSE/&.widgits/board-viewer/ops/bv_render_2d.c | $HOUSE/&.widgits/board-viewer/ops/bv_cjk_glyph.c | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -lfreetype | -lpng | -lm
+EXPECT_EXIT | 0 | 2d-renderer-builds
+RUN | gcc | -O0 | -w | -DBV_HAVE_GPU | -fopenmp | -o | $T/r3d | $HOUSE/&.widgits/board-viewer/ops/bv_render_3d.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | 3d-renderer-builds
+MKDIR | host/pieces/system/maps
+MKDIR | host/pieces/world_01
+MKDIR | host/pieces/xelector_01
+MKDIR | s/pieces/system
+MKDIR | s/pieces/display
+COPYDIR | @.apps/piececraft-hq/pieces/system/maps/chess | host/pieces/system/maps/chess
+WRITE | host/pieces/world_01/state.txt | map_id=chess\ndesk_id=standard\n
+WRITE | host/pieces/xelector_01/state.txt | pos_x=8\npos_y=8\npos_z=1\n
+WRITE | host/pieces/system/arrow_config.txt | use_gpu_render=1\n
+WRITE | host/pieces/system/board.txt | ................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n................................\n
+WRITE | s/pieces/system/house_root.txt | $HOUSE\n
+WRITE | s/pieces/display/board_view.txt | 640 480\n
+ENV | PRISC_PROJECT_ROOT | $T/s
+ENV | BV_SHADER_FILE | $HOUSE/&.widgits/board-viewer/ops/bv_raymarch.frag
+
+CASE | keys_on_off_from_3d
+WRITE | s/pieces/system/bv_state.txt | focused_project_root=$T/host\nrender_mode=1\ncamera_mode=2\ncam_yaw=30\nview_2d_style=tiles\nselector_x=8\nselector_y=8\n
+RUN | $T/menu | 92
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=1 | backslash-switches-emoji-on
+EXPECT_HAS | s/pieces/system/bv_state.txt | render_mode=1 | it-stays-in-3d
+EXPECT_HAS | s/pieces/system/bv_state.txt | camera_mode=2 | the-camera-is-the-same
+RUN | $T/menu | 126
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=1 | the-redraw-nudge-126-changes-nothing
+RUN | $T/menu | 92
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=0 | backslash-switches-emoji-off
+EXPECT_HAS | s/pieces/system/bv_state.txt | render_mode=1 | off-is-still-3d
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=tiles | off-keeps-the-style
+RUN | $T/menu | 96
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=ascii | backtick-on
+EXPECT_HAS | s/pieces/system/bv_state.txt | render_mode=0 | backtick-is-2d
+RUN | $T/menu | 96
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=tiles | backtick-off-style-back
+EXPECT_HAS | s/pieces/system/bv_state.txt | render_mode=1 | backtick-off-3d-back
+EXPECT_HAS | s/pieces/system/bv_state.txt | camera_mode=2 | backtick-off-camera-back
+RUN | $T/menu | 92 | 96
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=0 | backtick-over-emoji-shows-characters
+RUN | $T/menu | 96
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=1 | backtick-off-gives-emoji-back
+WRITE | host/pieces/system/keybinds.pdl | KEY | picture_style | 106\n
+WRITE | s/pieces/system/bv_state.txt | focused_project_root=$T/host\nrender_mode=0\n
+RUN | $T/menu | 106
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=1 | the-key-is-a-data-row
+RUN | rm | $T/host/pieces/system/keybinds.pdl
+
+CASE | keys_book_with_a_scene_picture
+RUN | cp | $T/host/pieces/system/maps/chess/standard/map.txt | $T/keep.txt
+WRITE | host/pieces/system/maps/chess/view.pdl | VIEW | default_style | scene\nVIEW | scene_raw | /nowhere\n
+WRITE | s/pieces/system/bv_state.txt | focused_project_root=$T/host\nrender_mode=0\nview_2d_style=scene\n
+RUN | $T/menu | 92
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=tiles | first-stop-is-the-other-picture
+EXPECT_LACKS | s/pieces/system/bv_state.txt | view_emoji=1 | not-emoji-yet
+RUN | $T/menu | 92
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=1 | second-stop-is-emoji
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=scene | under-it-the-view-from-before
+RUN | $T/menu | 92
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_emoji=0 | third-press-comes-back
+EXPECT_HAS | s/pieces/system/bv_state.txt | view_2d_style=scene | to-the-first-picture
+RUN | rm | $T/host/pieces/system/maps/chess/view.pdl
+
+CASE | picture_2d
+WRITE | s/pieces/system/bv_state.txt | focused_project_root=$T/host\nrender_mode=0\nselector_x=8\nselector_y=8\n
+RUN | $T/r2d
+RUN | cp | $T/s/pieces/display/rgb_frame_2d.raw | $T/off.raw
+RUN | $T/menu | 92
+RUN | $T/r2d
+RUN | cp | $T/s/pieces/display/rgb_frame_2d.raw | $T/on.raw
+RUN | cmp | -s | $T/off.raw | $T/on.raw
+EXPECT_EXIT | 1 | 2d-emoji-picture-differs
+# the chess pieces are painted into the square pictures: the PIECE rows put them back as emoji. The same desk under another book name has no PIECE rows, so its picture must differ
+COPYDIR | @.apps/piececraft-hq/pieces/system/maps/chess | host/pieces/system/maps/notchess
+WRITE | host/pieces/world_01/state.txt | map_id=notchess\ndesk_id=standard\n
+RUN | $T/r2d
+RUN | cmp | -s | $T/on.raw | $T/s/pieces/display/rgb_frame_2d.raw
+EXPECT_EXIT | 1 | 2d-emoji-keeps-the-chess-pieces
+WRITE | host/pieces/world_01/state.txt | map_id=chess\ndesk_id=standard\n
+RUN | $T/menu | 92
+RUN | $T/r2d
+RUN | cmp | $T/off.raw | $T/s/pieces/display/rgb_frame_2d.raw
+EXPECT_EXIT | 0 | 2d-off-is-byte-for-byte-the-view-from-before
+
+CASE | picture_3d
+WRITE | s/pieces/system/bv_state.txt | focused_project_root=$T/host\nrender_mode=1\ncamera_mode=2\nselector_x=8\nselector_y=8\n
+RUN | $T/r3d
+RUN | cp | $T/s/pieces/display/rgb_frame_3d_overlay.raw | $T/off3.raw
+RUN | $T/menu | 92
+RUN | $T/r3d
+RUN | cp | $T/s/pieces/display/rgb_frame_3d_overlay.raw | $T/on3.raw
+RUN | cmp | -s | $T/off3.raw | $T/on3.raw
+EXPECT_EXIT | 1 | 3d-emoji-picture-differs
+RUN | $T/menu | 92
+RUN | $T/r3d
+RUN | cmp | $T/off3.raw | $T/s/pieces/display/rgb_frame_3d_overlay.raw
+EXPECT_EXIT | 0 | 3d-off-is-byte-for-byte-the-view-from-before
+
+CASE | joined_emoji
+RUN | gcc | -O2 | -w | -o | $T/art | $HOUSE/&.widgits/board-viewer/ops/emoji_art_op.c | -I/usr/include/freetype2 | -I/usr/include/libpng16 | -lfreetype | -ldl
+EXPECT_EXIT | 0 | art-op-builds
+MKDIR | art_out
+RUN | $T/art | - | $T/art_out | 1F469 | 1F469-200D-2695-FE0F
+EXPECT_EXIT | 0 | both-drawn
+RUN | cmp | -s | $T/art_out/1F469.rgba | $T/art_out/1F469-200D-2695-FE0F.rgba
+EXPECT_EXIT | 1 | the-nurse-is-not-a-plain-woman
+
+# the office window (chart and My Terra): a scratch house $T/h with made-up people, drawn offline by the real voice_ear. HOME is scratch.
+CASE | office
+SCRATCH |
+MKDIR | h/&.widgits/listener/ops/+x
+MKDIR | h/&.widgits/board-viewer/ops/+x
+MKDIR | h/&.widgits/board-viewer/pieces/registry
+MKDIR | h/@.apps/org-chart/pets
+MKDIR | h/#.desktop
+MKDIR | u/&.hq-apps/voice-light/state
+MKDIR | data
+COPY | @.apps/org-chart/org.pdl | h/@.apps/org-chart/org.pdl
+COPY | @.apps/org-chart/pets/terra_view.pdl | h/@.apps/org-chart/pets/terra_view.pdl
+COPY | &.widgits/board-viewer/emoji_view.pdl | h/&.widgits/board-viewer/emoji_view.pdl
+COPYDIR | &.widgits/board-viewer/pieces/registry/emoji_view | h/&.widgits/board-viewer/pieces/registry/emoji_view
+COPY | &.widgits/board-viewer/ops/bv_raymarch.frag | h/&.widgits/board-viewer/ops/bv_raymarch.frag
+WRITE | h/#.desktop/org_events.pdl | 1798674777\phire\pjb\pJB\p-\p-\pjb\n1798674777\phire\pluna\pLuna\p-\pjb\pluna\n
+ENV | HOME | $T
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+EXPECT_EXIT | 0 | office-builds
+RUN | gcc | -O1 | -w | -o | $T/h/&.widgits/board-viewer/ops/+x/bv_gpu_desk_render.+x | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_desk_render.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -I$HOUSE/&.widgits/board-viewer/ops | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | desk-renderer-builds
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1 | $T/quiet.wav
+WRITE | draw.sh | E="$T/h/&.widgits/listener/ops/+x/voice_ear.+x"; U="$T/u/&.hq-apps/voice-light/state"\n"$E" run --file $T/quiet.wav --data $T/data --ui "$U/ui.txt" >/dev/null 2>&1\ncp $T/data/sprites/office.raw "$T/$1.raw"\n
+RUN | sh | $T/draw.sh | chart_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | chart_on
+RUN | cmp | -s | $T/chart_off.raw | $T/chart_on.raw
+EXPECT_EXIT | 1 | office-chart-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | chart_back
+RUN | cmp | $T/chart_off.raw | $T/chart_back.raw
+EXPECT_EXIT | 0 | office-chart-off-is-the-view-from-before
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 112
+RUN | sh | $T/draw.sh | 2d_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | 2d_on
+RUN | cmp | -s | $T/2d_off.raw | $T/2d_on.raw
+EXPECT_EXIT | 1 | office-2d-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | 2d_back
+RUN | cmp | $T/2d_off.raw | $T/2d_back.raw
+EXPECT_EXIT | 0 | office-2d-off-is-the-view-from-before
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 121
+RUN | sh | $T/draw.sh | first_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | first_on
+RUN | cmp | -s | $T/first_off.raw | $T/first_on.raw
+EXPECT_EXIT | 1 | office-first-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | first_back
+RUN | cmp | $T/first_off.raw | $T/first_back.raw
+EXPECT_EXIT | 0 | office-first-off-is-the-view-from-before
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 117
+RUN | sh | $T/draw.sh | third_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | third_on
+RUN | cmp | -s | $T/third_off.raw | $T/third_on.raw
+EXPECT_EXIT | 1 | office-third-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | third_back
+RUN | cmp | $T/third_off.raw | $T/third_back.raw
+EXPECT_EXIT | 0 | office-third-off-is-the-view-from-before
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 105
+RUN | sh | $T/draw.sh | free_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | free_on
+RUN | cmp | -s | $T/free_off.raw | $T/free_on.raw
+EXPECT_EXIT | 1 | office-free-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | free_back
+RUN | cmp | $T/free_off.raw | $T/free_back.raw
+EXPECT_EXIT | 0 | office-free-off-is-the-view-from-before
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 111
+RUN | sh | $T/draw.sh | bird_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | bird_on
+RUN | cmp | -s | $T/bird_off.raw | $T/bird_on.raw
+EXPECT_EXIT | 1 | office-bird-emoji-picture-differs
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | sh | $T/draw.sh | bird_back
+RUN | cmp | $T/bird_off.raw | $T/bird_back.raw
+EXPECT_EXIT | 0 | office-bird-off-is-the-view-from-before
+# backtick from emoji third person: characters, and back to emoji third person
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 117
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 96
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/emoji.on | office-backtick-over-emoji-shows-characters
+EXPECT_HAS | u/&.hq-apps/voice-light/state/terra_view.on | 5 | office-backtick-is-the-character-view
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 96
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/emoji.on | office-backtick-off-gives-emoji-back
+EXPECT_HAS | u/&.hq-apps/voice-light/state/terra_view.on | 2 | office-backtick-off-gives-third-person-back
+CLEAN |

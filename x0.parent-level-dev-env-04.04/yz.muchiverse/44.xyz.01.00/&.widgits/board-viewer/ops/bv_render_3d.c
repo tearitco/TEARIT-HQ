@@ -636,6 +636,9 @@ static void maker_read_events(const char *dir) {
 static char g_rb_kind[24][24]; static int g_rb_n[24], g_rb_nk, g_rb_seen, g_rb_pre;   /* D225 scene report: boxes spent per event kind this frame, events looked at (the loop stops at 80) */
 static int g_land_box_on = 0; static float g_land_box[6];      /* debug_land=1: the planet page's volume as one wireframe cube (x0 y0 z0 x1 y1 z1 in world cells) */
 static const char *g_ml_dir_override = NULL;      /* set while the land overlay loads its source desk: use this directory, leave the held-desk cache alone */
+#include "bv_emoji.h"   /* view_emoji=1: the emoji picture style (key '\'): blocks, ground and people become emoji; the camera is not touched */
+static int g_emv = 0;
+
 static int maker_load_base(const char *root) {
     char wpath[4352], map_id[128] = "", desk_id[128] = "";
     snprintf(wpath, sizeof(wpath), "%s/pieces/world_01/state.txt", root);
@@ -665,6 +668,7 @@ static int maker_load_base(const char *root) {
     struct stat cst, mst; char rgba_path[4400], mark_path[4400]; snprintf(rgba_path, sizeof(rgba_path), "%s/cells.rgba", dir); snprintf(mark_path, sizeof(mark_path), "%s/cells.marker", dir);
     long long cell_stamp = (stat(mark_path, &mst) == 0) ? (long long)mst.st_size : (stat(rgba_path, &cst) == 0) ? (long long)cst.st_mtime : 0;
     static long long held_stamp = -1;
+    static int held_emv = 0; if (!g_ml_dir_override && held_emv != g_emv) { held_emv = g_emv; g_mk.key[0] = 0; }      /* the emoji switch swaps the atlas: load again */
     if (!g_ml_dir_override && g_mk.key[0] && strcmp(g_mk.key, dir) == 0 && held_stamp == cell_stamp) return g_mk.ok;
     if (!g_ml_dir_override) held_stamp = cell_stamp;
     free(g_mk.atlas); free(g_mk.cells); free(g_mk.cdepth); free(g_mk.under); free(g_mk.udep); free(g_mk.usink); free(g_mk.para); free(g_mk.glyph);
@@ -740,6 +744,8 @@ static int maker_load_base(const char *root) {
     size_t need = (size_t)g_mk.aw * (size_t)g_mk.ah * 4;
     g_mk.atlas = (unsigned char *)malloc(need);
     if (!g_mk.atlas || fread(g_mk.atlas, 1, need, f) != need) { fclose(f); return 0; }
+    if (g_emv) { unsigned char *em = emv_retile(g_mk.atlas, g_mk.aw, g_mk.ah, g_mk.tile_px, 1); if (em) { free(g_mk.atlas); g_mk.atlas = em; } }
+    if (g_emv) emv_pieces(g_mk.atlas, g_mk.aw, g_mk.ah, g_mk.tile_px, dir, g_mk.cols);
     fclose(f);
     g_mk.para_stamp = -1; maker_read_parallax(dir); maker_read_lights(dir); maker_read_hotspots(dir); maker_read_voxedit(dir);
     maker_read_events(dir);
@@ -4132,6 +4138,8 @@ static int render_one_frame(void) {
      * default here too, so both files agree without either one having
      * to write a real key to disk first. */
     int render_mode = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
+    g_emv = read_kv_int(state_path, "view_emoji", 0);
+    if (g_emv) emv_load(house_root);
     if (!render_mode) { free(g_fbuf); g_fbuf = NULL; return 2; } /* 2D mode is chtpm_rgb_render's job */
 
     /* Real unified voxel grid - see load_voxel_chunk()'s own header
@@ -4835,6 +4843,15 @@ static int render_one_frame(void) {
                     sc.legend_bbox[L][3] = vc->bbox_v1 / 16.0f;
                 }
             }
+            if (g_emv) {   /* emoji view: a tile texture per legend letter, its own emoji, else the GLYPH row, else the TONE of its colour */
+                const TerrainLegendEntry *le = &g_terrain_legend[i];
+                const EmvRow *t = emv_tone(le->r, le->g, le->b);
+                const char *hx = emv_pic(le->asset_hex) ? le->asset_hex : emv_glyph(le->glyph) ? emv_glyph(le->glyph) : t ? t->hex : "-";
+                int cr = t ? t->out[0] : le->r, cg = t ? t->out[1] : le->g, cb = t ? t->out[2] : le->b;
+                emv_tile(sc.legend_tex[L], 16, 16, 0, 0, 16, cr, cg, cb, hx);
+                sc.legend_has_tex[L] = 1; sc.legend_rgb[L][0] = cr / 255.0f; sc.legend_rgb[L][1] = cg / 255.0f; sc.legend_rgb[L][2] = cb / 255.0f;
+                sc.legend_bbox[L][0] = sc.legend_bbox[L][1] = 0; sc.legend_bbox[L][2] = sc.legend_bbox[L][3] = 1;
+            }
             sc.legend_n++;
         }
         /* A TSOTS desk is the 3D map. POV 1-4 use it the same way mutaclysm
@@ -5433,8 +5450,33 @@ static int render_one_frame(void) {
                         }
                     }
                 }
+                /* emoji view: whatever has a NAME row in emoji_view.pdl is that emoji, extruded: thick and upright (32 x 32) while the camera looks ahead, laid flat (16 x 16) when it looks steeply down (bird's eye, a free camera from above: upright it is a sliver) */
+                const char *eh = g_emv ? emv_name(g_mk.ev[i].name) : NULL;
+                int eflat = 0;
+                if (eh && emv_pic(eh)) {
+                    int flat = cam.forward.y < -0.85;
+                    snprintf(key, sizeof(key), "emv:%.40s:%d", eh, flat);
+                    hm = -1; for (int k = 0; k < used_n; k++) if (strcmp(used_key[k], key) == 0) hm = used_model[k];
+                    if (hm < 0 && used_n < 96 && sc.model_n < BV_MODEL_SOFT - 6) {
+                        static PhymojiVoxel vox[32 * 32 * 6]; static unsigned char fr[32 * 32 * 4]; int nv = 0, n = flat ? 16 : 32;
+                        memset(fr, 0, sizeof fr);
+                        emv_blit(fr, n, n, 0, 0, n, emv_pic(eh));
+                        for (int py = 0; py < n; py++) for (int px = 0; px < n; px++) {
+                            const unsigned char *s = fr + ((py * n + px) * 4);
+                            if (s[3] < 96) continue;
+                            for (int z = 0; z < (flat ? 2 : 6); z++) { vox[nv].lx = (unsigned char)px; vox[nv].ly = (unsigned char)(flat ? z : n - 1 - py); vox[nv].lz = (unsigned char)(flat ? py : z); vox[nv].r = s[0]; vox[nv].g = s[1]; vox[nv].b = s[2]; nv++; }
+                        }
+                        if (nv > 0) { hm = flat ? GPU_ADD_MODEL(vox, nv, 15, 1, 15) : GPU_ADD_MODEL(vox, nv, 31, 31, 5); if (hm >= 0) { snprintf(used_key[used_n], sizeof(used_key[0]), "%s", key); used_model[used_n++] = hm; } }
+                    }
+                    eflat = flat;
+                } else eh = NULL;
                 float top = (g_mk.ev[i].name[0] == '!') ? 1.9f : 2.6f;
-                if (!strcmp(g_mk.ev[i].name, "door")) {
+                if (eh && hm >= 0) {
+                    float elift = 0.f;
+                    if (g_mk.evlift && g_mk.glyph && g_mk.ev[i].x >= 0 && g_mk.ev[i].y >= 0 && g_mk.ev[i].x < g_mk.w && g_mk.ev[i].y < g_mk.h) { int gh = g_mk.zh[(unsigned char)g_mk.glyph[g_mk.ev[i].y * g_mk.w + g_mk.ev[i].x]]; if (gh > 1) elift = (float)(gh - 1); }
+                    if (eflat) ADDBOX(g_mk.ev[i].x + 0.02f, 1.0f + elift, g_mk.ev[i].y + 0.02f, g_mk.ev[i].x + 0.98f, 1.2f + elift, g_mk.ev[i].y + 0.98f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                    else ADDBOX(g_mk.ev[i].x + 0.0f, 1.0f + elift, g_mk.ev[i].y + 0.32f, g_mk.ev[i].x + 1.0f, 2.0f + elift, g_mk.ev[i].y + 0.68f, g_mk.ev[i].r, g_mk.ev[i].g, g_mk.ev[i].b, 0);
+                } else if (!strcmp(g_mk.ev[i].name, "door")) {
                     /* The wall is 3 cubes. The door is the lower 2. The top cube is a window, not a third door cube. Both are 0.1 thick. */
                     ADDBOX(g_mk.ev[i].x + 0.08f, 3.05f, g_mk.ev[i].y + 0.45f,
                            g_mk.ev[i].x + 0.92f, 3.90f, g_mk.ev[i].y + 0.55f,

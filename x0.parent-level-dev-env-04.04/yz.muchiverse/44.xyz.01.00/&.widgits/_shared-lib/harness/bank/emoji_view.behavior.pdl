@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `emoji_view`, AUTO-SEEDED 2026-12-23 from the case header by harness_bank_op seed (see HARNESS-BEHAVIOR-BANK-DESIGN.md). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.emoji_view
+KIND | spoke
+KEYWORDS | emoji, view, stuff, looks, emojis, toggle, between, never, switches, picture, style, second, keeps
+SENTENCE | emoji_view (owner 2026-12-30: "all 2d stuff looks like emojis... toggle between their view and your old view, so u never lose it"). '\' (KEY picture_style) switches the emoji picture style on and off, a book with a secon
+SEQUENCE | 1 | exec ./ops/+x/case_table_op.+x <harness dir> emoji_view --run --prisc <prisc>
+SEQUENCE | 2 | exec ./ops/+x/harness_bank_op.+x cases/emoji_view.pdl
+SOURCE | AUTO-SEEDED 2026-12-23 from the case header (claude, Sonnet); keywords are seeds awaiting measurement
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

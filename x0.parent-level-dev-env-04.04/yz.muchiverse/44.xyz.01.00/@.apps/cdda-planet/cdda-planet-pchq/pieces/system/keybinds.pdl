@@ -8,3 +8,7 @@ GAMEKEY      | right | 1001
 GAMEKEY      | up | 1002
 GAMEKEY      | down | 1003
 GAMEKEY      | space | 32
+
+# the picture-style key: emoji on and off (a book with a second picture has it as one more stop); it always comes back
+KEY          | picture_style      | 92        # '\'
+KEY          | cjk_view           | 96        # backtick: Chinese / ASCII view on and off

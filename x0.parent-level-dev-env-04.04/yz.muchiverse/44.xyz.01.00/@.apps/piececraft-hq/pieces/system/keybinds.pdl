@@ -112,3 +112,6 @@ AXIS         | left_dx            | -1
 AXIS         | right_dx           | 1
 AXIS         | up_dy              | -1
 AXIS         | down_dy            | 1
+
+# the picture-style key: emoji on and off (a book with a second picture has it as one more stop); it always comes back
+KEY          | picture_style      | 92        # '\'

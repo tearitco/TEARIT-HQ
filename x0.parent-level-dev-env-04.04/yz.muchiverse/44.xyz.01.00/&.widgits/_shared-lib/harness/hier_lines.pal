@@ -1,0 +1,4 @@
+# hier_lines.pal - Shift+/ shows or hides the hierarchy lines in every view; the player cell's verbs. Read results/hier_lines.txt.verdict.txt
+exec ./ops/+x/harness_case_op.+x cases/hier_lines.pdl
+exec ./ops/+x/harness_verdict_op.+x cases/hier_lines.pdl
+halt

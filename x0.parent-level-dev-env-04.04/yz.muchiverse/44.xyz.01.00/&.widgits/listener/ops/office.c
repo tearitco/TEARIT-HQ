@@ -137,16 +137,28 @@ static unsigned of_swirl_at(int dx, int dy) {
     return out;
 }
 static void of_swirl(int x, int y, int w, int h) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) of_rect(x + i, y + j, 1, 1, of_swirl_at(i - w / 2, j - h / 2)); }
+/* the emoji picture style ('\'; owner 2026-12-30): the flag is the file emoji.on beside the window's ui file; the pictures and the NAME | office:<part> rows are the board's (bv_emoji.h) */
+#include "../../board-viewer/ops/bv_emoji.h"
+static char of_emoji_flag[PL + 40];
+static int of_emoji_on(void) { return of_emoji_flag[0] && !access(of_emoji_flag, F_OK); }
+static void of_emoji(const char *key, int x, int y, int size) {      /* the first office: row whose part is in the key, else office:* */
+    emv_load(g_house); const char *hex = NULL, *star = NULL;
+    for (int i = 0; i < emv_nrows && !hex; i++) { const EmvRow *r = &emv_rows[i]; if (r->kind != 'N' || strncmp(r->key, "office:", 7)) continue; if (!strcmp(r->key + 7, "*")) star = r->hex; else if (strstr(key, r->key + 7)) hex = r->hex; }
+    emv_blit(of_px, of_w, of_h, x, y, size, emv_pic(hex ? hex : star));
+}
+
 static void of_person(const OlRect *r, int u, int ts, const OrgNode *a, const OrgStyle *st, const OrgRole *rl, const OrgMachine *mc, int top) {
     int x = r->x, y = r->y, bw = r->w, bh = r->h, cx = x + bw / 2, lh = 7 * ts + 4, green = !strcmp(st->frame, "green");
     of_rect(x, y, bw, bh, a->busy == 2 ? 0xe5453a : a->busy ? 0xffd866 : green ? 0x7ee787 : 0x8a6d4b);
     of_rect(x + 3, y + 3, bw - 6, bh - 6, green ? 0x1d4a30 : 0x3b2f22);
     if (!strcmp(st->frame, "swirl")) { of_swirl(x, y, bw, bh); of_rect(x + 6, y + 6, bw - 12, bh - 12, 0x241a38); }
+    if (of_emoji_on()) { char key[400]; snprintf(key, sizeof key, "%s %s %s", a->id, a->style, st->art); of_emoji("furniture:chair", cx - u / 2, y + 4 + 16 * u / 48, u); of_emoji(key, cx - u / 2, y + 4 - 4 * u / 48, u); } else {
     of_blit("SF_Inside_c/037", cx - u / 2, y + 4 - 8 * u / 48, u, u);                /* chair: back, then seat */
     of_blit("SF_Inside_c/053", cx - u / 2, y + 4 + 40 * u / 48, u, u / 2);
     if (st->art[0] == '@') of_own(st->art + 1, st->band, cx - u / 2, y + 4 + 2 * u / 48, u);
     else if (st->art[0] && !strcmp(st->band, "mono")) of_blit_mono(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);      /* mimes: black and white only, never full colour */
     else if (st->art[0]) of_blit(st->art, cx - u / 2, y + 4 + 2 * u / 48, u, u);
+    }
     int dw = u * 3 / 2 < bw ? u * 3 / 2 : bw;
     of_blit("Inside_b/197", cx - dw / 2, y + 4 + 36 * u / 48, dw, u * 3 / 4);     /* the desk hides the legs: sitting */
     if (bw >= u * 3 / 2) of_blit(a->busy == 1 ? "SF_Inside_c/226" : "SF_Inside_c/225", cx + 14 * u / 48, y + 4 + 29 * u / 48, u * 5 / 8, u * 5 / 8);
@@ -199,6 +211,8 @@ static void office(void) {
     snprintf(dir, sizeof dir, "%s", g_ui); { char *q = strrchr(dir, '/'); if (!q) return; *q = 0; }
     ofm_org = &o; ofm_box = L.box; ofm_st = st;
     snprintf(of_terra_flag, sizeof of_terra_flag, "%s/terra_view.on", dir);
+    snprintf(of_emoji_flag, sizeof of_emoji_flag, "%s/emoji.on", dir);
+    snprintf(of_lines_flag, sizeof of_lines_flag, "%s/lines.on", dir);
     ofm_requested();
     of_calendar_click(dir);      /* a click on the calendar strip opens its folder */
     snprintf(p, sizeof p, "%s/pieces/display/board_view.txt", dir); FILE *f = fopen(p, "r");
@@ -225,7 +239,7 @@ static void office(void) {
     shape = shape * 33 + (unsigned long)ob.mt + (unsigned long)ob.sz;
     int roamers = 0; for (i = 0; i < o.nn; i++) roamers += side[i] == 3;
     unsigned long walk = roamers && ob.roam_s > 0 ? (unsigned long)(time(NULL) / ob.roam_s) : 0;      /* the pets take a step */
-    unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working && !of_terra_on() ? (unsigned long)of_frame() * 7919UL + 1 : 0) + (unsigned long)of_terra_on() * 1000003UL;
+    unsigned long h = of_hash(shape, cal_head) * 33 + walk * 40503UL + art + bg * 131071UL + of_review_sig(rv) * 8191UL + (working && !of_terra_on() ? (unsigned long)of_frame() * 7919UL + 1 : 0) + (unsigned long)of_terra_on() * 1000003UL + (unsigned long)of_emoji_on() * 15485863UL + (unsigned long)of_lines_on() * 32452843UL;
     if (of_terra_on()) { OfPose tp = of_terra_pose(of_terra_flag); h = h * 33 + (unsigned long)(tp.pov * 7 + (long)(tp.x * 100) * 131 + (long)(tp.z * 100) * 8191 + (long)tp.yaw * 65537 + (long)tp.pitch * 524287); h = of_hash(h, tp.who); }      /* idle office: the same signature, nothing redrawn */
     { char sd[PL + 16]; snprintf(sd, sizeof sd, "%s/sprites", g_data); mkdir(sd, 0700); }      /* the picture holds the private art: it stays out of the house */
     snprintf(p, sizeof p, "%s/sprites/office.raw", g_data);
@@ -233,7 +247,7 @@ static void office(void) {
     unsigned char *np = (unsigned char *)realloc(of_px, (size_t)W * H * 4); if (!np) return;
     of_px = np; of_w = W; of_h = H;
     if (shape != shape_sig || lay_W != W || lay_H != H - top) {      /* the wall of windows: the tallest one under which the desks still fit, giving up at most one size */
-        const int H2 = H - (roamers ? 176 : 0);      /* the path along the bottom, above the part the footer covers */
+        const int HL = 13, H2 = H - (roamers ? 176 : HL);      /* the path along the bottom, above the part the footer covers; HL = the help line about the hierarchy lines */
         int jb = 0; for (i = 0; i < o.nn; i++) if (ob.on && !strcmp(o.n[i].style, ob.sign_style)) jb = 1;
         sign = jb ? OFB_SIGN_H : 0; band = 0;
         org_layout(&o, side, W, H2 - top - sign, &L); int u = L.u, fits = L.fits;
@@ -241,7 +255,7 @@ static void office(void) {
         /* the windows are kept (JB 2026-12-29): first as before; then the pets' path gives up its own room (they walk in front of the desks); then the desks may shrink */
         int room = H2;
         for (int pass = 0; pass < 3 && !band && ob.on; pass++) {
-            room = pass ? H - (roamers ? 56 : 0) : H2;
+            room = pass ? H - (roamers ? 56 : HL) : H2;
             for (i = 0; i < 4; i++) {
                 int b = ofb_band(tall[i] && tall[i] < ob.wh ? tall[i] : ob.wh); if (!b) break;
                 org_layout(&o, side, W, room - top - sign - b, &L); if (L.fits >= fits && (pass == 2 || L.u * 3 >= u * 2)) { band = b; break; }
@@ -259,18 +273,19 @@ static void office(void) {
         long at = ob.roam_s > 0 ? (long)((walk * (unsigned long)(ob.roam_px > 0 ? ob.roam_px : 24) + (unsigned long)seat * (unsigned long)(bw + 32)) % (unsigned long)(2 * span)) : (long)(W - (roamers * (bw + 32) - 32)) / 2 - 4 + (long)seat * (bw + 32);      /* still: centred (JB), so never near an edge */
         L.box[i2].x = 4 + (int)(at > span ? 2 * span - at : at); L.box[i2].y = H - bh - 52; L.box[i2].w = bw; L.box[i2].h = bh; seat++; }
     if (of_terra_on() && !rv) { memset(&of_cat_box, 0, sizeof of_cat_box); static OlRect at[ORG_MAX]; of_terra_settle(&o, L.box, at, W, H); int pv = of_terra_pose(of_terra_flag).pov; if (!(pv % 5)) ofm_box = at;      /* top-down: clicks hit the figures where they are drawn */
-        if (pv == 0) of_terra_2d(&o, at, st); else if (pv == 5) of_terra_draw(&o, at, st); else of_terra_3d(&o, at, st, W, H, shape); }      /* the same desks, from above */
+        if (pv == 0 || (pv == 5 && of_emoji_on())) of_terra_2d(&o, at, st); else if (pv == 5) of_terra_draw(&o, at, st); else of_terra_3d(&o, at, st, W, H, shape); }      /* the same desks, from above */
     else {
     for (int y = 0; y < H; y += 48) for (int x = 0; x < W; x += 48) of_rect(x, y, 48, 48, ((x + y) / 48) & 1 ? 0x2a2622 : 0x26221f);     /* floor */
     ofb_wall(top, band);
-    for (i = 0; i < L.ns; i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
-    for (i = 0; i < L.nd; i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
+    for (i = 0; i < L.ns && of_lines_on(); i++) of_rect(L.seg[i].x, L.seg[i].y, L.seg[i].w, L.seg[i].h, OF_LINE);
+    for (i = 0; i < L.nd && of_lines_on(); i++) of_rect(L.dot[i].x - 2, L.dot[i].y - 2, 4, 4, OF_LINE);
     for (i = 0; i < o.nn; i++) of_person(&L.box[i], L.u, L.ts, &o.n[i], &st[i], &rl[i], &mc[i], o.n[i].parent < 0);
     if (sign) for (i = 0; i < o.nn; i++) if (!strcmp(o.n[i].style, ob.sign_style)) { ofb_sign(&L.box[i]); break; }
     memset(&of_cat_box, 0, sizeof of_cat_box);
     for (i = 0; i < o.nn && !rv; i++) if (!strcmp(o.n[i].style, "cat")) { of_cat_box = L.box[i]; break; }
     if (rv) of_review_draw(rv, top);
     if (top) of_calendar_draw(&cal, cal_head);
+    if (!rv) of_lines_help("MY TERRA", H - 11);
     if (rv) ofm_close();
     }
     char tmp[PL + 96];

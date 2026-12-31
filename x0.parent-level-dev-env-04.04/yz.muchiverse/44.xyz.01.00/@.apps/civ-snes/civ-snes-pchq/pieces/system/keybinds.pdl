@@ -42,3 +42,7 @@ KEY          | possess_next            | 93     # ]  take the rig:civ token
 KEY          | possess_prev            | 91     # [
 KEY          | possess_release_alt     | 108    # l  let go
 KEY          | possess_enter_anywhere  | 1      # Enter with nothing under the cursor takes the token
+
+# the picture-style key: emoji on and off (a book with a second picture has it as one more stop); it always comes back
+KEY          | picture_style      | 92        # '\'
+KEY          | cjk_view           | 96        # backtick: Chinese / ASCII view on and off

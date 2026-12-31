@@ -1,0 +1,206 @@
+# hier_lines (JB 2026-12-30: "all modes show hierarchy lines when shift+/ is pressed otherwise, they all hide them"; and a "player" button on the voice window's top bar). The REAL window keys (`voice_ear terra`, 63 = Shift+/, 47 = /)
+# and the REAL offline drawing run in a scratch house: per view, hidden by default, ? changes the picture and not the view, ? again gives the very same picture; the choice survives a view change; `voice_ear player play|stop` writes the house play mode.
+# NOT proven: a live window, how the lines look (see the photos), the top bar menu itself, pets on the path, Windows.
+RESULTS | ../results/hier_lines.txt
+ENV | LC_ALL | C
+CASE | lines
+SCRATCH |
+MKDIR | h/&.widgits/listener/ops/+x
+MKDIR | h/&.widgits/board-viewer/ops/+x
+MKDIR | h/&.widgits/board-viewer/pieces/registry
+MKDIR | h/@.apps/org-chart/pets
+MKDIR | h/#.desktop
+MKDIR | u/&.hq-apps/voice-light/state
+MKDIR | data
+COPY | @.apps/org-chart/org.pdl | h/@.apps/org-chart/org.pdl
+COPY | @.apps/org-chart/pets/terra_view.pdl | h/@.apps/org-chart/pets/terra_view.pdl
+COPY | &.widgits/board-viewer/emoji_view.pdl | h/&.widgits/board-viewer/emoji_view.pdl
+COPYDIR | &.widgits/board-viewer/pieces/registry/emoji_view | h/&.widgits/board-viewer/pieces/registry/emoji_view
+COPY | &.widgits/board-viewer/ops/bv_raymarch.frag | h/&.widgits/board-viewer/ops/bv_raymarch.frag
+WRITE | h/#.desktop/org_events.pdl | 1798674777\phire\pjb\pJB\p-\p-\pjb\n1798674777\phire\pboss\pBoss\p-\pjb\pboss\n1798674777\phire\pluna\pLuna\p-\pboss\pluna\n1798674777\phire\pava\pAva\p-\pboss\pclone\n1798674777\plink\pjb\pava\pdotted\n
+ENV | HOME | $T
+RUN | gcc | -std=gnu11 | -O1 | -w | -o | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | $HOUSE/&.widgits/listener/ops/voice_ear.c | -lm | -I/usr/include/freetype2 | -lfreetype
+EXPECT_EXIT | 0 | office-builds
+RUN | gcc | -O1 | -w | -o | $T/h/&.widgits/board-viewer/ops/+x/bv_gpu_desk_render.+x | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_desk_render.c | $HOUSE/&.widgits/board-viewer/ops/bv_gpu_raymarch.c | -I$HOUSE/&.widgits/board-viewer/ops | -lm | -lEGL | -lGLESv2
+EXPECT_EXIT | 0 | desk-renderer-builds
+RUN | ffmpeg | -v | error | -y | -f | lavfi | -i | anullsrc=r=16000:cl=mono | -t | 1 | $T/quiet.wav
+WRITE | draw.sh | "$T/h/&.widgits/listener/ops/+x/voice_ear.+x" run --file $T/quiet.wav --data $T/data --ui "$T/u/&.hq-apps/voice-light/state/ui.txt" >/dev/null 2>&1\ncp $T/data/sprites/office.raw "$T/$1.raw"\n
+# view: chart
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | chart-starts-hidden
+RUN | sh | $T/draw.sh | chart_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | chart-shift-slash-shows
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/terra_view.on | chart-shift-slash-does-not-open-my-terra
+RUN | sh | $T/draw.sh | chart_on
+RUN | cmp | -s | $T/chart_off.raw | $T/chart_on.raw
+EXPECT_EXIT | 1 | chart-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | chart_back
+RUN | cmp | $T/chart_off.raw | $T/chart_back.raw
+EXPECT_EXIT | 0 | chart-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 47
+# view: characters
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | characters-starts-hidden
+RUN | sh | $T/draw.sh | characters_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | characters-shift-slash-shows
+RUN | grep | -q | ^5[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | characters-the-view-is-unchanged
+RUN | sh | $T/draw.sh | characters_on
+RUN | cmp | -s | $T/characters_off.raw | $T/characters_on.raw
+EXPECT_EXIT | 1 | characters-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | characters_back
+RUN | cmp | $T/characters_off.raw | $T/characters_back.raw
+EXPECT_EXIT | 0 | characters-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 112
+# view: flat
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | flat-starts-hidden
+RUN | sh | $T/draw.sh | flat_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | flat-shift-slash-shows
+RUN | grep | -q | ^0[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | flat-the-view-is-unchanged
+RUN | sh | $T/draw.sh | flat_on
+RUN | cmp | -s | $T/flat_off.raw | $T/flat_on.raw
+EXPECT_EXIT | 1 | flat-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | flat_back
+RUN | cmp | $T/flat_off.raw | $T/flat_back.raw
+EXPECT_EXIT | 0 | flat-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 121
+# view: first
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | first-starts-hidden
+RUN | sh | $T/draw.sh | first_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | first-shift-slash-shows
+RUN | grep | -q | ^1[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | first-the-view-is-unchanged
+RUN | sh | $T/draw.sh | first_on
+RUN | cmp | -s | $T/first_off.raw | $T/first_on.raw
+EXPECT_EXIT | 1 | first-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | first_back
+RUN | cmp | $T/first_off.raw | $T/first_back.raw
+EXPECT_EXIT | 0 | first-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 117
+# view: third
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | third-starts-hidden
+RUN | sh | $T/draw.sh | third_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | third-shift-slash-shows
+RUN | grep | -q | ^2[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | third-the-view-is-unchanged
+RUN | sh | $T/draw.sh | third_on
+RUN | cmp | -s | $T/third_off.raw | $T/third_on.raw
+EXPECT_EXIT | 1 | third-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | third_back
+RUN | cmp | $T/third_off.raw | $T/third_back.raw
+EXPECT_EXIT | 0 | third-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 105
+# view: free
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | free-starts-hidden
+RUN | sh | $T/draw.sh | free_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | free-shift-slash-shows
+RUN | grep | -q | ^3[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | free-the-view-is-unchanged
+RUN | sh | $T/draw.sh | free_on
+RUN | cmp | -s | $T/free_off.raw | $T/free_on.raw
+EXPECT_EXIT | 1 | free-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | free_back
+RUN | cmp | $T/free_off.raw | $T/free_back.raw
+EXPECT_EXIT | 0 | free-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 111
+# view: bird
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | bird-starts-hidden
+RUN | sh | $T/draw.sh | bird_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | bird-shift-slash-shows
+RUN | grep | -q | ^4[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | bird-the-view-is-unchanged
+RUN | sh | $T/draw.sh | bird_on
+RUN | cmp | -s | $T/bird_off.raw | $T/bird_on.raw
+EXPECT_EXIT | 1 | bird-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | bird_back
+RUN | cmp | $T/bird_off.raw | $T/bird_back.raw
+EXPECT_EXIT | 0 | bird-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 92
+# view: emoji_bird
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | emoji_bird-starts-hidden
+RUN | sh | $T/draw.sh | emoji_bird_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | emoji_bird-shift-slash-shows
+RUN | grep | -q | ^4[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | emoji_bird-the-view-is-unchanged
+RUN | sh | $T/draw.sh | emoji_bird_on
+RUN | cmp | -s | $T/emoji_bird_off.raw | $T/emoji_bird_on.raw
+EXPECT_EXIT | 1 | emoji_bird-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | emoji_bird_back
+RUN | cmp | $T/emoji_bird_off.raw | $T/emoji_bird_back.raw
+EXPECT_EXIT | 0 | emoji_bird-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 117
+# view: emoji_third
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | emoji_third-starts-hidden
+RUN | sh | $T/draw.sh | emoji_third_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | emoji_third-shift-slash-shows
+RUN | grep | -q | ^2[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | emoji_third-the-view-is-unchanged
+RUN | sh | $T/draw.sh | emoji_third_on
+RUN | cmp | -s | $T/emoji_third_off.raw | $T/emoji_third_on.raw
+EXPECT_EXIT | 1 | emoji_third-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | emoji_third_back
+RUN | cmp | $T/emoji_third_off.raw | $T/emoji_third_back.raw
+EXPECT_EXIT | 0 | emoji_third-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 112
+# view: emoji_flat
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | emoji_flat-starts-hidden
+RUN | sh | $T/draw.sh | emoji_flat_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | emoji_flat-shift-slash-shows
+RUN | grep | -q | ^0[[:space:]] | $T/u/&.hq-apps/voice-light/state/terra_view.on
+EXPECT_EXIT | 0 | emoji_flat-the-view-is-unchanged
+RUN | sh | $T/draw.sh | emoji_flat_on
+RUN | cmp | -s | $T/emoji_flat_off.raw | $T/emoji_flat_on.raw
+EXPECT_EXIT | 1 | emoji_flat-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | emoji_flat_back
+RUN | cmp | $T/emoji_flat_off.raw | $T/emoji_flat_back.raw
+EXPECT_EXIT | 0 | emoji_flat-hidden-again-is-the-same-picture
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 47
+# view: emoji_chart
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/lines.on | emoji_chart-starts-hidden
+RUN | sh | $T/draw.sh | emoji_chart_off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | emoji_chart-shift-slash-shows
+EXPECT_NOFILE | u/&.hq-apps/voice-light/state/terra_view.on | emoji_chart-shift-slash-does-not-open-my-terra
+RUN | sh | $T/draw.sh | emoji_chart_on
+RUN | cmp | -s | $T/emoji_chart_off.raw | $T/emoji_chart_on.raw
+EXPECT_EXIT | 1 | emoji_chart-picture-has-lines
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | sh | $T/draw.sh | emoji_chart_back
+RUN | cmp | $T/emoji_chart_off.raw | $T/emoji_chart_back.raw
+EXPECT_EXIT | 0 | emoji_chart-hidden-again-is-the-same-picture
+# the choice stays when the view changes
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 63
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 47
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 121
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | terra | $T/u/&.hq-apps/voice-light/state | 47
+EXPECT_EXISTS | u/&.hq-apps/voice-light/state/lines.on | choice-survives-view-changes
+# the player cell's two rows
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | player | play
+EXPECT_HAS | h/#.desktop/khtpm_play_mode.state.txt | mode=on | play-turns-on
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | player | play
+EXPECT_HAS | h/#.desktop/khtpm_play_mode.state.txt | mode=off | play-again-turns-off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | player | play
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | player | stop
+EXPECT_HAS | h/#.desktop/khtpm_play_mode.state.txt | mode=off | stop-is-off
+RUN | $T/h/&.widgits/listener/ops/+x/voice_ear.+x | player | pause
+EXPECT_EXIT | 2 | there-is-no-pause-verb-yet
+CLEAN |

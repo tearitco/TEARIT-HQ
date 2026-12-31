@@ -1,0 +1,10 @@
+# Behavior Bank entry for the harness `hier_lines` (Ava, 2026-12-30). Keywords are guesses; only WEIGHT (from COUNTS) is measured.
+BEHAVIOR | harness.hier_lines
+KIND | spoke
+KEYWORDS | hierarchy, lines, shift, slash, toggle, views, chart, terra, player, play, stop
+SENTENCE | hier_lines: Shift+/ shows or hides the hierarchy lines in the chart, the 2D picture, characters, emoji and every 3D view; hidden by default; the choice survives a view change; `voice_ear player play|stop` writes the house play mode.
+SEQUENCE | 1 | exec ./ops/+x/harness_case_op.+x cases/hier_lines.pdl
+SEQUENCE | 2 | exec ./ops/+x/harness_verdict_op.+x cases/hier_lines.pdl
+SOURCE | written with the case (Ava worker)
+COUNTS | reward=0 | punish=0 | cursor=0
+WEIGHT | 0.5000

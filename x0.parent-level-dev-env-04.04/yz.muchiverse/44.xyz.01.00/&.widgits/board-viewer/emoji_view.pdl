@@ -1,0 +1,117 @@
+# emoji_view.pdl - what the emoji picture style (key '\') draws. Read by ops/bv_emoji.h. After adding a new hex run emoji_art_op to make its picture.
+# TONE  | r g b of a tile (average) | emoji hex ("-" = plain square) | r g b of the drawn square. The nearest TONE row wins.
+TONE | 110 175 60   | -     | 108 178 58
+TONE | 150 200 90   | -     | 122 190 66
+TONE | 40 95 40     | 1F332 | 24 92 52
+TONE | 70 130 60    | 1F333 | 40 112 52
+TONE | 60 60 66     | -     | 56 58 64
+TONE | 20 20 24     | -     | 34 36 44
+TONE | 225 225 225  | -     | 226 228 232
+TONE | 125 125 128  | -     | 120 124 132
+TONE | 100 92 80    | 1FAA8 | 100 102 108
+TONE | 175 180 190  | 1F3E2 | 190 200 214
+TONE | 150 70 50    | 1F9F1 | 140 70 45
+TONE | 120 80 40    | 1FAB5 | 110 68 32
+TONE | 180 140 90   | -     | 184 140 92
+TONE | 220 200 140  | -     | 222 204 146
+TONE | 60 120 200   | 1F30A | 44 112 200
+TONE | 150 190 230  | 1FA9F | 140 196 236
+TONE | 190 40 40    | -     | 196 56 52
+TONE | 230 190 60   | 1F31F | 120 92 40
+# NAME | event or actor name prefix | emoji hex. The longest prefix wins, * = everyone else, "-" = keep the normal drawing (block effects).
+NAME | *              | 1F9D1
+NAME | People1        | 1F468
+NAME | People2        | 1F469
+NAME | People3        | 1F474
+NAME | People4        | 1F475
+NAME | Actor          | 1F9D1
+NAME | SF_Actor       | 1F46E
+NAME | Evil           | 1F479
+NAME | Monster        | 1F47E
+NAME | SF_Monster     | 1F916
+NAME | $BigMonster    | 1F409
+NAME | rig:           | 1F9CD
+NAME | rig:ava        | 1F469
+NAME | rig:asa        | 1F468
+NAME | rig:imp        | 1F47F
+NAME | rig:demon      | 1F479
+NAME | rig:key        | 1F511
+NAME | rig:portal     | 1F300
+NAME | rig:bolt       | 1F525
+NAME | $Vehicle       | 1F697
+NAME | !$Vehicle      | 1F697
+NAME | car            | 1F697
+NAME | Vehicle        | 1F697
+NAME | Nature         | 1F33F
+NAME | Damage         | 1F4A5
+NAME | animal:chicken | 1F414
+NAME | animal:sheep   | 1F411
+NAME | tree:          | 1F333
+NAME | torch:         | 1F3EE
+NAME | item:          | 1F4E6
+NAME | !Chest         | 1F4E6
+NAME | !Door          | 1F6AA
+NAME | !Flame         | 1F525
+NAME | door           | -
+NAME | window         | -
+NAME | roof           | -
+NAME | pool           | -
+NAME | tracer         | -
+NAME | flash          | -
+NAME | blood          | -
+NAME | hurt:          | -
+NAME | walk:          | -
+NAME | atk:           | -
+NAME | dead:          | -
+NAME | fire:          | -
+NAME | char:          | -
+NAME | wet:           | -
+NAME | crack:         | -
+NAME | chip:          | -
+NAME | cloud:         | -
+NAME | skylayer:      | -
+NAME | plants:        | -
+NAME | machine:       | -
+NAME | !Other         | 2728
+NAME | !Crystal       | 1F48E
+NAME | !Switch        | 1F579
+NAME | !SF_Chest      | 1F4E6
+NAME | !SF_Door       | 1F6AA
+NAME | !              | -
+# GLYPH | map letter | emoji hex, for block boards whose legend names no emoji (else the TONE of the legend colour is used)
+GLYPH | D | 1F6AA
+GLYPH | C | 1F4E6
+GLYPH | W | 1F9F1
+GLYPH | b | 1F9F1
+# The office window (chart and My Terra): NAME | office:<part of id, style or art> | hex. The first row that matches wins; office:* is everyone else.
+NAME | office:furniture:chair | 1FA91
+NAME | office:cat       | 1F431
+NAME | office:dog       | 1F436
+NAME | office:wanderer  | 1F436
+NAME | office:cursword  | 1F5E1
+NAME | office:terumon   | 1F409
+NAME | office:king      | 1F934
+NAME | office:clown     | 1F921
+NAME | office:mime      | 1F921
+NAME | office:soldier   | 1F482
+NAME | office:general   | 1F9D4
+NAME | office:game-lead | 1F9D9
+NAME | office:clone     | 1F977
+NAME | office:selah     | 1F478
+NAME | office:luna      | 1F469
+NAME | office:boss      | 1F474
+NAME | office:jb        | 1F468
+NAME | office:*         | 1F9D1
+# Board books whose pieces are painted into the square pictures. PIECE | book | map.txt glyph | emoji | disc colour (white side light, black side dark).
+PIECE | chess | K | 1F934 | f4f4f4
+PIECE | chess | Q | 1F478 | f4f4f4
+PIECE | chess | R | 1F3F0 | f4f4f4
+PIECE | chess | B | 1F9D9 | f4f4f4
+PIECE | chess | N | 1F434 | f4f4f4
+PIECE | chess | P | 1F9CD | f4f4f4
+PIECE | chess | k | 1F934 | 303040
+PIECE | chess | q | 1F478 | 303040
+PIECE | chess | r | 1F3F0 | 303040
+PIECE | chess | b | 1F9D9 | 303040
+PIECE | chess | n | 1F434 | 303040
+PIECE | chess | p | 1F9CD | 303040

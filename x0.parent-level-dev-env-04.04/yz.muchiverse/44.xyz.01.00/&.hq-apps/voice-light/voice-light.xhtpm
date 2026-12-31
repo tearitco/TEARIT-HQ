@@ -4,7 +4,7 @@
      Bottom: those three buttons, then one button per agent (+ shows more rows).
      state/ui.txt = the light, the bar, which panels are open and where the picture is; state/chat.txt = the sessions and the history; state/panels.txt = the collapsed panels; all written by ops/voice_ear.c.
      The picture is kept outside the house (the data folder, sprites/office.raw): it holds private art. -->
-<window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt state/terra.txt" arrows="${arrows}" keys="?/yuiopqewsad`rtYUIOPQEWSADRT" key_action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' terra '${PKG}/state' %KEY">
+<window label="hai-voice" class="voice-light-pal database-window managed ${win_cls}" vars="state/ui.txt state/chat.txt state/ctx.txt state/terra.txt" arrows="${arrows}" keys="?/\yuiopqewsad`rtYUIOPQEWSADRT" key_action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' terra '${PKG}/state' %KEY">
   <module src="&.widgits/listener/ops/+x/voice_ear.+x run"/>
   <page name="main">
     <!-- the house top bar (rpg-edit board toolbar: its Book, Page, Menu and db cells), clock kept. Book and page rows: topbar.pdl. The page list does not switch views. -->
@@ -14,6 +14,7 @@
       <tab id="tb-book" class="pchq-tb" label="${book_label}" onclick="ACTIVATE" target_id="tb-book"/>
       <tab id="tb-page" class="pchq-tb" label="${page_label}" onclick="ACTIVATE" target_id="tb-page"/>
       <tab id="tb-menu" class="pchq-tb" label="Menu" onclick="ACTIVATE" target_id="tb-menu"/>
+      <tab id="tb-player" class="pchq-tb" label="player" onclick="ACTIVATE" target_id="tb-player"/>
       <tab id="tb-db" class="pchq-tb" label="db" onclick="ACTIVATE" target_id="tb-db"/>
       <tab id="vlt" class="vl-time" label="${vl_time}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
       <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void" show="${p_nc}"/>
@@ -33,6 +34,11 @@
         <item id="mn-c" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Chat show / hide" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' toggle c"/>
         <item id="mn-h" class="pchq-menu-row dropdown-child" target_id="tb-menu" label="Typed commands (/help)" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' help"/>
         <item id="mn-x" class="pchq-menu-row dropdown-child quiet" target_id="tb-menu" label="- cancel -" action="void"/>
+        <item id="pm-play" class="pchq-menu-row dropdown-child" target_id="tb-player" label="${pl_play}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' player play"/>
+        <item id="pm-stop" class="pchq-menu-row dropdown-child" target_id="tb-player" label="stop" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' player stop"/>
+        <item id="pm-blueprintz" class="pchq-menu-row dropdown-child" target_id="tb-player" label="blueprintz" action="sh '${HOUSE}/_.monads/_.livedesk-taskbar/ops/open_blueprintz.sh'"/>
+        <!-- the worker pause rows will go here (pause-helpers.sh only; protected helpers are never paused) -->
+        <item id="pm-x" class="pchq-menu-row dropdown-child quiet" target_id="tb-player" label="- cancel -" action="void"/>
         <item id="db-hq" class="pchq-menu-row dropdown-child" target_id="tb-db" label="db-hq" action="sh '${HOUSE}/&.hq-apps/db-hq-pal/button.sh' '${HOUSE}'"/>
         <item id="db-bp" class="pchq-menu-row dropdown-child" target_id="tb-db" label="blueprintz" action="sh '${HOUSE}/&.hq-apps/blueprintz/button.sh' '${HOUSE}'"/>
         <item id="db-sql" class="pchq-menu-row dropdown-child" target_id="tb-db" label="sql-hq" action="sh '${HOUSE}/&.hq-apps/sql-hq/button.sh' '${HOUSE}'"/>

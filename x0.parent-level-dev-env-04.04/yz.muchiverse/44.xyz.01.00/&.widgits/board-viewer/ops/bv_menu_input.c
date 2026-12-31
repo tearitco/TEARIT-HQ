@@ -656,6 +656,95 @@ static int range_key(int key, const char *froot) {
     return 0;
 }
 
+/* The '\' PICTURE STYLE key (KEY picture_style; owner 2026-12-30). It steps through the pictures a book has and always comes back:
+ *   a plain book: the view -> the same view in emoji -> the view
+ *   a book with a second picture (a painted scene, centroid's other atlas, gta-hq's two other skins): the view -> the other picture(s) -> the view in emoji -> the view
+ * Emoji is its own flag (view_emoji), so switching it on and off never writes the camera, the render mode or the style. */
+static int picture_alts(const char *froot) {
+    char wp[PATH_BUF], mid[64] = "", vp[PATH_BUF], l[256];
+    int alts = 0;
+    if (strstr(froot, "/gta-hq/")) return 2;
+    snprintf(wp, sizeof wp, "%s/pieces/world_01/state.txt", froot);
+    read_kv_str(wp, "map_id", mid, sizeof mid);
+    if (!mid[0]) return 0;
+    if (!strcmp(mid, "centroid")) return 1;
+    snprintf(vp, sizeof vp, "%s/view.pdl", bp_dir(froot, mid));
+    FILE *f = fopen(vp, "r");
+    while (f && fgets(l, sizeof l, f)) if (strstr(l, "scene_raw") && l[0] != '#') alts = 1;
+    if (f) fclose(f);
+    return alts;
+}
+/* one step to the book's OTHER picture: what '\' did before the emoji view */
+static int picture_other(const char *state_path, const char *focused_project_root) {
+        /* centroid: backslash swaps the desk atlas between the RPG Maker sheet (cells-rmmv.rgba) and the generated sheet (cells-gen.rgba). The camera is not written. Other books keep the handlers below. */
+        {
+            char wp[PATH_BUF], wb[2048] = "", mid[64] = "", did[64] = "";
+            snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
+            FILE *wf = fopen(wp, "r");
+            if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
+            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) {
+                if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
+                else if (!strncmp(l, "desk_id=", 8)) snprintf(did, sizeof(did), "%s", l + 8);
+            }
+            if (!strcmp(mid, "centroid") && did[0] && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0) {
+                /* '\' in 2D is the same switch the other books use: the RPG Maker tile picture, or the flat colour grid. The 3D atlas swap stays on this key while the view is 3D. */
+                char cur[16] = ""; read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
+                write_kv(state_path, "view_2d_style", strcmp(cur, "color") == 0 ? "tiles" : "color");
+                bump_screen_changed(project_root);
+                return 0;
+            }
+            if (!strcmp(mid, "centroid") && did[0]) {
+                char dir[PATH_BUF], skinp[PATH_BUF], cur[16] = "rmmv", next[16], src[PATH_BUF], dst[PATH_BUF], mark[PATH_BUF];
+                snprintf(dir, sizeof(dir), "%s/%s", bp_dir(focused_project_root, "centroid"), did);
+                snprintf(skinp, sizeof(skinp), "%s/skin.txt", dir);
+                FILE *sf = fopen(skinp, "r");
+                if (sf) { if (!fgets(cur, sizeof cur, sf)) cur[0] = 0; fclose(sf); cur[strcspn(cur, "\r\n")] = 0; }
+                snprintf(next, sizeof(next), "%s", strcmp(cur, "gen") == 0 ? "rmmv" : "gen");
+                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
+                snprintf(dst, sizeof(dst), "%s/cells.rgba", dir);
+                if (strcmp(next, "gen") == 0 && access(src, R_OK) != 0) snprintf(next, sizeof(next), "rmmv");
+                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
+                FILE *in = fopen(src, "rb"); FILE *out = in ? fopen(dst, "wb") : NULL;
+                if (in && out) { char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out); }
+                if (in) fclose(in); if (out) fclose(out);
+                snprintf(mark, sizeof(mark), "%s/cells.marker", dir);
+                FILE *mf = fopen(mark, "ab"); if (mf) { fputc('x', mf); fclose(mf); }
+                sf = fopen(skinp, "w"); if (sf) { fprintf(sf, "%s\n", next); fclose(sf); }
+                bump_screen_changed(project_root);
+                return 0;
+            }
+        }
+        /* gta-hq: backslash cycles brixel -> rmmv -> cdda and stays on the painted scene. Other books keep the scene/tiles flip. The daemon reads "92" from its interact relay. */
+        if (strstr(focused_project_root, "/gta-hq/")) {
+            char relay[PATH_BUF];
+            snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
+            FILE *rf = fopen(relay, "a");
+            if (rf) { fputs("92\n", rf); fclose(rf); }
+            write_kv_int(state_path, "render_mode", 0);
+            write_kv(state_path, "view_2d_style", "scene");
+            bump_screen_changed(project_root);
+            return 0;
+        }
+        char cur[16] = "";
+        read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
+        if (!cur[0]) {          /* unset = the book's own default (maps/<map_id>/view.pdl "VIEW | default_style"; scene when the book names none and ships a scene), so the first press always goes to the OTHER style */
+            snprintf(cur, sizeof(cur), "scene");
+            char wp[PATH_BUF], wb[2048] = "", mid[64] = ""; snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
+            FILE *wf = fopen(wp, "r"); if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
+            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
+            if (mid[0]) {
+                char vp[PATH_BUF]; snprintf(vp, sizeof(vp), "%s/view.pdl", bp_dir(focused_project_root, mid));
+                FILE *vf = fopen(vp, "r"); char vl[256];
+                while (vf && fgets(vl, sizeof(vl), vf)) { char *d = strstr(vl, "default_style"); if (!d || !strchr(vl, '|')) continue; d = strchr(d, '|'); if (!d) continue; d++; while (*d == ' ') d++; d[strcspn(d, " \r\n")] = 0; if (d[0]) snprintf(cur, sizeof(cur), "%s", d); }
+                if (vf) fclose(vf);
+            }
+        }
+        write_kv_int(state_path, "render_mode", 0);
+        write_kv(state_path, "view_2d_style", strcmp(cur, "scene") == 0 ? "tiles" : "scene");
+        bump_screen_changed(project_root);
+        return 0;
+}
+
 static char g_dump_sh[PATH_BUF], g_rec_op[PATH_BUF];   /* g_rec_op: board_rec_op (F9 = start/stop a video recording, owner 2026-12-28) */
 
 static int handle_one_key(int key) {
@@ -732,7 +821,8 @@ static int handle_one_key(int key) {
      * ternary. */
     int key_pov_5 = 9;
     int key_pov_6 = '7';   /* maker_view: RPG Maker tile terrain (writes bv_state.txt maker_view=1; POV 1-4 write 0) */
-    int key_cjk_view = '`';   /* 96 - always -> 2D Chinese/ASCII view */
+    int key_cjk_view = '`';   /* 96 - 2D Chinese/ASCII view on and off */
+    int key_picture_style = '\\';   /* 92 - the picture style: emoji on and off (KEY row picture_style); never 126 */
     int key_quad_view = 80;   /* 'P' (Shift+P) - toggles the 2x2 four-pane view: bv_state view_quad 1/0 (KEY row quad_view) */
     int key_file_menu = '5', key_desk_menu = '6';
     if (focused_project_root[0]) {
@@ -799,6 +889,7 @@ static int handle_one_key(int key) {
         key_pov_5 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_5", key_pov_5);
         key_pov_6 = pdl_bind_int(kb_pdl_path, "KEY", "pov_mode_6", key_pov_6);
         key_cjk_view = pdl_bind_int(kb_pdl_path, "KEY", "cjk_view", key_cjk_view);
+        key_picture_style = pdl_bind_int(kb_pdl_path, "KEY", "picture_style", key_picture_style);
         key_file_menu = pdl_bind_int(kb_pdl_path, "KEY", "file_menu", key_file_menu);
         key_desk_menu = pdl_bind_int(kb_pdl_path, "KEY", "desk_menu", key_desk_menu);
     }
@@ -822,6 +913,7 @@ static int handle_one_key(int key) {
             else if (key == key_pan_left) snprintf(lab, sizeof lab, orb ? "look left (turn the view)" : "pan the camera left"); else if (key == key_pan_right) snprintf(lab, sizeof lab, orb ? "look right (turn the view)" : "pan the camera right");
             else if (key == key_pan_forward) snprintf(lab, sizeof lab, orb ? "look up" : "pan the camera forward"); else if (key == key_pan_back) snprintf(lab, sizeof lab, orb ? "look down" : "pan the camera back");
             else if (key == key_pov_1) snprintf(lab, sizeof lab, "camera: first person"); else if (key == key_pov_2) snprintf(lab, sizeof lab, "camera: third person"); else if (key == key_pov_3) snprintf(lab, sizeof lab, "camera: free roam"); else if (key == key_pov_4) snprintf(lab, sizeof lab, "camera: bird's eye");
+            else if (key == key_picture_style) snprintf(lab, sizeof lab, "picture style: emoji on and off"); else if (key == key_cjk_view) snprintf(lab, sizeof lab, "Chinese / ASCII view on and off");
             else if (key == 39 || key == 65477) snprintf(lab, sizeof lab, "save a PNG of the window (F8, or the apostrophe)"); else if (key == 65478) snprintf(lab, sizeof lab, "start or stop a video recording (F9, 30 s max)");
             else if (key == '[' || key == ']') snprintf(lab, sizeof lab, "possess the %s body", key == ']' ? "next" : "previous");
             else { char da[64] = ""; if (kb_pdl_path[0]) pdl_verb_lookup(kb_pdl_path, key, da, sizeof da); if (key == 126) snprintf(lab, sizeof lab, "redraw nudge (a test tool, not a player key)"); else if (da[0]) snprintf(lab, sizeof lab, "game verb %s", da); else if (key == 27) snprintf(lab, sizeof lab, "leave In: / back out one level"); }
@@ -992,6 +1084,7 @@ static int handle_one_key(int key) {
         if (key == 27 && armed) {
             write_kv_int(pp, "armed", 0);
             unlink(bmp);                    /* Esc leaves brush mode too */
+            { char pam[PATH_BUF]; snprintf(pam, sizeof(pam), "%s/pieces/display/place_armed.txt", project_root); unlink(pam); }      /* and place mode (a picked stamp), so clicks look around again */
             bump_screen_changed(project_root);
             return 0;
         }
@@ -1189,77 +1282,37 @@ static int handle_one_key(int key) {
         return 0;
     }
 
-    /* backslash (92) - 2D style toggle between the book's own painted frame ("scene": view.pdl scene_raw, rpg-pet draws its own picture) and the engine's tiles. Always lands in 2D. A book with no
-     * scene file shows tiles either way. */
-    if (key == 92) {
-        /* centroid: backslash swaps the desk atlas between the RPG Maker sheet (cells-rmmv.rgba) and the generated sheet (cells-gen.rgba). The camera is not written. Other books keep the handlers below. */
-        {
-            char wp[PATH_BUF], wb[2048] = "", mid[64] = "", did[64] = "";
-            snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
-            FILE *wf = fopen(wp, "r");
-            if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
-            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) {
-                if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
-                else if (!strncmp(l, "desk_id=", 8)) snprintf(did, sizeof(did), "%s", l + 8);
-            }
-            if (!strcmp(mid, "centroid") && did[0] && read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root)) == 0) {
-                /* '\' in 2D is the same switch the other books use: the RPG Maker tile picture, or the flat colour grid. The 3D atlas swap stays on this key while the view is 3D. */
-                char cur[16] = ""; read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
-                write_kv(state_path, "view_2d_style", strcmp(cur, "color") == 0 ? "tiles" : "color");
-                bump_screen_changed(project_root);
-                return 0;
-            }
-            if (!strcmp(mid, "centroid") && did[0]) {
-                char dir[PATH_BUF], skinp[PATH_BUF], cur[16] = "rmmv", next[16], src[PATH_BUF], dst[PATH_BUF], mark[PATH_BUF];
-                snprintf(dir, sizeof(dir), "%s/%s", bp_dir(focused_project_root, "centroid"), did);
-                snprintf(skinp, sizeof(skinp), "%s/skin.txt", dir);
-                FILE *sf = fopen(skinp, "r");
-                if (sf) { if (!fgets(cur, sizeof cur, sf)) cur[0] = 0; fclose(sf); cur[strcspn(cur, "\r\n")] = 0; }
-                snprintf(next, sizeof(next), "%s", strcmp(cur, "gen") == 0 ? "rmmv" : "gen");
-                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
-                snprintf(dst, sizeof(dst), "%s/cells.rgba", dir);
-                if (strcmp(next, "gen") == 0 && access(src, R_OK) != 0) snprintf(next, sizeof(next), "rmmv");
-                snprintf(src, sizeof(src), "%s/cells-%s.rgba", dir, next);
-                FILE *in = fopen(src, "rb"); FILE *out = in ? fopen(dst, "wb") : NULL;
-                if (in && out) { char buf[8192]; size_t n; while ((n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out); }
-                if (in) fclose(in); if (out) fclose(out);
-                snprintf(mark, sizeof(mark), "%s/cells.marker", dir);
-                FILE *mf = fopen(mark, "ab"); if (mf) { fputc('x', mf); fclose(mf); }
-                sf = fopen(skinp, "w"); if (sf) { fprintf(sf, "%s\n", next); fclose(sf); }
-                bump_screen_changed(project_root);
-                return 0;
-            }
-        }
-        /* gta-hq: backslash cycles brixel -> rmmv -> cdda and stays on the painted scene. Other books keep the scene/tiles flip. The daemon reads "92" from its interact relay. */
-        if (strstr(focused_project_root, "/gta-hq/")) {
-            char relay[PATH_BUF];
-            snprintf(relay, sizeof(relay), "%s/../state/interact_relay.txt", focused_project_root);
-            FILE *rf = fopen(relay, "a");
-            if (rf) { fputs("92\n", rf); fclose(rf); }
-            write_kv_int(state_path, "render_mode", 0);
-            write_kv(state_path, "view_2d_style", "scene");
-            bump_screen_changed(project_root);
+    if (key == key_picture_style) {
+        int emo = read_kv_int(state_path, "view_emoji", 0);
+        if (emo) { write_kv_int(state_path, "view_emoji", 0); bump_screen_changed(project_root); return 0; }
+        int rm = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
+        char sty[16] = "", was[16] = "";
+        read_kv_str(state_path, "view_2d_style", sty, sizeof sty);
+        read_kv_str(state_path, "alt_now_style", was, sizeof was);
+        int alts = picture_alts(focused_project_root), stop = read_kv_int(state_path, "alt_stop", 0);
+        if (stop > 0 && (rm != read_kv_int(state_path, "alt_now_mode", -1) || strcmp(sty, was))) stop = 0;   /* the view was changed by another key since: start the round from here */
+        if (stop == 0) { write_kv_int(state_path, "alt_back_mode", rm); write_kv(state_path, "alt_back_style", sty); }
+        if (stop < alts) {
+            picture_other(state_path, focused_project_root);
+            sty[0] = 0;
+            read_kv_str(state_path, "view_2d_style", sty, sizeof sty);
+            write_kv_int(state_path, "alt_now_mode", read_kv_int(state_path, "render_mode", rm)); write_kv(state_path, "alt_now_style", sty);
+            write_kv_int(state_path, "alt_stop", stop + 1);
             return 0;
         }
-        char cur[16] = "";
-        read_kv_str(state_path, "view_2d_style", cur, sizeof(cur));
-        if (!cur[0]) {          /* unset = the book's own default (maps/<map_id>/view.pdl "VIEW | default_style"; scene when the book names none and ships a scene), so the first press always goes to the OTHER style */
-            snprintf(cur, sizeof(cur), "scene");
-            char wp[PATH_BUF], wb[2048] = "", mid[64] = ""; snprintf(wp, sizeof(wp), "%s/pieces/world_01/state.txt", focused_project_root);
-            FILE *wf = fopen(wp, "r"); if (wf) { size_t wn = fread(wb, 1, sizeof(wb) - 1, wf); wb[wn] = 0; fclose(wf); }
-            for (char *l = strtok(wb, "\n"); l; l = strtok(NULL, "\n")) if (!strncmp(l, "map_id=", 7)) snprintf(mid, sizeof(mid), "%s", l + 7);
-            if (mid[0]) {
-                char vp[PATH_BUF]; snprintf(vp, sizeof(vp), "%s/view.pdl", bp_dir(focused_project_root, mid));
-                FILE *vf = fopen(vp, "r"); char vl[256];
-                while (vf && fgets(vl, sizeof(vl), vf)) { char *d = strstr(vl, "default_style"); if (!d || !strchr(vl, '|')) continue; d = strchr(d, '|'); if (!d) continue; d++; while (*d == ' ') d++; d[strcspn(d, " \r\n")] = 0; if (d[0]) snprintf(cur, sizeof(cur), "%s", d); }
-                if (vf) fclose(vf);
-            }
+        if (stop > 0) {   /* one more step of the other-picture key brings the book's own picture back, then the view from before */
+            char back[16] = "";
+            picture_other(state_path, focused_project_root);
+            read_kv_str(state_path, "alt_back_style", back, sizeof back);
+            write_kv_int(state_path, "render_mode", read_kv_int(state_path, "alt_back_mode", rm));
+            write_kv(state_path, "view_2d_style", back);
+            write_kv_int(state_path, "alt_stop", 0);
         }
-        write_kv_int(state_path, "render_mode", 0);
-        write_kv(state_path, "view_2d_style", strcmp(cur, "scene") == 0 ? "tiles" : "scene");
+        write_kv_int(state_path, "view_emoji", 1);
         bump_screen_changed(project_root);
         return 0;
     }
+
 
     /* ''' (39, apostrophe) - house PNG dump. 2026-12-01: moved off 'p', which is the 2D/3D toggle since D152 (both ran on one press).
      * Same path as khtpm dump_frame_png(): /tmp/entity-menu-frame.png. The board has no X window id of its
@@ -1279,15 +1332,27 @@ static int handle_one_key(int key) {
         return 0;
     }
 
-    /* '`' (backtick, 96) - ALWAYS jump to the Chinese / ASCII terminal
-     * view (PCHQ-2D-TILE-VIEW P2c), from any mode. Not a toggle and
-     * not gated: pressing it drops into 2D (render_mode=0) and sets
-     * view_2d_style=ascii unconditionally. To leave it: '0' (-> 3D) or
-     * '1'-'4' (-> 3D POV). Direct instruction 2026-09-09 ("` should
-     * always go to chinese ... currently they are blocking"). */
+    /* '`' (backtick, 96) - the Chinese / ASCII view ON and OFF (owner 2026-12-30: it was a one-way jump). On: 2D, view_2d_style=ascii, from any mode. Off: exactly the view from before (mode, style, emoji). */
     if (key == key_cjk_view) {
-        write_kv_int(state_path, "render_mode", 0);
-        write_kv(state_path, "view_2d_style", "ascii");
+        int rm = read_kv_int(state_path, "render_mode", default_render_mode(focused_project_root));
+        char sty[16] = "";
+        read_kv_str(state_path, "view_2d_style", sty, sizeof sty);
+        if (rm == 0 && !strcmp(sty, "ascii") && !read_kv_int(state_path, "view_emoji", 0)) {
+            int brm = read_kv_int(state_path, "cjk_back_mode", -1);
+            char back[16] = "";
+            read_kv_str(state_path, "cjk_back_style", back, sizeof back);
+            write_kv_int(state_path, "render_mode", brm < 0 ? 0 : brm);
+            write_kv(state_path, "view_2d_style", brm < 0 ? "tiles" : back);
+            write_kv_int(state_path, "view_emoji", read_kv_int(state_path, "cjk_back_emoji", 0));
+            write_kv_int(state_path, "cjk_back_mode", -1);
+        } else {
+            write_kv_int(state_path, "cjk_back_mode", rm);
+            write_kv(state_path, "cjk_back_style", sty);
+            write_kv_int(state_path, "cjk_back_emoji", read_kv_int(state_path, "view_emoji", 0));
+            write_kv_int(state_path, "view_emoji", 0);
+            write_kv_int(state_path, "render_mode", 0);
+            write_kv(state_path, "view_2d_style", "ascii");
+        }
         bump_screen_changed(project_root);
         return 0;
     }
