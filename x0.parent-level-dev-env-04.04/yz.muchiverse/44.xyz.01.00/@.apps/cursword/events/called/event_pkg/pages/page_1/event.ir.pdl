@@ -1,6 +1,5 @@
 SECTION      | KEY                | VALUE
 ----------------------------------------
 META         | piece_id           | called
-META         | generated          | verbgen
 STATE        | source               | events-hq
-NODE         | id=1 type=cursword_op | verb=called|arg=
+NODE         | id=1 type=cursword_op | from=idle|heard=named|to=called|action=-

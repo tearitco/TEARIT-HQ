@@ -1,4 +1,4 @@
 SECTION      | KEY                | VALUE
 ----------------------------------------
 META         | piece_id           | called
-COND | trigger | ui
+COND | trigger | idle

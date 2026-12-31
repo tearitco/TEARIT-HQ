@@ -47,6 +47,19 @@ RUN | rm | -f | $T/played.wav
 RUN | $T/voice_say.+x | --tts | /bin/false | --player | $T/player.sh | --data | $T/data | --text | hello
 EXPECT_EXIT | 1 | NEGATIVE-a-failing-voice-is-exit-1
 EXPECT_NOFILE | played.wav | NEGATIVE-nothing-is-played-when-the-voice-failed
+# --airy (Cursword, 2026-12-30): opt-in. The same 0.2 s tone, with the longer tail for the echo (0.6 lead + 0.2 + 1.0 = 1.8 s); without the flag the length stays 1.2 s (checked above).
+RUN | sh | -c | SAIDFILE=$T/said.txt PLAYEDFILE=$T/airy.wav $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --airy 1 --text "Here."
+EXPECT_EXIT | 0 | airy-1-is-spoken
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/airy.wav \p awk '{print ($1>=1.7 && $1<=2.5)}'
+EXPECT_OUT_IS | 1 | airy-1-has-the-echo-tail
+RUN | sh | -c | SAIDFILE=$T/said.txt PLAYEDFILE=$T/airy.wav $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --airy 2 --text "Here."
+EXPECT_EXIT | 0 | airy-2-is-spoken
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/airy.wav \p awk '{print ($1>=1.7 && $1<=2.5)}'
+EXPECT_OUT_IS | 1 | airy-2-has-the-echo-tail
+RUN | sh | -c | SAIDFILE=$T/said.txt PLAYEDFILE=$T/airy.wav $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data --airy 3 --text "Here."
+EXPECT_EXIT | 0 | airy-3-is-spoken
+RUN | sh | -c | ffprobe -v error -show_entries format=duration -of csv=p=0 $T/airy.wav \p awk '{print ($1>=1.7 && $1<=2.5)}'
+EXPECT_OUT_IS | 1 | airy-3-has-the-echo-tail
 SPAWN | holder | flock | -x | $T/data/speaking.lock | sleep | 30
 SLEEP | 500
 RUN | sh | -c | $T/voice_say.+x --tts $T/tts.sh --player $T/player.sh --data $T/data < $T/md.txt

@@ -268,6 +268,7 @@ static const char *lookup_value(char keys[MAX_FIELDS][32], char vals[MAX_FIELDS]
  * value boundaries even when values contain spaces. */
 static void convert_params_to_new_format(const char *old_params, const char *cmd_type, char *out, size_t outsz) {
     CommandDef *def = find_command_def(cmd_type);
+    if (strchr(old_params, '|')) { snprintf(out, outsz, "%s", old_params); return; }   /* already key=value|key=value: converting it again repeated the later fields inside the earlier ones (3 and 4 field commands) */
     if (!def) {
         snprintf(out, outsz, "%s", old_params);
         return;

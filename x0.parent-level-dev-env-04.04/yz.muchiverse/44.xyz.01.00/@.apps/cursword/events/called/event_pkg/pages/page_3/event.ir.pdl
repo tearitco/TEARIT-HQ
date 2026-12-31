@@ -1,0 +1,5 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | called
+STATE        | source               | events-hq
+NODE         | id=1 type=cursword_op | from=thinking|heard=anything|to=speaking|action=answer

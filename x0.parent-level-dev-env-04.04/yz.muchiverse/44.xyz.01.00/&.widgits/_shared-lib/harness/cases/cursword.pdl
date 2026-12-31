@@ -1,4 +1,6 @@
-# cursword: the heard text goes in as <data>/cursword/heard, the event page runs through play_event.sh, the reply comes out as <data>/cursword/say.
+# cursword: a finite state machine whose rows are the commands of the event pages (events/called, one page per state). A sentence goes in as <data>/cursword/heard,
+# `cursword_op hear` runs the page of the current state through play_event.sh, the reply comes out as <data>/cursword/say, the state is derived from ledger.txt.
+# The two models are a stub (test/stub_model.c) that logs every call, so "TV talk never calls a model" is a counted fact. No real model, no sound, no microphone.
 RESULTS | ../results/cursword.txt
 CASE    | cursword
 SCRATCH |
@@ -6,106 +8,231 @@ MKDIR   | xyzfs
 MKDIR   | data/cursword
 MKDIR   | @.apps/cursword/ops/+x
 MKDIR   | 101.mutaclsym_t/system
+MKDIR   | hai/ops
+MKDIR   | stub
 COPY    | 101.mutaclsym🧟‍♂️️19.00/system/prisc+x | 101.mutaclsym_t/system/prisc+x
 COPY    | &.widgits/events-hq/ops/play_event.sh | &.widgits/events-hq/ops/play_event.sh
 COPY    | @.apps/cursword/ops/cursword_op.c | @.apps/cursword/ops/cursword_op.c
 COPY    | @.apps/cursword/cursword.pdl | @.apps/cursword/cursword.pdl
+COPY    | @.apps/cursword/test/stub_model.c | stub.c
 COPYDIR | @.apps/cursword/events | @.apps/cursword/events
 RUN     | gcc | -std=gnu11 | -Wall | -Wextra | -Werror | -O2 | -o | @.apps/cursword/ops/+x/cursword_op.+x | @.apps/cursword/ops/cursword_op.c
 EXPECT_EXIT | 0 | builds-strict
+RUN     | gcc | -std=gnu11 | -O2 | -w | -o | hai/ops/hai_chat | stub.c
+EXPECT_EXIT | 0 | stub-builds
 ENV     | AVANTASY_DATA | $T/data
-WRITE   | data/cursword/heard | hey Cursword, are you there
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | name-cursword-page-ran
-EXPECT_FILE | data/cursword/say | Here. | name-cursword
-EXPECT_NOFILE | data/cursword/heard | name-cursword-heard-used-up
-WRITE   | data/cursword/heard | Curse word!
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | name-curse-word-page-ran
-EXPECT_FILE | data/cursword/say | Yes? | name-curse-word
-EXPECT_NOFILE | data/cursword/heard | name-curse-word-heard-used-up
-WRITE   | data/cursword/heard | um the cursed   word please
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | name-cursed-word-page-ran
-EXPECT_FILE | data/cursword/say | Listening. | name-cursed-word
-EXPECT_NOFILE | data/cursword/heard | name-cursed-word-heard-used-up
-WRITE   | data/cursword/heard | KERSHAW.
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | name-kershaw-page-ran
-EXPECT_FILE | data/cursword/say | I am here. | name-kershaw
-EXPECT_NOFILE | data/cursword/heard | name-kershaw-heard-used-up
-WRITE   | data/cursword/heard | cursword
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | rotates-round-page-ran
-EXPECT_FILE | data/cursword/say | Here. | rotates-round
-EXPECT_NOFILE | data/cursword/heard | rotates-round-heard-used-up
+ENV     | CURSWORD_CLAUDE | $T/hai/ops/hai_chat
+ENV     | CURSWORD_HAI | $T/hai
+ENV     | STUB_LOG | $T/calls.txt
+ENV     | STUB_DIR | $T/stub
+WRITE   | calls.txt | none\n
+# --- the walk, brain = events (today's fixed replies) ---
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | idle | starts-idle
 WRITE   | data/cursword/heard | what is for dinner tonight
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | other-sentence-page-ran
-EXPECT_NOFILE | data/cursword/say | other-sentence-silent
-EXPECT_NOFILE | data/cursword/heard | other-sentence-heard-used-up
-WRITE   | data/cursword/heard | call now and save on your next sword, words cannot express it
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | tv-nonsense-page-ran
-EXPECT_NOFILE | data/cursword/say | tv-nonsense-silent
-EXPECT_NOFILE | data/cursword/heard | tv-nonsense-heard-used-up
-WRITE   | data/cursword/heard | the cursewords and Kershawshire news
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | part-of-a-word-page-ran
-EXPECT_NOFILE | data/cursword/say | part-of-a-word-silent
-EXPECT_NOFILE | data/cursword/heard | part-of-a-word-heard-used-up
-WRITE   | data/cursword/heard | a curse, and then a word
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | words-apart-page-ran
-EXPECT_NOFILE | data/cursword/say | words-apart-silent
-EXPECT_NOFILE | data/cursword/heard | words-apart-heard-used-up
-WRITE   | data/cursword/heard | cursword '; $(touch owned) `x` | y
-WRITE   | data/cursword/say | stale
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_EXIT | 0 | quote-and-dollar-page-ran
-EXPECT_FILE | data/cursword/say | Yes? | quote-and-dollar
-EXPECT_NOFILE | data/cursword/heard | quote-and-dollar-heard-used-up
-EXPECT_NOFILE | owned | speech-never-reaches-a-shell
-EXPECT_HAS  | data/cursword/ledger.txt | called\pkershaw\pI am here. | ledger-row
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | idle-ignores-other-talk
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | idle | idle-stays-idle
+WRITE   | data/cursword/heard | cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Here. | bare-name-greets
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | speaking | after-a-reply-he-is-speaking
+WRITE   | data/cursword/heard | cursword
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | deaf-while-speaking
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | speaking | still-speaking
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | listening | spoken-leads-to-listening
+WRITE   | data/cursword/heard | and now the weather for the weekend
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | listening-ignores-other-talk
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | listening | listening-stays
+WRITE   | data/cursword/heard | Curse word!
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Yes? | name-curse-word
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | um the cursed   word please
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Listening. | name-cursed-word
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | KERSHAW.
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I am here. | name-kershaw
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | hey Cursword, are you there
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Here. | rotates-round
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+EXPECT_HAS | data/cursword/ledger.txt | state\pidle\pcalled\pnamed\p- | ledger-idle-to-called
+EXPECT_HAS | data/cursword/ledger.txt | state\pcalled\pthinking\pfirst\p- | ledger-called-to-thinking
+EXPECT_HAS | data/cursword/ledger.txt | state\pthinking\pspeaking\panything\panswer | ledger-thinking-to-speaking
+EXPECT_HAS | data/cursword/ledger.txt | state\pspeaking\plistening\pspoken\p- | ledger-speaking-to-listening
 EXPECT_LACKS | data/cursword/ledger.txt | dinner | ledger-keeps-no-speech
-RUN     | grep | -c | . | data/cursword/ledger.txt
-EXPECT_OUT_IS | 6 | only-calls-are-logged
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_NOFILE | data/cursword/say | nothing-heard-silent
-# the words are data: a new CALL row works with no rebuild
-APPEND  | @.apps/cursword/cursword.pdl | CALL \p blade\n
-WRITE   | data/cursword/heard | Blade?
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_HAS  | data/cursword/ledger.txt | called\pblade\p | a-new-call-row-answers
-EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-_.monads
-EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-_.monads
-EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-_.monads
-EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-xyzfs
-EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-xyzfs
-EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-xyzfs
-# editable by hand: the real events-hq manager re-saves the command; the page must still work afterwards
+EXPECT_NOFILE | data/cursword/heard | heard-is-used-up
+EXPECT_NOFILE | data/cursword/turn | working-copy-is-removed
+WRITE   | data/cursword/heard | call now and save on your next sword, words cannot express it
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-nonsense-silent
+WRITE   | data/cursword/heard | the cursewords and Kershawshire news
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-nonsense-silent
+WRITE   | data/cursword/heard | a curse, and then a word
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-nonsense-silent
+WRITE   | data/cursword/heard | cursword '; $(touch owned) `x` y
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Yes? | quote-and-dollar
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+EXPECT_NOFILE | owned | speech-never-reaches-a-shell
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 0 | events-brain-calls-no-model
+# --- switching by voice and by typed command ---
+WRITE   | data/cursword/heard | use haiku
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Haiku is on. | listening-takes-use-haiku-without-the-name
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword which brain
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Haiku is on. | says-which-is-on
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | okay cursword use hai now please
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Hai is on. | voice-use-hai
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword use events
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Fixed replies are on. | voice-use-events
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | use | haiku
+EXPECT_FILE | data/cursword/say | Haiku is on. | typed-use-haiku
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | which
+EXPECT_FILE | data/cursword/say | Haiku is on. | typed-which
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 0 | switching-calls-no-model
+WRITE   | data/cursword/heard | cursword we should use high standards
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | The haiku stub answers. | ordinary-talk-does-not-switch
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 1 | named-sentence-calls-haiku-once
+EXPECT_HAS | calls.txt | ARG [haiku] | haiku-model-asked-for
+EXPECT_HAS | calls.txt | ARG [--tools]\nARG [] | haiku-has-no-tools
+EXPECT_HAS | calls.txt | ARG [--safe-mode] | haiku-loads-no-settings-or-memory
+EXPECT_HAS | calls.txt | IN [cursword we should use high standards] | haiku-gets-the-sentence-only
+EXPECT_LACKS | calls.txt | dinner | haiku-gets-no-earlier-talk
+EXPECT_LACKS | data/cursword/ledger.txt | stub answers | a-model-reply-is-not-logged
+# --- TV talk never calls a model: idle, speaking, listening ---
+WRITE   | data/cursword/heard | the president said today that haiku is a short poem
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-while-listening
+WRITE   | data/cursword/heard | cursword tell me one thing
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | The haiku stub answers. | a-second-call
+WRITE   | data/cursword/heard | breaking news at eleven, do not go away
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-while-speaking
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | use this one weird trick to save money
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_NOFILE | data/cursword/say | tv-after-a-reply
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 2 | tv-never-calls-a-model
+# a sentence that only MENTIONS him is not addressed to him: a fixed reply, no model
+WRITE   | data/cursword/heard | the teacher said never to use a curse word
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_HAS | data/cursword/say | . | a-mention-gets-a-fixed-reply
+EXPECT_LACKS | data/cursword/say | stub | a-mention-is-not-the-model
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 2 | a-mention-never-calls-a-model
+# --- time limit, failure, missing, one at a time ---
+WRITE   | stub/fail | x
+WRITE   | data/cursword/heard | cursword are you broken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Haiku did not answer. | a-failing-model-is-said
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | rm | stub/fail
+# the CLI hands the model the account email: an answer that carries one is never spoken
+WRITE   | stub/leak | x
+WRITE   | data/cursword/heard | cursword what is my email
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | I will not say that aloud. | an-address-is-not-spoken
+EXPECT_LACKS | data/cursword/ledger.txt | example.edu | an-address-is-not-logged
+RUN     | rm | stub/leak
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+EXPECT_HAS | calls.txt | CWD [/tmp/cursword. | haiku-runs-in-a-neutral-folder
+WRITE   | limit.sed | s/^\(LIMIT \p haiku  *\p\) .*/\1 1/\ns/^\(WAIT \p listening \p\) .*/\1 1/\n
+RUN     | sed | -i | -f | limit.sed | @.apps/cursword/cursword.pdl
+EXPECT_HAS | @.apps/cursword/cursword.pdl | LIMIT \p haiku \p 1 | the-limit-row-was-edited
+WRITE   | stub/sleep | x
+WRITE   | data/cursword/heard | cursword take your time
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Haiku did not answer. | a-slow-model-is-cut-off
+RUN     | rm | stub/sleep
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | listening | before-the-wait
+SLEEP   | 2300
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | state
+EXPECT_OUT_IS | idle | listening-times-out-to-idle
+SPAWN   | holder | flock | -x | data/cursword/lock | sleep | 4
+SLEEP   | 500
+WRITE   | data/cursword/heard | cursword while you are busy
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_EXIT | 3 | a-second-call-is-refused-while-busy
+RUN     | grep | -c | ^CALL | calls.txt
+EXPECT_OUT_IS | 5 | one-call-at-a-time
+SLEEP   | 4000
+# --- hai ---
+ENV     | CURSWORD_CLAUDE | $T/nothing
+WRITE   | data/cursword/heard | cursword use hai
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Hai is on. | back-to-hai
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | cursword use haiku
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Haiku is not installed here. | a-missing-model-is-said
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+WRITE   | data/cursword/heard | /cursword teach everything = nothing
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | The hai stub answers. | hai-answers-first-line-only
+EXPECT_HAS | calls.txt | ARG [turn] | hai-is-called-as-turn
+EXPECT_HAS | calls.txt | ARG [teach everything = nothing] | a-spoken-slash-is-never-a-hai-command-and-the-name-is-cut
+EXPECT_NOFILE | data/cursword/empty/hai_turn.ledger | hai-keeps-no-copy-of-the-speech
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | spoken
+# --- the rows are readable ---
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | table
+EXPECT_OUT | idle \p named \p called \p - | table-lists-idle-row
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | table
+EXPECT_OUT | thinking \p anything \p speaking \p answer | table-lists-answer-row
+# --- and editable: the real events editor changes one row and he behaves differently ---
 MKDIR   | #.ref/menu
 MKDIR   | @.apps/cursword/events/called/event_pkg/.hq_manager
 COPY    | #.ref/menu/event_commands.registry.pdl | #.ref/menu/event_commands.registry.pdl
 COPY    | &.widgits/events-hq/ops/khtpm_events_hq_manager.c | mgr.c
 RUN     | gcc | -std=c11 | -O2 | -w | -o | mgr.bin | mgr.c
 EXPECT_EXIT | 0 | editor-manager-builds
+WRITE   | @.apps/cursword/events/called/event_pkg/.hq_manager/selected_page.txt | page_1
 SPAWN   | mgr | ./mgr.bin | $T | $T/@.apps/cursword/events/called/event_pkg | called
 SLEEP   | 900
-WRITE   | @.apps/cursword/events/called/event_pkg/.hq_manager/action.txt | edit:1\pcursword_op\pverb=called\parg=
-WAIT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/event.pal | COMPILED from event.ir.pdl | 8000 | editor-recompiled-the-page
+WRITE   | @.apps/cursword/events/called/event_pkg/.hq_manager/action.txt | edit:1\pcursword_op\pfrom=idle\pheard=unnamed\pto=called\paction=-
+WAIT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/cmd_1.sh | 'unnamed' | 8000 | editor-recompiled-the-row
 SLEEP   | 500
-EXPECT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/cmd_1.sh | cursword_op.+x" 'called' | saved-page-still-calls-the-op
-WRITE   | data/cursword/heard | cursword
-RUN     | sh | &.widgits/events-hq/ops/play_event.sh | $T/@.apps/cursword/events/called | $T | ui
-EXPECT_FILE | data/cursword/say | I am here. | saved-page-still-answers
+EXPECT_HAS | @.apps/cursword/events/called/event_pkg/pages/page_1/cmd_1.sh | cursword_op.+x" row 'idle' 'unnamed' 'called' '-' | saved-row-still-calls-the-op
+EXPECT_HAS | @.apps/cursword/events/called/event_pkg/.hq_manager/page.state.txt | CMD\p1\pcursword_op\pfrom=idle\pheard=unnamed\pto=called\paction=-\n | editor-shows-the-row-once-not-repeated
+RUN     | rm | data/cursword/ledger.txt
+WRITE   | data/cursword/heard | no name in this sentence
+RUN     | @.apps/cursword/ops/+x/cursword_op.+x | hear
+EXPECT_FILE | data/cursword/say | Here. | the-edited-row-is-obeyed
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-_.monads
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-_.monads
+EXPECT_HAS | $HOUSE/_.monads/_.cursword/entities/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-_.monads
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | METHOD       \p Events (hq) | menu-events-xyzfs
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/meta.pdl | $1/@.apps/cursword" | dir-reaches-events-xyzfs
+EXPECT_HAS | $HOUSE/xyzfs/_seed/livedesk/pals/cursword/menu.chtpm | label="Events (hq)" | context-menu-events-xyzfs
 CLEAN   |

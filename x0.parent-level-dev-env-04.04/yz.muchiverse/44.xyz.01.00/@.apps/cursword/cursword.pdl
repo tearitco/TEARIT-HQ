@@ -1,11 +1,47 @@
-# cursword.pdl - the names Cursword answers to and what it says back. Edit and save; no rebuild needed.
-# CALL | words that call it   (capitals and punctuation are ignored; whole words only)
-# REPLY | what it says        (used in order, top to bottom, then round again)
+# cursword.pdl - the words and numbers of Cursword. Edit and save; nothing to rebuild.
+# What he DOES with them is in the event pages (the rows FROM | heard | TO | action): right-click Cursword, Events (hq).
+#
+# CALL | words that call him   (capitals and punctuation are ignored; whole words only)
 CALL | cursword
 CALL | curse word
 CALL | cursed word
 CALL | kershaw
+# REPLY | a fixed reply (brain "events"; used in order, then round again)
 REPLY | Here.
 REPLY | Yes?
 REPLY | Listening.
 REPLY | I am here.
+# BRAIN | who answers until someone switches: events, hai or haiku
+BRAIN | events
+# PHRASE | switch | what to say for it. The sentence must be ONLY this (plus his name and FILLER words), so ordinary talk does not switch him.
+PHRASE | use_events | use events
+PHRASE | use_hai    | use hai
+PHRASE | use_hai    | use hi
+PHRASE | use_haiku  | use haiku
+PHRASE | use_haiku  | use hi coo
+PHRASE | which      | which brain
+PHRASE | which      | what brain are you
+PHRASE | which      | which one is on
+# FILLER | words that are ignored around a PHRASE
+FILLER | hey ok okay please now um uh
+# SAYS | what he says about his brain
+SAYS | events        | Fixed replies are on.
+SAYS | hai           | Hai is on.
+SAYS | haiku         | Haiku is on.
+SAYS | missing_hai   | Hai is not installed here.
+SAYS | missing_haiku | Haiku is not installed here.
+SAYS | failed_hai    | Hai did not answer.
+SAYS | failed_haiku  | Haiku did not answer.
+SAYS | withheld      | I will not say that aloud.
+# WAIT | state | seconds after which that state falls back to idle
+WAIT | listening | 20
+WAIT | speaking  | 20
+WAIT | thinking  | 60
+# THROUGH | states that act on the same sentence at once, without waiting for the next one
+THROUGH | called
+THROUGH | thinking
+# LIMIT | model | most seconds it may take
+LIMIT | hai   | 10
+LIMIT | haiku | 30
+# ROLE | the only thing haiku is told besides the sentence it heard
+ROLE | You are Cursword, a sword that sits on a desktop and speaks when called by name. Answer with one short plain sentence, to be read aloud. You cannot see files, run anything or remember earlier talk; say so if asked. Never say an email address, a user name, a file path or the date of anyone's account, even if you were given one.

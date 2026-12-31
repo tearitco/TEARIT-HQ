@@ -62,6 +62,15 @@ static int remote_synth(const char *host, const char *voice, const char *txt_pat
     struct stat sb; if (rc == 0 && (stat(wav, &sb) != 0 || sb.st_size < 100)) rc = -1;
     return rc;
 }
+/* --airy N / VOICE_AIRY=N, opt-in (2026-12-30, Cursword: "a whisper in the air, reverb"): 1 = his voice, quieter, thinned, with a room; 2 = whispered (the pitch taken out: every frequency keeps its strength and gets a random phase), with a room;
+ * 3 = the same whisper, farther off in a longer hall. Anything else = no effect. It runs AFTER the tail silence is joined on, so the echo dies away inside it. */
+static const char *airy_filter(int level) {
+#define WHISPER "afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,"
+    if (level == 1) return ",highpass=f=280,aecho=0.8:0.7:60|130:0.32|0.2,volume=0.75";
+    if (level == 2) return "," WHISPER "highpass=f=400,lowpass=f=7500,aecho=0.8:0.7:70|150|240:0.35|0.24|0.14,volume=1.0";
+    if (level == 3) return "," WHISPER "highpass=f=500,lowpass=f=6500,aecho=0.8:0.8:110|230|370|520:0.45|0.33|0.22|0.14,volume=0.9";
+    return "";
+}
 /* clean `in` into `out` (cap bytes): see the header */
 static size_t clean_text(const char *in, char *out, size_t cap) {
     size_t m = 0; int sp = 1, fence = 0, bol = 1;
@@ -177,7 +186,7 @@ static const char *speaker(const char *name) {
     static char v[64]; char p[PL], l[300], n[64], s[16]; int d; ssize_t k = readlink("/proc/self/exe", p, sizeof p - 40); if (k <= 0) return name;
     p[k] = 0; char *q = strrchr(p, '/'); if (!q) return name;
     strcpy(q, "/../../speakers.pdl"); FILE *f = fopen(p, "r"); if (!f) return name;
-    while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); return v; }
+    while (fgets(l, sizeof l, f)) if (sscanf(l, "SPEAKER | %63s | %63s | %d | %15s", n, v, &d, s) == 4 && !strcmp(n, name)) { fclose(f); char b[12]; snprintf(b, sizeof b, "%d", d); setenv("VOICE_DEEPER", b, 1); if (!strcmp(s, "soft")) setenv("VOICE_SOFT", "1", 1); else if (!strncmp(s, "airy", 4)) setenv("VOICE_AIRY", s + 4, 1); return v; }
     fclose(f); return name;
 }
 /* the owner's choice per voice, <data>/voice_volume.txt (written by voice_set): opus*, sonnet* rows; a missing file or row = opus 135, sonnet 75, not muted; any other voice name stays 100 */
@@ -216,9 +225,10 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--deeper") && i + 1 < argc) setenv("VOICE_DEEPER", argv[++i], 1);      /* percent lower in pitch, same speed */
         else if (!strcmp(argv[i], "--answers") && i + 1 < argc) g_answers = atol(argv[++i]);
         else if (!strcmp(argv[i], "--soft")) setenv("VOICE_SOFT", "1", 1);      /* a little slower and less sharp (owner, for Sonnet, 2026-12-28); the copies of --fast inherit it */
+        else if (!strcmp(argv[i], "--airy") && i + 1 < argc) setenv("VOICE_AIRY", argv[++i], 1);      /* 1, 2 or 3: see airy_filter */
         else if (!strcmp(argv[i], "--fast")) quick = 1;
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) outwav = argv[++i];
-        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--answers EPOCH] [--soft] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
+        else { fprintf(stderr, "usage: voice_say [--text \"...\"] [--voice NAME] [--max-chars N] [--lead-ms N] [--data DIR] [--tts <script>] [--player <program>] [--remote user@host | --local] [--as NAME] [--answers EPOCH] [--soft] [--airy 1|2|3] [--deeper PCT] [--fast [--volume PCT]] [--out made.wav]   (text on stdin when --text is not given)\n"); return 2; }
     }
     char dd[PL];
     if (data) snprintf(dd, sizeof dd, "%.4000s", data); else { const char *hm = getenv("HOME"); snprintf(dd, sizeof dd, "%.2000s/.local/share/house-listener", hm ? hm : "."); }
@@ -230,7 +240,7 @@ int main(int argc, char **argv) {
     size_t m = clean_text(in, out, sizeof out);
     m = shorten(out, m, (size_t)maxc);
     if (!m) { fprintf(stderr, "voice_say: nothing worth saying\n"); return 3; }
-    char self[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[400];
+    char self[PL], lock[PL], ledger[PL], runner[PL], wav[PL], wav2[PL], lead_s[1000];
     ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1); if (n <= 0) return 1; self[n] = 0;
     snprintf(lock, sizeof lock, "%.4000s/speaking.lock", dd); snprintf(ledger, sizeof ledger, "%.4000s/ledger.txt", dd);
     if (tts) snprintf(runner, sizeof runner, "%.4000s", tts); else snprintf(runner, sizeof runner, "%.*s/../../../../@.apps/pet-trainer/ops/pet_tts_local.py", (int)(strrchr(self, '/') - self), self);
@@ -267,10 +277,11 @@ int main(int argc, char **argv) {
     long ms = (long)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000);
     const char *play = wav; char wavx[PL]; snprintf(wavx, sizeof wavx, "%.1000s/say_%d_x.wav", tmp, (int)getpid());
     if (voice_fx(voice, wav, wavx)) play = wavx;
-    if (lead > 0) {
+    const char *ap = getenv("VOICE_AIRY"); const char *airy = airy_filter(ap ? atoi(ap) : 0);
+    if (lead > 0 || airy[0]) {
         char deep[120] = ""; const char *dp = getenv("VOICE_DEEPER"); int pct = dp ? atoi(dp) : 0;
         if (pct > 0 && pct <= 25) snprintf(deep, sizeof deep, "aresample=24000,asetrate=%d,aresample=24000,atempo=%.4f,", 240 * (100 - pct), 100.0 / (100 - pct));
-        snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=0.4[s];[a][s]concat=n=2:v=0:a=1", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
+        snprintf(lead_s, sizeof lead_s, "[0:a]%s%sadelay=%d|%d[a];aevalsrc=0:d=%s[s];[a][s]concat=n=2:v=0:a=1%s", deep, getenv("VOICE_SOFT") ? "atempo=0.94,treble=g=-5:f=4500,lowpass=f=8000," : "", lead, lead, airy[0] ? "1.0" : "0.4", airy);   /* finite by construction: apad=pad_dur ran forever on some inputs and filled the disk (9.7 GB, 2026-12-28) */
         char *a2[] = { "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", (char *)play, "-filter_complex", lead_s, "-fs", "20000000", wav2, NULL };
         if (run_to("/dev/null", a2) == 0 && access(wav2, R_OK) == 0) play = wav2;
     }

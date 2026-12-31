@@ -1,0 +1,11 @@
+SECTION      | KEY                | VALUE
+----------------------------------------
+META         | piece_id           | called
+STATE        | source               | events-hq
+NODE         | id=1 type=cursword_op | from=called|heard=use_events|to=speaking|action=brain_events
+NODE         | id=2 type=cursword_op | from=called|heard=use_hai|to=speaking|action=brain_hai
+NODE         | id=3 type=cursword_op | from=called|heard=use_haiku|to=speaking|action=brain_haiku
+NODE         | id=4 type=cursword_op | from=called|heard=which|to=speaking|action=which
+NODE         | id=5 type=cursword_op | from=called|heard=bare|to=speaking|action=greet
+NODE         | id=6 type=cursword_op | from=called|heard=first|to=thinking|action=-
+NODE         | id=7 type=cursword_op | from=called|heard=anything|to=speaking|action=greet

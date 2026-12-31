@@ -1,28 +1,60 @@
-# Cursword: answering to his name
+# Cursword: a sword that answers to his name
 
-When something heard names Cursword, he leaves one short reply. Anything else gets silence.
+He is a finite state machine. The rows of the machine are the commands of his event pages, one page per state.
+A sentence comes in, the page of the current state runs, and the first row that holds moves him on.
 
-## What to edit
+    FROM | heard | TO | action
 
-| To change | Edit | Then |
+| State | He is | Leaves it by |
 |---|---|---|
-| The names he answers to | `cursword.pdl`, the `CALL` rows | save; nothing to rebuild |
-| What he says | `cursword.pdl`, the `REPLY` rows (used in order, then round again) | save; nothing to rebuild |
-| What happens when called | the `called` event: right-click Cursword, `Events (hq)`, or edit `events/called/event_pkg/pages/page_1/event.ir.pdl` | save in events-hq |
+| idle | waiting for his name | a sentence that names him |
+| called | deciding what was asked (same sentence) | at once |
+| thinking | waiting for the brain (same sentence) | at once |
+| speaking | saying the reply; deaf meanwhile | the listener says `spoken`, or 20 s |
+| listening | open for "use haiku" and the like without his name | his name, or 20 s back to idle |
 
-Do not edit `event.pal` or `cmd_1.sh`: they are generated.
+The state is never stored on its own: it is read back from the append-only `ledger.txt`.
 
-Names match as whole words, ignoring capitals and punctuation. So `curse word` also answers to "Curse-word!",
-and to any ordinary sentence that really contains those two words. If the TV sets him off, delete that `CALL` row.
+## Where to read and change the rows
 
-## Where to see it
+Right-click Cursword, `Events (hq)`: five pages (triggers idle, called, thinking, speaking, listening), one command per row.
+In a terminal, `ops/+x/cursword_op.+x table` prints them all. Do not edit `event.pal` or `cmd_N.sh`: the editor writes them.
 
-- Right-click Cursword, `Events (hq)`: the event.
-- Right-click Cursword, `Dir`: his own folder, and this folder.
+| Column | Values |
+|---|---|
+| heard (every word must hold) | `named` `unnamed` `first` (the sentence starts with his name) `bare` (his name only) `more` `use_events` `use_hai` `use_haiku` `which` `spoken` `anything` |
+| action | `-` `greet` (a fixed reply) `answer` (ask the brain) `which` `brain_events` `brain_hai` `brain_haiku` |
 
-## The pieces
+## Words and numbers: `cursword.pdl` (save; nothing to rebuild)
 
-- `ops/cursword_op.c`: the one program.
-- `verbs.pdl`: tells `verbgen` to make the event page.
-- `HOWTO-WIRE.md`: the commands a listener runs.
-- Test: harness case `cursword` (`&.widgits/_shared-lib/harness/cursword.pal`).
+His names (`CALL`), fixed replies, the phrases that switch the brain, what he says about it, the waits, the time limits,
+and `ROLE`, the only thing haiku is told besides the sentence.
+
+## The three brains
+
+| Brain | What answers | Switch |
+|---|---|---|
+| `events` (default) | the `REPLY` rows | "cursword use events", `cursword_op use events` |
+| `hai` | the house's own model, `hai_chat turn`, with a throwaway ledger and his name cut out | "cursword use hai" |
+| `haiku` | the claude CLI, model haiku, no tools, safe mode, in a fresh temp folder | "cursword use haiku" |
+
+"cursword which brain" says which is on. A switching sentence must be only that (plus his name and words like "please").
+
+**Haiku gets more than the sentence.** The claude CLI adds the account email, the date, the OS and the folder it runs in
+(checked 2026-12-30; no flag tried removes them). A reply holding an email address or a home path is not spoken.
+
+**A model is asked only for a sentence that starts with his name** ("cursword, what..."; "hey" or "um" before it is fine).
+A sentence that only mentions "curse word" further on gets a fixed reply. To loosen it, change `first` to `named` on the called page. After a bare "cursword" the question needs his name again:
+a follow-up without it could as well be the television. To allow it, add on the listening page:
+`listening | unnamed | thinking | answer`.
+
+Hai cannot learn from him: its ledger is thrown away after each sentence, so that speech is not kept.
+
+## Voice
+
+The `cursword` row of `&.widgits/listener/speakers.pdl`; `airy1`, `airy2` or `airy3` picks the whisper.
+
+## Pieces
+
+`ops/cursword_op.c` (the one program), `test/stub_model.c` (stands in for both models in the test),
+harness case `cursword`, `HOWTO-WIRE.md` (what a listener runs).
