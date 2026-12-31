@@ -2,7 +2,7 @@
 # Place this in the project root directory
 
 # Learning parameters
-learning_rate=0.00001
+learning_rate=0.001
 epochs=10
 batch_size=1
 max_seq_len=32

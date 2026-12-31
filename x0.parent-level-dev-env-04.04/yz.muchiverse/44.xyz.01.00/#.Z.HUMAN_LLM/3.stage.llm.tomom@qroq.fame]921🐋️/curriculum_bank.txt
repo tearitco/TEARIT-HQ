@@ -25,3 +25,4 @@ curriculum/remedial/remedial.txt
 curriculum/teacher_time/teacher_time.txt
 curriculum/extra_credit/extra_credit.txt
 curriculum/recess/recess.txt
+curriculum/house_docs/house_docs.txt

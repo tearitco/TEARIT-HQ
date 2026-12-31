@@ -19,8 +19,9 @@ STYLE | zurg-helper | dir_characters/Monster/144 | - | plain | below | yes | sla
 STYLE | lucky | @lucky | - | plain | below | yes | devil
 STYLE | lucky-helper | @apprentice | - | plain | below | yes | devil
 STYLE | luna-clone | @emma | ffffff | plain | below | yes | slave
-STYLE | q0 | @q0 | - | plain | below | yes | master
+STYLE | q0 | @tomo | - | plain | below | yes | master
 STYLE | q | @q0 | - | plain | below | no | slave
+STYLE | iqa | @iqa | - | plain | below | no | slave
 STYLE | dbot | ../org/dbot | - | plain | below | no | slave
 # Selah's whole division is the C.I.A. - the Centroid Intelligence Agency (JB 2026-12-29: fun, clever, Tear-it co related; named for Centroid University). Motto: "Admit nothing. Confirm everything."
 # Princess Selah's team sits below Lord Greybeard (style king), who stands left of the Boss as Luna stands right.
