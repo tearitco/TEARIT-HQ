@@ -22,3 +22,4 @@ Status words: DONE (checked that day), PARTIAL, OPEN, IN PROGRESS (a helper was 
 | Full emergency backup to WD RAID with restore test | wd-backup/run.sh; copy verified by md5 | PARTIAL: restore test failures being rechecked (git fsck) |
 | Drag and drop of files into voice chat | none | OPEN |
 | Editor find / replace, Ctrl+F/H | text_find_op | DONE |
+| Pinq (pink terumon, BRB's pet) with all terumon features; asks to be spoiled; BRB styling and clothes | pet rows, chart desk, fixed spoil/style lines (pinq.sh in the listener folder) | PARTIAL: no clothes or styling features yet |
