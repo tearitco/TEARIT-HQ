@@ -54,3 +54,8 @@ JB: "yes that lending thing is super important 2 me. make it soldiers golden gra
 - This outranks their other missions until done.
 - COMMENDATIONS: named in ranks and in the Boss's report to JB, for (1) a real flaw found that could lose a user's coin, (2) a complaint taken from report to fixed and retested, (3) the first full loan by auction from offer to repayment with pictures, (4) the finished product passing with no complaint left. Record them in COMMENDATIONS.md (append only: who, what, proof).
 - Test coins only until JB types otherwise.
+
+## HOW THEY TEST (JB, 2026-12-30, permanent)
+JB: "soldiers will drive real gui xchange so i can test it. hopefully they use named harnesses etc to save thinking tokens."
+- Drive the real window like a person. A file or ledger passing is not enough: assert what is on screen.
+- Search the harness bank before anything; every repeated action becomes a named harness; never work the same thing out twice.
