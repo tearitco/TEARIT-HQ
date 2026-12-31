@@ -14,7 +14,7 @@
       <tab id="tb-menu" class="pchq-tb" label="Menu" onclick="ACTIVATE" target_id="tb-menu"/>
       <tab id="tb-db" class="pchq-tb" label="db" onclick="ACTIVATE" target_id="tb-db"/>
       <!-- In: ON = keys drive the scene (arrows, views); OFF = the typing line has them. Click the scene or this to turn it on, the typing line to turn it off -->
-      <tab id="tb-in" class="pchq-tb one-click kh-in" label="In: ON" action="void"/>
+      <tab id="tb-in" class="pchq-tb kh-in" label="In: ON" action="void"/>
       <tab id="vlt" class="vl-time" label="${vl_time}" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' schedule"/>
       <tab id="vlh" class="vl-head no-nav ${vl_cls}" label="${vl_head}   ${vl_bar}" onclick="void" show="${p_nc}"/>
     </tabbar>
@@ -60,8 +60,8 @@
         <cli_io id="dm" target_id="dm" class="ov-line cli-grow" label="${dm_label}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' dm send" show="${dm_visible}"/>
         <item id="dmx" class="ov-line" label="cancel message" action="'${HOUSE}/&.widgits/listener/ops/+x/voice_ear.+x' dm close" show="${dm_visible}"/>
         <!-- above the typing line (JB 2026-12-30): the live light and meter; it is also the microphone's on/off button -->
-        <item id="ear" class="ov-line ov-foot one-click ${vl_cls} ${vl_arm}" label="${vl_head}  ${vl_bar}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' mic"/>
-        <cli_io id="say" target_id="say" class="ov-line ov-foot vl-say-line cli-grow one-click" label="&gt; " action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' say"/>
+        <item id="ear" class="ov-line ov-foot ${vl_cls} ${vl_arm}" label="${vl_head}  ${vl_bar}" action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' mic"/>
+        <cli_io id="say" target_id="say" class="ov-line ov-foot vl-say-line cli-grow" label="&gt; " action="'${HOUSE}/&amp;.widgits/listener/ops/+x/voice_ear.+x' say"/>
       </row>
       <!-- right click on a desk: the house in-canvas menu (nav numbers and keys), written by voice_ear (office_menu.c) -->
       <row id="ctx" class="canvas-overlay-at ov-chrome ov-focus ctx-menu" show="${ctx_visible}">

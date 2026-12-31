@@ -4400,8 +4400,8 @@ static int click_focus_then_activate(Elem *hit) {
         return 1;
     }
     /* overlay chrome buttons (ov-min "_" / ov-close "x") act on ONE click, like a window's own chrome buttons */
-    if (elem_has_class(hit, "kh-in") && g_default_input_elem) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }      /* pressing In leaves the typing line */
-    if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close") || elem_has_class(hit, "one-click")) {      /* one-click: opt-in, a button that presses on the first click, as a typing line arms on it */
+    if (elem_has_class(hit, "kh-in") && g_default_input_elem && (!g_click_two_step || g_focus_nav == hit->nav_index)) { kh_set_default_input_elem(NULL); kh_ungrab_kbd(); }      /* pressing In leaves the typing line */
+    if (elem_has_class(hit, "ov-min") || elem_has_class(hit, "ov-close")) {
         g_focus_nav = hit->nav_index;
         return 1;
     }
