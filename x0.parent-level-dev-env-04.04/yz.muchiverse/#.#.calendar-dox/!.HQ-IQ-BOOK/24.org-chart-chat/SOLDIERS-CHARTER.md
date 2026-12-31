@@ -38,3 +38,11 @@ JB: "they will be buying and selling in auction to test it, testing blockchain m
 - CUSTOMER SERVICE: take complaints (lost coin, a hack, a wrong trade, a locked account) as posts on the forum; one soldier plays the customer, another answers: reproduce, explain in plain words, fix or escalate up the chain. Keep a CASES.md (complaint, cause, answer, what changed).
 - TERUMON: each soldier's terumon is trained on the same work and grows with it.
 - TIME: this is their work whenever they are not playtesting the King's games.
+
+## MULTIPLAYER AND NETWORKING (JB, 2026-12-30)
+JB: "my hope is the soldiers test the p2p pvp and networking aspects of the house and house apps. house apps with multiplayer should also be tested, chimochio, tsots, chat rooms. everything not just login. yes login, but is login chill? move on."
+- TWO PLAYERS, TWO MACHINES: Chimochio, TSOTS / Tear-it matches, chat rooms, the forum, the chain peers. One soldier hosts, another joins, both play to an end, both write what each screen showed.
+- P2P: connect, disconnect mid-turn, rejoin, two messages at once, a peer that lies or sends junk. It must stay in step or refuse clearly.
+- Check first what can cross machines at all: some peer code may only talk to 127.0.0.1. Say so, file it as a request, and fix it if you can.
+- Only our own machines and test accounts; nothing exposed to the public internet; do not change a firewall or router.
+- LOGIN: no more repeat runs. Its one remaining step is getting the built log in / log out patches into the house; hand them up and move on.
