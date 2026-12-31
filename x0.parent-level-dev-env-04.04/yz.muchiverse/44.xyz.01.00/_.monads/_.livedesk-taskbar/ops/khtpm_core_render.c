@@ -6358,6 +6358,24 @@ static int scroll_row_span(const Elem *c, int w) {
     return 1;
 }
 /* canvas-overlay text rows that WRAP (owner 2026-11-04/05: "wrap should be auto"): a <text class="ov-wraptext"> in an overlay gets as many ROW_H rows as its label needs at the column width, the popup grows to fit, and the rows below move down (no overlap). OPT-IN per row: every other overlay <text> keeps exactly one row. Uses scroll_row_span() = the same greedy wrap the draw uses. */
+/* class cli-grow: how many ROW_H rows a typing line needs to show all its text wrapped. 1 for any other element. */
+static int kh_cli_grow_rows(const Elem *t, int colw, int pad4) {
+    if (g_headless || strcmp(t->tag, "cli_io") != 0 || !elem_has_class((Elem *)t, "cli-grow")) return 1;
+    CssStyle st;
+    css_compute_style(&g_sheet, t->tag, t->id, (char (*)[32])(void *)t->classes, t->n_classes, 0, &st);
+    XftFont *font = font_for(&st);
+    int pad = st.has_padding ? st.padding : 4;
+    XGlyphInfo badge;
+    XftTextExtentsUtf8(dpy, font, (const FcChar8 *)"[^]99. ", 7, &badge);     /* generous: the nav badge eats width */
+    char text[256 + 300];
+    snprintf(text, sizeof(text), "%s%s", t->label, t->input_buffer);
+    int lines = wrap_line_count(font, text, colw - 2 * pad4 - 2 * pad - badge.xOff);
+    int line_h = font->ascent - font->descent > 0 ? font->ascent - font->descent : 12;
+    line_h += 4;                                                              /* same line height the draw uses */
+    int r = (lines * line_h + ROW_H - 1) / ROW_H;
+    return r < 1 ? 1 : (r > 12 ? 12 : r);
+}
+
 static int kh_ov_text_rows(const Elem *t, int colw, int pad4) {
     if (!t || strcmp(t->tag, "text") != 0 || !elem_has_class((Elem *)t, "ov-wraptext")) return 1;
     int r = scroll_row_span(t, colw - 2 * pad4); return r < 1 ? 1 : (r > 8 ? 8 : r);      /* capped at 8 rows: a runaway label cannot fill the canvas */
@@ -7387,7 +7405,10 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
         if (at_pt && (elem_has_class(ov, "ov-anchor-bl") || elem_has_class(ov, "ov-anchor-br"))) colw = scaled(110);   /* 2026-12-23: a corner badge is narrow (owner: the HUD must not overlap the hotbar); wide enough for "FOOD 10" / "AMMO 50" */
         if (n_it == 0 && n_cl == 0 && n_st == 0) continue;      /* 2026-11-04: a bar with a text-input line (cli_io) but no item drew NOTHING (the editor's h-ai pane went blank when its last button was removed); an empty bar is still skipped */
         {
-            int pad4 = scaled(4), wx = 0, hh;
+            int pad4 = scaled(4), wx = 0, hh, grow_x = 0;
+            if (pin_i >= 0)
+                for (k = 0; k < ov->n_children; k++)
+                    if (elem_has_class(ov->children[k], "ov-foot")) grow_x += kh_cli_grow_rows(ov->children[k], colw, pad4) - 1;
             for (k = 0; k < ov->n_children; k++) wx += kh_ov_text_rows(ov->children[k], colw, pad4) - 1;      /* extra rows the ov-wraptext rows need */
             hh = (n_tx + wx + n_st + n_cl) * rowh + n_it * itemh + 2 * pad4 + (n_it ? (n_it - 1) * scaled(2) : 0);
             int x0 = is_left ? cv->x + scaled(10) : cv->x + cv->w - colw - scaled(10), y0 = cv->y + (cv->h - hh) / 2, yy;
@@ -7431,7 +7452,7 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             static int s_ov_scroll[8], s_ov_prev_max[8];
             int per = (n_st > 0 && n_it == 0) ? rowh : itemh + scaled(2), items_top = yy, n_tot = n_it + n_st, n_vis = n_tot, sc0 = 0, bar_w = 0, scr = 0, idx = 0;
             if (pin_i >= 0 && elem_has_class(ov, "ov-scroll")) {
-                n_vis = ((y0 + hh - pad4) - yy - (n_cl + n_ft) * rowh) / per; if (n_vis < 1) n_vis = 1;
+                n_vis = ((y0 + hh - pad4) - yy - (n_cl + n_ft + grow_x) * rowh) / per; if (n_vis < 1) n_vis = 1;
                 if (n_tot > n_vis) {
                     int max_sc = n_tot - n_vis, *sp = &s_ov_scroll[pin_i];
                     /* a bar of ov-scrolltext rows (a chat) follows its newest row: a cursor that sat at the bottom stays at the bottom when rows are added; one the user moved up stays put */
@@ -7458,15 +7479,16 @@ static int kh_layout_canvas_in_region(Elem *region, int rx, int ry, int rw, int 
             }
             if (scr) yy = items_top + n_vis * per;
             for (int foot = 0; foot < 2; foot++) {      /* pass 0: the cli_io rows as before; pass 1: the ov-foot rows, glued to the bottom edge */
-                if (foot) { if (!n_ft) break; yy = y0 + hh - pad4 - n_ft * rowh; }
+                if (foot) { if (!n_ft) break; yy = y0 + hh - pad4 - (n_ft + grow_x) * rowh; }
                 for (k = 0; k < ov->n_children; k++) {
                     Elem *t = ov->children[k];
                     int is_cl = strcmp(t->tag, "cli_io") == 0, is_ft = pin_i >= 0 && elem_has_class(t, "ov-foot") && (is_cl || strcmp(t->tag, "text") == 0 || strcmp(t->tag, "item") == 0);
                     if (foot ? !is_ft : (!is_cl || is_ft)) continue;
                     css_compute_style(&g_sheet, t->tag, t->id, t->classes, t->n_classes, 0, &t->style);
-                    t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = rowh;
+                    int tr = is_ft ? kh_cli_grow_rows(t, colw, pad4) : 1;
+                    t->x = x0 + pad4; t->y = yy; t->w = colw - 2 * pad4; t->h = tr * rowh;
                     if (is_cl || strcmp(t->tag, "item") == 0) { t->nav_index = ++g_n_nav; g_nav[g_n_nav - 1] = t; } else t->nav_index = 0;
-                    yy += rowh;
+                    yy += tr * rowh;
                 }
             }
             kh_ov_finish(ov);
@@ -11384,18 +11406,19 @@ static void default_cli_io_save(Elem *e) {
     if (!key[0]) return;
     char path[PATH_BUF];
     default_cli_io_state_path(path, sizeof(path));
-    char lines[64][128];
+    char lines[64][512];
+    int wide = elem_has_class(e, "cli-grow");
     int n = 0;
     FILE *f = fopen(path, "r");
     if (f) {
-        char line[256];
-        while (n < 64 && fgets(line, sizeof(line), f)) {
+        char line[512];
+        while (n < 64 && fgets(line, wide ? (int)sizeof(line) : 256, f)) {
             line[strcspn(line, "\r\n")] = '\0';
             char *eq = strchr(line, '=');
             if (!eq) continue;
             *eq = '\0';
             if (strcmp(line, key) == 0) continue; /* real value replaced below */
-            snprintf(lines[n], sizeof(lines[n]), "%s=%s", line, eq + 1);
+            snprintf(lines[n], wide ? sizeof(lines[n]) : 128, "%s=%s", line, eq + 1);
             n++;
         }
         fclose(f);
@@ -11619,8 +11642,8 @@ static void kh_cli_io_reload(Elem *root) {
             default_cli_io_state_path(path, sizeof(path));
             FILE *f = fopen(path, "r");
             if (f) {
-                char line[256];
-                while (fgets(line, sizeof(line), f)) {
+                char line[512];
+                while (fgets(line, elem_has_class(root, "cli-grow") ? (int)sizeof(line) : 256, f)) {
                     line[strcspn(line, "\r\n")] = '\0';
                     char *eq = strchr(line, '=');
                     if (!eq) continue;
@@ -11851,6 +11874,7 @@ static void kh_clipboard_insert_text(Elem *e, const char *text) {
     }
     e->sel_anchor = e->cursor; /* a paste lands as a plain cursor, no selection */
     if (is_area) default_text_area_save(e); else default_cli_io_save(e);
+    if (elem_has_class(e, "cli-grow")) assign_nav_and_layout();
 }
 
 /* REAL, NEW 2026-09-05 - this function now handles BOTH cli_io and
@@ -12033,7 +12057,10 @@ static void default_cli_io_handle_key(KeySym ks, char ch) {
         return;
     }
     if (ks == XK_BackSpace) {
-        if (!kh_text_delete_selection(e, buf)) kh_text_delete_before_cursor(buf, &e->cursor);
+        if (!kh_text_delete_selection(e, buf)) {
+            kh_text_delete_before_cursor(buf, &e->cursor);
+            e->sel_anchor = e->cursor;   /* no phantom one-letter selection left behind: it ate the next Backspace */
+        }
         if (is_area) default_text_area_save(e); else default_cli_io_save(e);
         return;
     }
@@ -14120,7 +14147,12 @@ static void handle_key(KeySym ks, char ch) {
      * text-cursor model to need a dedicated handler rather than another
      * is_area-style branch inside default_cli_io_handle_key(). */
     if (g_default_input_elem && strcmp(g_default_input_elem->tag, "grid") == 0) { default_grid_handle_key(ks, ch); return; }
-    if (g_default_input_elem) { default_cli_io_handle_key(ks, ch); return; } /* same real key-order exception - a real cli_io field needs 'p' as a literal typed character */
+    if (g_default_input_elem) {   /* same real key-order exception - a real cli_io field needs 'p' as a literal typed character */
+        Elem *fe = g_default_input_elem;
+        default_cli_io_handle_key(ks, ch);
+        if (!g_quit && g_default_input_elem == fe && elem_has_class(fe, "cli-grow")) assign_nav_and_layout();
+        return;
+    }
     /* FIND IN PAGE (2026-10-12) - Ctrl+F arms a query, Enter steps to the
      * next match, Escape clears. Placed right after the armed-field
      * exception on purpose: an ARMED field owns the keyboard (that is
