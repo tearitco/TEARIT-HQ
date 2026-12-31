@@ -84,5 +84,21 @@ Expect a person to be much harder than a machine teacher. You use timing, cycles
 
 Order of work: recorder, then one real game from you, then the fit and the report, then the hai command.
 
+## The game reviewer (epochs and gradients): built, and it has not learned yet
+`_shared-lib/ops/review_op.c` reviews games after they are played. Each epoch it plays the same 16 games twice, once exploring (a move is drawn with odds exp(score/temperature), set by a `temp` weight row) and once straight, then moves the weights by the gradient of those odds. This is policy-gradient learning. It is the same softmax and backpropagation a transformer uses, with one linear layer and no attention.
+
+Two 30-epoch runs from the untrained player, checked on 12 games it never trained on:
+
+| review | check games, start | best later | end |
+|---|---|---|---|
+| one score per whole game | 32.0% | 32.1% | 28.3% |
+| each decision scored by the next 36 choices of net worth | 32.0% | 30.9% | 30.2% |
+
+Neither is a real gain. On the 40 unseen games the kept player of the second run is the untrained one, 26.3%. So use IRL or hill climbing for now.
+
+Likely reasons, none of them tested: few games for how much luck there is in one; a choice pays off later than the review looks; exploring draws many poor moves. Worth trying next: many more games, a learned estimate of what a position is worth to compare against (actor and critic), and starting from the IRL copy.
+
+It runs far longer than the pal runner waits, so start it directly: `review_op <player op> <game dir> <work dir> <start.pdl> <name> <epochs> <games> [temperature] [rate]`. It writes per-game notes to `review.txt`.
+
 ## References
 Ng and Russell, *Algorithms for Inverse Reinforcement Learning* (2000). Abbeel and Ng, *Apprenticeship Learning via Inverse Reinforcement Learning* (2004). Ziebart and others, *Maximum Entropy Inverse Reinforcement Learning* (2008). Collins, *Discriminative Training Methods for Hidden Markov Models* (2002).

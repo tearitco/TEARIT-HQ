@@ -34,6 +34,8 @@ static int pl_close(FILE *f) { return f && f == pl_led ? fflush(f) : fclose(f); 
 #undef fprintf
 #include <dirent.h>
 #include <time.h>
+#define PL_WORTH      /* dsr only: the seat's net worth, written beside each recorded choice */
+static long long pl_worth(void);
 #include "../../../&.widgits/_shared-lib/player_core.c"
 #include "dsr_rules_check.h"
 #include "dsr_player_legal.h"
@@ -56,6 +58,7 @@ static void pl_gain(long long was, long long now) {
 static int pl_press(const char *verb, const char *typed) { const char *a[6] = {"dsr_op", verb, pg, "house", typed ? typed : "", 0}; long long was = dsr_worth(&G), t = G.month * 30 + G.day; int seat = G.seat; presses++; int rc = rl_rc = hands ? rl_press(verb, typed) : dsr_op_main(5, (char **)a); pl_see(); if (pl_log && presslog) fprintf(pl_log, "PRESS|%s|%s|%d\n", verb, typed ? typed : "", rc), fflush(pl_log); if (G.month * 30 + G.day == t && G.seat == seat && dsr_worth(&G) != was) pl_gain(was, dsr_worth(&G)); return rc; }
 static void pl_why(char *out, size_t n) { snprintf(out, n, "%s", hands && rl_rc ? rl_no : G.why); }
 static int pl_mine(void) { return !dsr_gameover(&G) && G.seat == pl_seatno && (!G.out || nrob > 1); }
+static long long pl_worth(void) { return nrob > 1 ? dsr_worthof(&G, pl_seatno) : dsr_worth(&G); }
 static int pl_legal(void) { return G.out ? 0 : dsr_legal_moves(&G); }
 static int pl_must(char *out, size_t n) {
     if (G.hold || G.report[0]) { snprintf(out, n, "notice"); return 1; }
