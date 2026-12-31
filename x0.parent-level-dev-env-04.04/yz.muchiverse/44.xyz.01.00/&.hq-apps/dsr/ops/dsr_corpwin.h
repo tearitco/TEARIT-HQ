@@ -10,7 +10,7 @@ static int corp_buyer(const Dsr *d, long long b) { return b == 1 || b == 3 ? -2 
 static long long corp_offmost(const Dsr *d, long long b) {      /* whole dollars */
     long long m = dsr_offmax(&d->co[d->pick], b == 1 || b == 3); int w = corp_buyer(d, b); if (w >= -1 && dsr_whocash(d, w) < m) m = dsr_whocash(d, w); return m > 0 ? m / 100 : 0; }
 static long long corp_lbomost(const Dsr *d, int i) { const DsrCo *c = &d->co[i]; long long pub = dsr_public(c), have = c->cash + (c->lby >= 0 ? dsr_coroom(d, c) : 0), half = c->book * c->shares / 2, one = dsr_lbopay(c, 1); if (half < have) have = half; if (one < 1) one = 1; have /= one; if (have >= c->shares) have = c->shares - 1; if (pub < have) have = pub; return have > 0 ? have : 0; }
-static long long corp_suitunit(const Dsr *d) { return d->step * dsr_lawfee[d->set[SET_LAW]] / 100; }
+static long long corp_suitunit(const Dsr *d) { return d->rules >= 11 ? d->step : d->step * dsr_lawfee[d->set[SET_LAW]] / 100; }
 /* capital given: 1 cash, 2 business assets, 3 long and 4 short government bonds (counted in bonds). The most there is, in dollars or bonds */
 static long long corp_conmost(const Dsr *d, int p, long long w) { return w == 1 ? dsr_whocash(d, p) / 100 : w == 2 ? p >= 0 ? dsr_opassets(d, p) / 200 : 0 : p < 0 && (w == 3 || w == 4) ? d->ah[w + 2] : 0; }      /* assets: half of them at a time (OURS), so the giver stays a business */
 static const char *corp_conwhat(long long w) { return w == 1 ? "cash" : w == 2 ? "business assets" : w == 3 ? "long government bonds" : "short government bonds"; }

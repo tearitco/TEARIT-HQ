@@ -28,6 +28,18 @@ static void first_new(const char *a, const char *b, char *o, size_t sz) {
     for (const char *q = b; *q;) { size_t n = strcspn(q, "\n"); if (n && n < sizeof l) { memcpy(l, q, n); l[n] = 0; if (!strstr(a, l)) { char *t = l + strspn(l, " []^>0123456789."); snprintf(o, sz, "%.90s", t); o[strcspn(o, "\r|")] = 0; return; } } q += n; if (*q) q++; }
 }
 static long ledger_len(void) { char p[PB * 2]; snprintf(p, sizeof p, "%s/state/ledger.txt", pkg); FILE *f = fopen(p, "rb"); if (!f) return 0; fseek(f, 0, SEEK_END); long n = ftell(f); fclose(f); return n; }
+/* put a test desk back to how it was before this tool clicked: only rows the tool itself caused are cut (never run this on a desk in play) */
+static void ledger_cut(long n) {
+    char p[PB * 2]; snprintf(p, sizeof p, "%s/state/ledger.txt", pkg); FILE *f = fopen(p, "rb"); char *b = n > 0 ? malloc((size_t)n) : NULL; if (!f || !b) { if (f) fclose(f); free(b); return; }
+    size_t got = fread(b, 1, (size_t)n, f); fclose(f); if ((f = fopen(p, "wb"))) { fwrite(b, 1, got, f); fclose(f); } free(b);
+}
+/* A popup can be on the screen before its text is: wait for its title and for two equal readings, up to 6 s, or its buttons are read too
+ * early and left out of the test without a word (seen 2026-12-30: two buttons missing from a round that said all OK). */
+static void filled(int pop, const char *old, char *seen, size_t sz) {
+    char *a = words(pop);
+    for (int i = 0; i < 30; i++) { ms(200); char *b = words(pop), *q = strchr(b, '\n'); int same = !strcmp(a, b), len = q ? (int)strcspn(q + 1, "\r\n") : 0; free(a); a = b; if (len) snprintf(seen, sz, "%.*s", len, q + 1); if (len && same && (i > 11 || strcmp(b, old))) break; }      /* the text of the window that was open before stays readable for a while: the same words count only after 2.4 s */
+    free(a);
+}
 /* Click once and wait up to about 3 seconds. A change on the desk is only provisional: the popup needs about half a second, so keep
  * looking 1.6 s more before calling it a change (the first version of this tool called every popup a change). */
 static const char *press(int desk, int win, const Item *t, char *seen, size_t sz) {
@@ -42,6 +54,7 @@ static const char *press(int desk, int win, const Item *t, char *seen, size_t sz
         else if (strcmp(kind, "change") && strcmp(a, c)) { kind = "change"; first_new(a, c, seen, sz); if (left > 8) left = 8; }
         free(c); free(d);
     }
+    if (!strcmp(kind, "popup")) filled(pop, b, seen, sz);
     if (spent > 23 && strcmp(kind, "NOTHING")) { size_t k = strlen(seen); snprintf(seen + k, sz - k, " (SLOW: %d.%d s)", spent / 5, spent % 5 * 2); }
     if (!strcmp(kind, "NOTHING") && ledger_len() > rows) snprintf(seen, sz, "(the game did take the click; the window's text did not follow in 8 s)");      /* a late picture, not a dead button */
     free(a); free(b); return kind;
@@ -62,7 +75,7 @@ int main(int argc, char **argv) {
     int lo = 0, hi = m - 1, part = argc > 5 && sscanf(argv[5], "@%d-%d", &lo, &hi) == 2;
     for (int i = lo; i < m && i <= hi; i++) {
         Item t = list[i]; if (strstr(t.cls, "dropdown-child") || strstr(t.cls, "chrome") || (argc > 5 && !part && strncmp(t.label, argv[5], strlen(argv[5])))) continue;
-        const char *kind = press(desk, desk, &t, seen, sizeof seen), *res = "UNLISTED"; char want[24] = "";
+        long mark = ledger_len(); const char *kind = press(desk, desk, &t, seen, sizeof seen), *res = "UNLISTED"; char want[24] = "";
         for (char *l = opens; l && *l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL) {
             char lab[120], w[24]; if (sscanf(l, "OPENS | %119[^|]| %23[a-z]", lab, w) != 2) continue;
             for (size_t k = strlen(lab); k && lab[k - 1] == ' ';) lab[--k] = 0;
@@ -88,8 +101,12 @@ int main(int argc, char **argv) {
             for (int j = 0; j < pn; j++) {
                 static Item now[MAXI]; Item q = in[j]; if (!strncmp(q.label, "Yes, quit", 9)) continue;
                 settle(desk); press(desk, desk, &t, seen, sizeof seen); ms(300); pop = find_pid("popup.xhtpm"); int z = items(pop, now), ok = 0;
-                for (int k = 0; k < z; k++) if (!strcmp(now[k].label, q.label)) { q = now[k]; ok = 1; break; }
-                if (!ok) continue;      /* its words changed with the game, as an amount does */
+                for (int w = 0; w < 10 && !ok; w++) { if (w) { ms(300); z = items(pop, now); } for (int k = 0; k < z; k++) if (!strcmp(now[k].label, q.label)) { q = now[k]; ok = 1; break; } }
+                if (!ok) {      /* an earlier button changed what this window opens on (a saved search opens its results): put the desk back and open it again */
+                    ledger_cut(mark); ms(600); settle(desk); press(desk, desk, &t, seen, sizeof seen); ms(300); pop = find_pid("popup.xhtpm"); z = items(pop, now);
+                    for (int w = 0; w < 10 && !ok; w++) { if (w) { ms(300); z = items(pop, now); } for (int k = 0; k < z; k++) if (!strcmp(now[k].label, q.label)) { q = now[k]; ok = 1; break; } }
+                }
+                if (!ok) { fprintf(out, "# not clicked: %s, %s (not in the window the second time, which showed %d buttons, the first \"%s\": its words change with the game, or the window opened on another page)\n", t.label, q.label, z, z ? now[0].label : ""); fflush(out); continue; }
                 const char *k2 = press(desk, pop, &q, seen, sizeof seen); int no = !strcmp(k2, "NOTHING");
                 fprintf(out, "CLICK | %s | %s | %s %s | %s\n", t.label, q.label, k2, seen, no ? "NOTHING" : "OK"); n++; bad += no; fflush(out);
             }

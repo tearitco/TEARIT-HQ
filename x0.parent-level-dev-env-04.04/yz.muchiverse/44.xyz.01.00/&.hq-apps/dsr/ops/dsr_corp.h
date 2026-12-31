@@ -280,7 +280,10 @@ static void dsr_divm(Dsr *d, int a, int b, int prem, int agree) {
 
 /* ---- suits */
 static int dsr_suitpending(const Dsr *d, int p, int t) { return d->month < d->suit_till[p + 1][t]; }
+static long long dsr_worth(const Dsr *d); static int dsr_halted(const Dsr *d, int i);
+#include "dsr_dirt.h"
 static void dsr_sue2(Dsr *d, int p, int t, long long cents) {
+    if (d->rules >= 11) { dirt_sue(d, p, t, cents); return; }
     DsrCo *T = &d->co[t]; static const int out[3] = {35, 25, 15};      /* percent of cases a judge throws out at once, by law firm (OURS) */
     unsigned long long r = dsr_mix((unsigned long long)d->seed * 613ULL + (unsigned long long)dsr_today(d) * 8191ULL + (unsigned long long)(p + 1) * 257ULL + (unsigned long long)t);
     if (p < 0) d->cash -= cents; else { DsrCo *P = &d->co[p]; dsr_cocash(P, -cents); P->book -= cents / P->shares; if (P->book < 1) P->book = 1; }
@@ -331,13 +334,13 @@ static long long dsr_reserveroom(const Dsr *d, int i) { long long r = dsr_reserv
 
 static void dsr_corpreset(Dsr *d) {
     at_reset(d); d->n_cb = 0; memset(d->cb, 0, sizeof d->cb); memset(d->cbb, 0, sizeof d->cbb); memset(d->cbm, 0, sizeof d->cbm); memset(d->cg, 0, sizeof d->cg); memset(d->cgb, 0, sizeof d->cgb); memset(d->cgr, 0, sizeof d->cgr);
-    d->karma = 0; memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
+    d->karma = d->rum_pend = 0; memset(d->bond_new, 0, sizeof d->bond_new); memset(d->bond_due, 0, sizeof d->bond_due); memset(d->suit_till, 0, sizeof d->suit_till); memset(d->rsv_q, 0, sizeof d->rsv_q); memset(d->rsv_sum, 0, sizeof d->rsv_sum); memset(d->fire_due, 0, sizeof d->fire_due); memset(d->bond_at, 0, sizeof d->bond_at); memset(d->bond_spr, 0, sizeof d->bond_spr);
     for (int i = 0; i < DSR_MAX; i++) d->xdiv_at[i] = d->rs_at[i] = d->fire_at[i] = -100, d->s80[i] = -1; }
 /* once a month, after everybody has earned. Nothing here touches a game that has none of the rows above */
 static void dsr_corpmonth(Dsr *d) {
     dsr_ctmonth(d); dsr_cbmonth(d); at_month(d);
     char msg[128];
-    if (d->month % 12 == 0) d->karma /= 2;      /* the Street forgets slowly (OURS) */
+    dirt_month(d);
     for (int i = 0; i < d->n; i++) { DsrCo *c = &d->co[i];
         if (!c->shares || c->corp * 5 < c->shares * 4) d->s80[i] = -1; else if (d->s80[i] < 0) d->s80[i] = d->month;
         if (!d->fire_due[i] || d->month < d->fire_due[i]) continue;
@@ -360,7 +363,7 @@ static int dsr_corpcost(const Dsr *d, const char *ln) {
 /* one ledger row; 1 = it was one of these. Two old rows are only counted here and still do what they did */
 static int dsr_corprow(Dsr *d, const char *ln) {
     char a[12] = "", b[12] = "", w; long long v = 0, x = 0, y = 0; int k = 0, i, j;
-    if (sscanf(ln, "RUMOR|%11s", a) == 1) { if (dsr_find(d, a) >= 0 && d->rum_at != d->month + 1) d->karma++; return 0; }
+    if (sscanf(ln, "RUMOR|%11s", a) == 1) { if (d->rules >= 11) { dirt_rumor(d, dsr_find(d, a)); return 1; } if (dsr_find(d, a) >= 0 && d->rum_at != d->month + 1) d->karma++; return 0; }
     if (sscanf(ln, "RESTRUCT|%11[^|]|%lld", a, &v) == 2) { i = dsr_find(d, a); if (i >= 0 && dsr_control(d, &d->co[i])) d->rs_at[i] = d->month; return 0; }
     if (sscanf(ln, "RESERVE|%11[^|]|%lld", a, &v) == 2) { i = dsr_find(d, a); if (i >= 0 && dsr_control(d, &d->co[i])) { if (d->rsv_q[i] != d->month / 3 + 1) { d->rsv_q[i] = d->month / 3 + 1; d->rsv_sum[i] = 0; } d->rsv_sum[i] += v; } return 0; }
     if (!strncmp(ln, "HOLDCO|", 7)) { snprintf(d->nw_ind, sizeof d->nw_ind, "%s", DSR_HOLDCO); d->nw_kind = 0; d->nw_cap = 0; snprintf(d->report, sizeof d->report, "newcap"); return 1; }

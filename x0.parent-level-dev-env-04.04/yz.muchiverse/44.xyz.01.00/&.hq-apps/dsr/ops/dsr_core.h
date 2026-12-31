@@ -84,6 +84,7 @@ typedef struct {
     int hum, seat, guest, hold, onwas, bid_seat, ad_seat, eshift, su_hum, iced; long long called; char pname[DSR_SEATS][24], su_name[DSR_SEATS][24]; struct DsrSeat *seats;      /* people at the desk, who sits there, the notice of a new turn, and the choice for the next game (dsr_seats.h) */
     int iq_seen, hasprev, played, qdel[2], ixf; long long ixhi;      /* assessment read; a company was picked before this one; anything done since New; the last two taken off the quotes list; index splits */
     /* running companies (dsr_corp.h): months of the last extra dividend, restructuring and dismissal, reserve added in a quarter, when a company became an 80% subsidiary, bonds sold for cash, suits running, and how bad your name is */
+    int rum_pend;      /* the company of your last rumor and 1, until the month ends (dsr_dirt.h) */
     int karma, bond_new[DSR_MAX]; long long bond_due[DSR_MAX]; int er_n; char er_ind[DSR_NIND][20]; long long er_iv[DSR_NIND]; long long xdiv_at[DSR_MAX], rs_at[DSR_MAX], fire_at[DSR_MAX], fire_due[DSR_MAX], rsv_q[DSR_MAX], rsv_sum[DSR_MAX], s80[DSR_MAX], bond_at[DSR_MAX], bond_spr[DSR_MAX]; short suit_till[DSR_MAX + 1][DSR_MAX];
 } Dsr;
 #include "dsr_seats.h"

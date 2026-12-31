@@ -13,7 +13,7 @@ static void dsr_restmonth(Dsr *d, int step, int b) {
     else if (step == RM_CEO) { if (d->rules >= 3) dsr_ceolost(d); dsr_esogrant(d); }
     else if (step == RM_LIVE) dsr_myliving(d);
     else if (step == RM_YEAR) { if (d->month % 12 == 0) { dsr_bonus(d); dsr_taxyear(d); } else dsr_estimate(d); }
-    else { if (d->month % 12 == 0) d->karma /= 2; dsr_restend(d); } }
+    else { dirt_month(d); dsr_restend(d); } }
 static void dsr_restchart(Dsr *d, int add, int b) { (void)b; if (add && d->eshift) memmove(d->eh[1], d->eh[1] + 1, sizeof(d->eh[1][0]) * (DSR_HIST - 1)); if (d->ne) d->eh[1][d->ne - 1] = dsr_econ(d, 1); }
 /* the stock is gone: b < 0 closed, else folded into b or taken over by it */
 static void dsr_restcover(Dsr *d, int i, int b) { (void)b; dsr_shorts(d); dsr_cover(d, &d->co[i], d->co[i].shorted); }

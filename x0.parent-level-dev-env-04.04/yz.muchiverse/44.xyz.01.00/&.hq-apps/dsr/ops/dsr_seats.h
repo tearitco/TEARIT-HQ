@@ -8,7 +8,7 @@
 #define DSR_MINE(X) X(opt) X(eso) X(fu) X(fub) X(fd) X(ixn) X(ixp) X(ixb) X(mcall) X(ah) X(paid_out) X(started) X(st2) X(st3) X(rum_at) \
     X(pick) X(prev) X(who) X(nwhy) X(why) X(rumors) X(paid_tax) X(st) X(lt) X(qdiv) X(intr) X(wage) X(closs) X(gcost) X(gsince) X(out) X(lender) \
     X(flt) X(fon) X(flim) X(prepaid) X(cash) X(debt) X(begun) X(last) X(news) X(n_news) X(report) X(typed) X(amt) X(askv) X(askback) X(tsym) X(swf) \
-    X(nw_kind) X(nw_land) X(nw_ind) X(nw_cap) X(sweep) X(set) X(indg) X(wire) X(wyou) X(n_wire) X(iq_seen) X(hasprev) X(qdel) X(karma) X(iced)
+    X(nw_kind) X(nw_land) X(nw_ind) X(nw_cap) X(sweep) X(set) X(indg) X(wire) X(wyou) X(n_wire) X(iq_seen) X(hasprev) X(qdel) X(karma) X(rum_pend) X(iced)
 #define DSR_COMINE(X) X(paid) X(since) X(shorted) X(sbasis) X(smark) X(adv) X(ceo) X(ceolost) X(ceosince) X(watched) X(mybonds) X(bpaid) X(bsince) X(ofq)
 typedef struct DsrSeat {
 #define X(f) __typeof__(((Dsr *)0)->f) f;
