@@ -109,7 +109,7 @@ SECTION      | ai_menu_11_cmd        | sh '&.hq-apps/img-hai/button.sh' run
 SECTION      | ai_menu_12_label      | hai-cli
 SECTION      | ai_menu_12_cmd        | livedesk:open-hai-cli
 SECTION      | ai_menu_13_label      | hai-voice
-SECTION      | ai_menu_13_cmd        | sh -c "'&.widgits/listener/ops/+x/voice_ear.+x' open"
+SECTION      | ai_menu_13_cmd        | "&.widgits/listener/ops/+x/voice_ear.+x" open
 SECTION      | ai_menu_14_label      | Cancel
 
 # db cell (9.db) - converted from C-hardcoded 2026-09-08. The builder
