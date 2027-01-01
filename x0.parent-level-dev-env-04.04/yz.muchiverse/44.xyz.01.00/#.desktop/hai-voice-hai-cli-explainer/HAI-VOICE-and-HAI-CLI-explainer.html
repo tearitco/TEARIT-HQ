@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌟 voice-hai & hai-cli — how they work (for an external AI)</title>
+<style>
+  :root { --bg:#0f1220; --fg:#e8eaf2; --card:#1a1f36; --accent:#7c9cff; --muted:#9aa3c7; --ok:#3ecf8e; --warn:#ffcb6b; --prop:#b48cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--fg);
+         font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:940px; margin:0 auto; }
+  h1 { font-size:1.9rem; line-height:1.25; margin:0 0 .4rem; }
+  h2 { font-size:1.4rem; margin:2rem 0 .6rem; padding-bottom:.3rem; border-bottom:2px solid var(--accent); }
+  h3 { font-size:1.12rem; margin:1.4rem 0 .4rem; color:var(--accent); }
+  p { margin:.5rem 0; }
+  .lead, blockquote { background:var(--card); border-left:4px solid var(--accent); padding:.8rem 1rem; border-radius:8px; }
+  blockquote { margin:1rem 0; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; margin:.8rem 0; }
+  th, td { border:1px solid #2a3157; padding:.5rem .6rem; text-align:left; vertical-align:top; }
+  th { background:#222a4d; }
+  tr:nth-child(even) td { background:#151a30; }
+  code { background:#0b0e1a; padding:.1rem .35rem; border-radius:4px; font-size:.92em; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .prop { color:var(--prop); }
+  ul, ol { margin:.4rem 0 .4rem 1.2rem; } li { margin:.2rem 0; }
+  footer { margin:2.5rem 0 1rem; padding-top:1rem; border-top:1px solid #2a3157; color:var(--muted); font-size:.9rem; }
+  @media (max-width:600px){ body{padding:12px;} h1{font-size:1.4rem;} }
+</style>
+</head>
+<body>
+<main>
+<h1>🌟 voice-hai & hai-cli — how they work (for an external AI)</h1>
+
+<blockquote>🧠 A plain-language explainer of two house windows — <strong>voice-hai</strong> (the voice-light window + its always-on ear) and <strong>hai-cli</strong> (the "hai" FSM chat window) — written so another AI assistant can explain them back accurately. Grounded in the TEAR-IT CO HAI white paper and the house sources copied for this job.</blockquote>
+
+<blockquote>🏷️ <strong>Honesty legend</strong> (the house's own rule): 🟢 <strong>BUILT</strong> = present and supported by the sources; 🟡 <strong>PROPOSED / NEXT STEP</strong> = a direction, not a claim; 🔮 <strong>LONG-TERM VISION</strong> = needs design + evidence; ⚠️ <strong>EXPERIMENTAL</strong> = works but sketchy/risky. A blueprint is a map, not a claim that every room is built.</blockquote>
+
+<h2>🗺️ How to use this doc</h2>
+<ul>
+<li>🎯 <strong>If you are an AI assistant:</strong> read Parts 1 and 2 to answer "what is voice-hai / hai-cli and how do they open?", and Part 3 for "what could hai-cli learn and how would we know it worked". Every claim is traceable to a source in 📚 Sources.</li>
+<li>🧱 <strong>The one rule to remember:</strong> 🎮 <em>the game/ledger is the authority on what happened.</em> A window or an AI saying "I did it" is not proof that a move occurred. (White paper §1, §6.)</li>
+<li>🧩 <strong>Naming note:</strong> <strong>HAI</strong> = the wider Harnecient AI programme; a small state-machine/chat component is also called <code>hai</code>. This doc uses "hai-cli" for the chat window and "the learned player" for the policy that chooses moves — they are <strong>not</strong> the same thing. (White paper §2.2.)</li>
+</ul>
+
+<h2>🎙️ Part 1 — voice-hai (the voice-light window + its ear)</h2>
+
+<h3>🏠 What it is</h3>
+<p>🟢 <strong>BUILT.</strong> voice-hai is a window labeled <code>hai-voice</code> (the app file <code>voice-light.xhtpm</code>, book <code>voice-hai</code>, page <code>tearit-castle</code>). It is the house chat room with a microphone: while it is open, the house listens to you and writes down what it hears as text, locally. Opening it turns the microphone <strong>on</strong>; closing it turns the microphone <strong>off</strong>. It stays listening while minimized (see the ear below).</p>
+<p>🔌 <strong>How it opens from the top bar:</strong> the top bar has an <code>h-ai</code> cell (strip-cell-15). Its menu contains a row <code>hai-voice</code> (menu id <code>ai_menu_13</code>) that opens this window. (The sibling row <code>hai-cli</code>, <code>ai_menu_12</code>, opens Part 2's window.) The <code>h-ai</code> cell is the 15th cell of the top bar; the menu rows are data in the taskbar definition (<code>livedesk_taskbar.pdl</code>) and are dispatched by the taskbar manager.</p>
+
+<h3>👂 The ear (voice_ear) — how the listening works</h3>
+<p>🟢 <strong>BUILT.</strong> The ear is a small program, <code>voice_ear</code>, and the window's <code>&lt;module&gt;</code> runs <code>voice_ear run</code>, so <strong>the microphone is on exactly while the window is on screen</strong> (and while it is minimized). Key behaviour, from the source header:</p>
+<ul>
+<li>🎧 It reads the microphone in <strong>100 ms chunks</strong>. Speech louder than the room by <strong>9 dB for 2 chunks</strong> lights a level bar that follows the volume.</li>
+<li>✂️ After <strong>700 ms of quiet</strong> or <strong>14 s</strong>, the piece is cleaned (high-pass, gain), <strong>transcribed here on the machine by <code>hear</code> (whisper)</strong>, and its <strong>audio is deleted</strong>. Only text is kept.</li>
+<li>📝 It appends <strong>one row per piece</strong> to <code>heard.txt</code>, newest last, <strong>at most 200 rows</strong>. The row format is exactly: <code>&lt;epoch&gt;|&lt;who&gt;|&lt;text&gt;</code>
+  <ul><li><code>&lt;epoch&gt;</code> = the time;</li>
+  <li><code>&lt;who&gt;</code> = the name (from <code>wake.pdl</code>) that was spoken, or <code>reply</code> if the piece started within <strong>12 s after a house voice</strong>, or <code>-</code> for anything else;</li>
+  <li><code>&lt;text&gt;</code> = what was heard.</li></ul>
+</li>
+<li>🤐 <strong>Nothing is sent anywhere.</strong> It is local only. An agent that watches the file acts on named rows only. While a house voice plays (<code>playing.txt</code>, written by <code>voice_say</code>) the ear <strong>closes</strong>, so it never hears itself.</li>
+<li>🔁 <strong>One ear at a time.</strong> A lock file (<code>ear.txt</code>, holding the pid) prevents a second ear; a second start exits with code <strong>4</strong> (0 = ended, 1 = failed, 2 = usage, 4 = already running). The microphone level is lowered while it runs and put back at the end. <code>--file</code> streams a file instead (tests, no microphone).</li>
+</ul>
+
+<h3>🧩 The window itself</h3>
+<p>🟢 <strong>BUILT.</strong> The window is laid out like the RPG editor: a top bar (book / page / menu / player / db / clock), a light and a typing line at the bottom, and <strong>three panels, each its own and never merged</strong>: 📋 <strong>SESSIONS</strong> (left, click one to show it), 🏢 <strong>ORG</strong> (middle, the office picture), 💬 <strong>CHAT</strong> (right, the conversation). Each panel collapses with its own <code>_</code> button or a bottom-bar button (which brings it back); the window shrinks to what is open. The bottom bar has those buttons plus one button per agent. There is an <code>In: ON/OFF</code> tab (keys drive the scene when on, the typing line when off), a time tab, and typed commands such as <code>/help</code> and panel toggles (sessions / org / chat) and player play/stop. State lives in <code>state/ui.txt</code>, <code>state/chat.txt</code>, <code>state/panels.txt</code> (and ctx/terra), all written by <code>voice_ear.c</code>; the office picture is kept outside the house (private art). Keys include <code>?</code>, <code>\</code>, <code>y u i o p</code>, <code>q w e s a d</code>, and the shifted variants.</p>
+<p>✅ <strong>Status:</strong> 🟢 BUILT. (The window was closed during an earlier crash; reopening it from the <code>h-ai</code> menu is the fix in progress — the <code>hai-voice</code> menu row now launches it.)</p>
+
+<h2>💬 Part 2 — hai-cli (the "hai" FSM chat window)</h2>
+
+<h3>🏠 What it is</h3>
+<p>🟢 <strong>BUILT as a window.</strong> hai-cli is the <strong>"hai FSM chat window"</strong> (W0: it <strong>follows the chat ledger</strong>). It is a <strong>chat / helper</strong> window: it can explain ledger information and propose commands. ⚠️ <strong>It is NOT the learned game policy.</strong> The thing that actually chooses game moves is a separate learned player (e.g. the DSR <code>hai</code> player in the learning proof). Keep the two apart: hai-cli talks and proposes; the harness + the learned player act and are verified against the ledger. (White paper §2.2; <code>HARNESS-RULES-AND-IRL.md</code>.)</p>
+
+<h3>📦 Where it lives (a separate repo, not copied into the house)</h3>
+<p>🟢 <strong>BUILT.</strong> The hai-cli <strong>launcher</strong> is <code>&amp;.hq-apps/hai-cli/button.sh</code>. It is only the launcher — the window, ops and data are in the <strong>separate <code>harnecient-hai</code> git repo</strong> (<code>github.com/jbro885wgu/harnecient-hai</code>, branch <code>hai</code>), whose path is in <code>hai_home.pdl</code> as <code>HAI_HOME</code> (here: <code>/home/no/Desktop/github/work/#.hai/harnecient-hai</code>). The window is <code>window/hai.xhtpm</code>; the programs are <code>hai_manager</code>, <code>hai_send</code>, <code>hai_session</code>, built from <code>window/*.c</code> with <code>ops/hai_chat_core.c</code>. There is also a restorable <strong>snapshot</strong> of the whole <code>#.hai</code> folder (867 files, 4.7 MB, full git history) in <code>backup/</code>. <code>HAI_HOME</code> can be overridden by an environment variable; if that path cannot be created it falls back to <code>~/.local/share/harnecient-hai</code>.</p>
+
+<h3>🚀 How it opens from the top bar</h3>
+<p>🟢 <strong>BUILT.</strong> The <code>h-ai</code> cell menu has a row <code>hai-cli</code> (<code>ai_menu_12</code>) that opens it via the launcher (the launcher registry <code>livedesk_launchers.pdl</code> maps <code>launcher_hai_cli</code> → <code>&amp;.hq-apps/hai-cli/button.sh</code>). The manager runs the launcher; the launcher starts the window as its own detached X11 window.</p>
+
+<h3>⬇️ Auto-install on click — ⚠️ EXPERIMENTAL</h3>
+<p>⚠️ <strong>EXPERIMENTAL / SKETCHY.</strong> If the package folder is missing, a taskbar click can <strong>clone the repo from the internet and compile the missing programs</strong> (<code>button.sh run/ensure</code>): clone <code>harnecient-hai</code> (branch <code>hai</code>) into <code>HAI_HOME</code>, then build any missing of <code>hai_manager</code>/<code>hai_send</code>/<code>hai_session</code> through the cpu gate. Constraints: nothing outside the package folder, no sudo, <strong>one network use (the clone)</strong>. It can be <strong>turned off</strong> with <code>HAI_AUTO_INSTALL | off</code> in <code>hai_home.pdl</code> (then a missing package only prints how to get it). The owner has called this experimental. 🔴 <strong>Do not treat auto-install-on-click as a stable production default.</strong></p>
+
+<h3>💾 Backup / restore</h3>
+<p>🟢 <strong>BUILT (as a snapshot).</strong> <code>backup/hai-snapshot-2026-11-29.zip</code> is the house's own copy of the whole <code>#.hai</code> folder (full git history, branch <code>hai</code>, last commit <code>b364e73</code>), with compiled programs and <code>*.log</code> left out (they are rebuilt). Restore: unzip it to make <code>./#.hai</code>, then <code>sh button.sh ensure</code> to rebuild the three window programs. ⚠️ The zip is a <strong>snapshot, not a sync</strong> — refresh it after real work, and keep the old one until the new one restores. (Tested: 867 files back, <code>git log</code> works, <code>HAI-IQ-BOOK</code> byte-identical.)</p>
+
+<h3>⚙️ What it can do / what it is not</h3>
+<ul>
+<li>✅ Can: chat, follow the chat ledger, explain ledger info, propose commands (as a helper).</li>
+<li>❌ Is not: the learned game policy, a neural network, or a place where game rules live. (White paper §2.2; PAL should order steps but not hold game logic.)</li>
+</ul>
+<p>✅ <strong>Status:</strong> 🟢 the window/launcher are built; ⚠️ auto-install-on-click is experimental.</p>
+
+<h2>🧠 Part 3 — strategies for hai-cli (using the HAI architecture)</h2>
+
+<h3>🎯 The goal: let hai-cli learn from you</h3>
+<p>🟡 <strong>PROPOSED.</strong> The white paper and the desk's own notes agree on the shape: the current learner is small, transparent and works by <strong>hill climbing</strong> (change one weight, keep it if the score improves). The missing piece for learning from a <strong>person</strong> is a <strong>recorder for a person's moves</strong>; the learner itself is built. (Source: <code>HARNESS-RULES-AND-IRL.md</code>, "hai-cli: feasibility of learning from you"; <code>LEARNING-PROOF.md</code>.)</p>
+
+<h3>📊 What has actually been measured (Desk Street Raider, 40 unseen games)</h3>
+<p>🟢 <strong>BUILT / MEASURED.</strong> Median growth per year, on 40 games the player never saw:</p>
+<table>
+<thead><tr><th>player</th><th>learned from</th><th>median growth/yr</th><th>went broke</th></tr></thead>
+<tbody>
+<tr><td>untrained</td><td>hand-written weights</td><td>26.3%</td><td>0/40</td></tr>
+<tr><td>teacher (<code>hai</code>)</td><td>60-try hill climbing, best of six</td><td><strong>32.9%</strong></td><td>0/40</td></tr>
+<tr><td>copy, one game</td><td>IRL, 216 decisions</td><td>32.0%</td><td>—</td></tr>
+<tr><td>copy, six games</td><td>IRL, 1,296 decisions</td><td>32.9%</td><td>—</td></tr>
+<tr><td>bargain (plain buy-cheap robot)</td><td>—</td><td>20.6%</td><td>0/40</td></tr>
+</tbody>
+</table>
+<p>📌 <strong>Read with care</strong> (the sources insist): the teacher is a <em>machine</em> scoring the same facts (an easier imitation task than a human); "held-back" meant every fifth decision of the demo games, not separate games; it is <strong>one decision at a time</strong> (no long-horizon reasoning); about <strong>one choice in five differed</strong> (ties not separately measured); and <strong>scaling the facts mattered</strong> (without divide-by-largest-size the first fit matched ~47% and played worse). Against the teacher on the same games, the six-game copy was higher in 21 and lower in 19.</p>
+
+<h3>🧱 The four things learning needs (start dumb)</h3>
+<p>🟢 <strong>BUILT / PRINCIPLE.</strong> Per <code>LEARNING-PROOF.md</code>, learning needs exactly four things, and <strong>none of them asks for a clever method</strong>:</p>
+<ol>
+<li>🧠 behaviour that can change;</li>
+<li>🎯 a score that cannot be talked into anything;</li>
+<li>↩️ a way to keep or undo a change;</li>
+<li>🧪 a test on data the learner never saw.</li>
+</ol>
+<p><strong>Start dumb. Make the clever thing beat the dumb one on unseen games before anyone believes it.</strong> No neural net, no GPU, no training data, no theory required. (This is exactly what dumb hill climbing demonstrated: 32.9% vs 26.3%, 0/40 broke.)</p>
+
+<h3>🔁 The strategy, concretely</h3>
+<ol>
+<li>🏁 <strong>Use the proven learner as hai-cli's policy.</strong> The DSR hill-climbing player (32.9% vs 26.3% untrained) is the baseline; any hai-cli policy must beat it on held-out games before it is believed.</li>
+<li>🎤 <strong>Add the missing piece: a person-move recorder.</strong> Record, for each decision, the legal moves that were on offer with their facts, and the move a person chose. That is the demonstration data the learner needs. (This is the explicit "missing piece".)</li>
+<li>🧑‍🏫 <strong>Learn from the demonstration</strong> with the built learner — IRL (averaged structured perceptron, as in <code>irl_op.c</code>) for a starting policy from a person's choices, or continued hill climbing. Scale facts (divide by largest size). Keep learn / choose / test sets separate.</li>
+<li>🥧 <strong>PAL as the outer loop — not the logic.</strong> PAL should order the steps (record → learn → test). It must not hold game rules. Keep the layers apart: <strong>pal orders the steps; <code>.pdl</code> rows describe the states, limits and button chains; C ops do the work.</strong> Make each op short, one game per <code>exec</code>, and have <strong>each op write a <code>DONE|...</code> row — a missing row means failure</strong> (the pal cannot ask "did it work?" from <code>exec</code> alone, which discards output and exit status).</li>
+<li>🧪 <strong>Prove it with the evaluation kit</strong>, never a good demo: untrained baseline + random-legal baseline + current best + new candidate; fixed recorded seeds; separate train / selection / test games; median <strong>plus spread</strong>, not the best run; choice agreement when imitating a teacher; and report rule violations, refused moves and failed actions alongside the score. (White paper §10.)</li>
+<li>🔮 <strong>Only then consider more complexity</strong> — a small hidden layer / value estimate, and eventually the white paper's <strong>proposed 3D matrix (216 × Actions × Time)</strong> with attention over words / concepts / tool calls. That matrix is 🔮 <strong>a concept sketch, not built</strong>; add it only if it beats the simple scorer on the same seeds and test sets. (White paper §8, §12.)</li>
+</ol>
+
+<h3>🧪 How we'd know it worked (minimum bar)</h3>
+<p>🟡 <strong>PROPOSED.</strong> A believable hai-cli learning result needs: the four things above, a <strong>person-move recorder</strong>, a <strong>harness that uses the same buttons a person presses</strong> and <strong>verifies the ledger after every move</strong>, fixed seeds, separate sets, and a <strong>held-out</strong> win. If the fancy version does not reliably beat the dumb one on unseen games, keep the dumb one. (White paper §6 rules, §9–§10.)</p>
+
+<h2>🛡️ Status ledger (honest summary)</h2>
+<table>
+<thead><tr><th>thing</th><th>status</th></tr></thead>
+<tbody>
+<tr><td>voice-light window + <code>voice_ear</code> (mic while open, heard.txt, local only)</td><td>🟢 BUILT</td></tr>
+<tr><td><code>hai-voice</code> reachable from the <code>h-ai</code> top-bar menu</td><td>🟢 BUILT (row <code>ai_menu_13</code>)</td></tr>
+<tr><td>hai-cli chat window + launcher (separate harnecient-hai repo)</td><td>🟢 BUILT</td></tr>
+<tr><td>hai-cli auto-install-on-click (clone + compile)</td><td>⚠️ EXPERIMENTAL</td></tr>
+<tr><td>hai-cli backup snapshot + restore</td><td>🟢 BUILT (snapshot, not sync)</td></tr>
+<tr><td>hai-cli as a learned policy / with a neural network</td><td>🔮 / ❌ NOT the case — it is a chat helper; the learned player is separate</td></tr>
+<tr><td>person-move recorder for hai-cli</td><td>🟡 NOT BUILT (the missing piece)</td></tr>
+<tr><td>IRL / hill-climbing learner</td><td>🟢 BUILT and measured (in DSR)</td></tr>
+<tr><td>proposed 216×Actions×Time attention matrix</td><td>🔮 CONCEPT, not built</td></tr>
+</tbody>
+</table>
+
+<h2>🙋 Advice requested (to the reading agent)</h2>
+<p>If you are the agent reading this, please tell us:</p>
+<ol>
+<li>✅ <strong>Accuracy:</strong> is anything above wrong, stale, or missing relative to the live house? (The code and a fresh run win over any doc.)</li>
+<li>🧩 <strong>Gaps:</strong> what would an external AI need that this doc does not give (exact commands, file paths, how the harness verifies a move, how the recorder should log)?</li>
+<li>🎯 <strong>Strategy critique:</strong> is the Part 3 plan (person-move recorder → IRL/hill-climb → PAL outer loop → only then complexity) the right order, or would you sequence it differently? What would you test first?</li>
+<li>🧪 <strong>What to try:</strong> a concrete first experiment (e.g. record a person's moves in DSR, fit, and test on unseen games) and what result would make us continue vs stop.</li>
+</ol>
+<p>Reply with corrections and a first experiment; we will fold your advice in and re-check against the code.</p>
+
+<h2>📚 Sources (copied for this job)</h2>
+<ul>
+<li><code>whitepaper.md</code> — TEAR-IT CO, <em>Harnecient AI — A practical architecture…</em> v0.1 (2026-12-31).</li>
+<li><code>hai-cli_button.sh</code>, <code>hai-cli_hai_home.pdl</code>, <code>hai-cli_backup_README.md</code> — the hai-cli launcher, its package path, and the backup/restore snapshot.</li>
+<li><code>dsr-hai_HARNESS-RULES-AND-IRL.md</code> and <code>dsr-hai_LEARNING-PROOF.md</code> — harness rules, IRL results, the dumb-learning proof, and "what hai-cli can do with it".</li>
+<li><code>livedesk_taskbar.pdl</code>, <code>livedesk_launchers.pdl</code> — the <code>h-ai</code> menu rows (<code>hai-cli</code> <code>ai_menu_12</code>, <code>hai-voice</code> <code>ai_menu_13</code>) and the launcher registry.</li>
+<li><code>voice-light_xhtpm.txt</code>, <code>voice_ear.c</code> — the voice-light window and the ear implementation (headers and behaviour).</li>
+</ul>
+
+<footer>🔴 The TEAR-IT CO promise: build the small thing, prove it works, keep the receipts, then teach it to do something bigger. A world becomes more alive one verified decision at a time.</footer>
+</main>
+</body>
+</html>
